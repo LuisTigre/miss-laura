@@ -1,0 +1,1 @@
+org.springframework.boot.EnvironmentPostProcessor=com.tigtech.misslaura.shared.infrastructure.DotenvEnvironmentPostProcessor,com.tigtech.misslaura.shared.infrastructure.DatabaseUrlPostProcessor

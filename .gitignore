@@ -1,0 +1,31 @@
+# IDE / System
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.iml
+
+# Logs
+logs/
+*.log
+
+# Secrets: only *.example files are committed
+.env
+.env.local
+.env.*.local
+.env.production
+
+# Frontend
+apps/frontend/node_modules/
+apps/frontend/dist/
+
+# Backend
+apps/backend/target/
+apps/backend/.mvn/wrapper/maven-wrapper.jar
+apps/backend/*.jar
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+node_modules/

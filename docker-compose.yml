@@ -1,0 +1,21 @@
+services:
+  # ─── BACKEND (JAVA / SPRING) ─────────────────────────────────────────
+  misslaura-backend:
+    build: ./apps/backend
+    container_name: misslaura_backend
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    env_file:
+      - ./apps/backend/.env
+    environment:
+      - SERVER_PORT=8081
+
+  # ─── FRONTEND (REACT / NGINX) ────────────────────────────────────────
+  misslaura-frontend:
+    build: ./apps/frontend
+    container_name: misslaura_frontend
+    ports:
+      - "5175:80"
+    depends_on:
+      - misslaura-backend
