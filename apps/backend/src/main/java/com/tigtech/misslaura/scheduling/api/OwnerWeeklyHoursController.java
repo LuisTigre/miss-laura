@@ -15,12 +15,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/owner/weekly-hours")
@@ -47,17 +49,20 @@ public class OwnerWeeklyHoursController {
     }
 
     @GetMapping
-    @Operation(summary = "The whole working week", description = "Wall-clock times in the business time zone.")
-    public WeeklyHoursResponse get() {
-        return respond(weeklyHours.week());
+    @Operation(summary = "The fixed weekly base schedule",
+            description = "Wall-clock times in the business time zone. Date-specific changes are availability exceptions. "
+                    + "staffId defaults to the studio's first active staff member.")
+    public WeeklyHoursResponse get(@RequestParam(required = false) UUID staffId) {
+        return respond(weeklyHours.week(staffId));
     }
 
     @PutMapping
-    @Operation(summary = "Replace the whole working week",
+    @Operation(summary = "Replace the whole weekly base schedule",
             description = "Several ranges per day are allowed (for example 09:00-13:00 and 14:00-18:00); they must not overlap.")
-    public WeeklyHoursResponse replace(@Valid @RequestBody WeeklyHoursRequest request) {
+    public WeeklyHoursResponse replace(@RequestParam(required = false) UUID staffId,
+                                       @Valid @RequestBody WeeklyHoursRequest request) {
         List<WeeklyRange> ranges = request.ranges().stream().map(OwnerWeeklyHoursController::toRange).toList();
-        return respond(weeklyHours.replaceWeek(ranges));
+        return respond(weeklyHours.replaceWeek(staffId, ranges));
     }
 
     private static WeeklyHoursResponse respond(List<WeeklyRange> ranges) {

@@ -4,7 +4,9 @@ import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.application.ServiceCommand;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.scheduling.application.TimeBlockService;
+import com.tigtech.misslaura.scheduling.application.AvailabilityExceptionService;
 import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.scheduling.domain.ExceptionKind;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.TestClockConfig;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +45,8 @@ class PublicAvailabilityIT {
     CatalogService catalog;
     @Autowired
     WeeklyHoursService weeklyHours;
+    @Autowired
+    AvailabilityExceptionService exceptions;
     @Autowired
     TimeBlockService blocks;
     @Autowired
@@ -134,5 +139,21 @@ class PublicAvailabilityIT {
                 .andExpect(jsonPath("$.name").value("Miss Laura"))
                 .andExpect(jsonPath("$.timeZone").value("Europe/Warsaw"))
                 .andExpect(jsonPath("$.maxAdvanceDays").value(60));
+    }
+
+    @Test
+    void slotsAreGeneratedFromTheWeeklyScheduleAdjustedByExceptions() throws Exception {
+        // Tuesday 2027-01-05 is a day off, Wednesday gets short hours, Thursday (normally closed) an extra shift.
+        exceptions.create(null, LocalDate.of(2027, 1, 5), ExceptionKind.DAY_OFF, null, null, "Holiday");
+        exceptions.create(null, LocalDate.of(2027, 1, 6), ExceptionKind.CUSTOM_HOURS, LocalTime.of(10, 0), LocalTime.of(12, 0), null);
+        exceptions.create(null, LocalDate.of(2027, 1, 7), ExceptionKind.EXTRA_SHIFT, LocalTime.of(14, 0), LocalTime.of(16, 0), null);
+
+        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days['2027-01-05']").isEmpty())
+                .andExpect(jsonPath("$.days['2027-01-06']", hasSize(1)))
+                .andExpect(jsonPath("$.days['2027-01-06'][0]").value("2027-01-06T09:00:00Z"))
+                .andExpect(jsonPath("$.days['2027-01-07']", hasSize(1)))
+                .andExpect(jsonPath("$.days['2027-01-07'][0]").value("2027-01-07T13:00:00Z"));
     }
 }

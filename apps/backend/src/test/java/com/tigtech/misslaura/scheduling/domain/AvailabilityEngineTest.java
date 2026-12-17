@@ -297,4 +297,101 @@ class AvailabilityEngineTest {
                 List.of(), List.of(), List.of(), rules(15, 0), LONG_BEFORE))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    private static List<String> withExceptions(LocalDate day, int duration, List<WeeklyRange> weekly,
+                                               List<AvailabilityException> exceptions) {
+        var result = AvailabilityEngine.freeSlots(new AvailabilityRequest(
+                day, day, duration, weekly, exceptions, List.of(), List.of(), rules(60, 0), LONG_BEFORE));
+        return localTimes(result.get(day));
+    }
+
+    private static LocalTime time(String value) {
+        return LocalTime.parse(value);
+    }
+
+    @Test
+    void aDayOffRemovesTheWeeklyHoursOfThatDateOnly() {
+        var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00"));
+
+        assertThat(withExceptions(MONDAY, 60, weekly, List.of(AvailabilityException.dayOff(MONDAY)))).isEmpty();
+        assertThat(withExceptions(MONDAY.plusDays(7), 60, weekly, List.of(AvailabilityException.dayOff(MONDAY))))
+                .containsExactly("09:00", "10:00", "11:00");
+    }
+
+    @Test
+    void customHoursReplaceTheWeeklyHoursOfThatDate() {
+        var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00"));
+        var custom = List.of(AvailabilityException.customHours(MONDAY, time("14:00"), time("16:00")));
+
+        assertThat(withExceptions(MONDAY, 60, weekly, custom)).containsExactly("14:00", "15:00");
+    }
+
+    @Test
+    void severalCustomRangesMakeALunchBreakOnThatDate() {
+        var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "18:00"));
+        var custom = List.of(
+                AvailabilityException.customHours(MONDAY, time("09:00"), time("11:00")),
+                AvailabilityException.customHours(MONDAY, time("15:00"), time("17:00")));
+
+        assertThat(withExceptions(MONDAY, 60, weekly, custom)).containsExactly("09:00", "10:00", "15:00", "16:00");
+    }
+
+    @Test
+    void anExtraShiftIsAddedToTheWeeklyHours() {
+        var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "11:00"));
+        var extra = List.of(AvailabilityException.extraShift(MONDAY, time("16:00"), time("18:00")));
+
+        assertThat(withExceptions(MONDAY, 60, weekly, extra)).containsExactly("09:00", "10:00", "16:00", "17:00");
+    }
+
+    @Test
+    void anExtraShiftOpensADayThatIsNormallyClosed() {
+        var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "11:00"));
+        var sunday = MONDAY.minusDays(1);
+        var extra = List.of(AvailabilityException.extraShift(sunday, time("10:00"), time("12:00")));
+
+        assertThat(withExceptions(sunday, 60, weekly, extra)).containsExactly("10:00", "11:00");
+    }
+
+    @Test
+    void anExtraShiftIsAddedOnTopOfCustomHours() {
+        var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "18:00"));
+        var exceptions = List.of(
+                AvailabilityException.customHours(MONDAY, time("10:00"), time("11:00")),
+                AvailabilityException.extraShift(MONDAY, time("17:00"), time("18:00")));
+
+        assertThat(withExceptions(MONDAY, 60, weekly, exceptions)).containsExactly("10:00", "17:00");
+    }
+
+    @Test
+    void aDayOffWinsOverEverythingElseOnThatDate() {
+        var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00"));
+        var exceptions = List.of(
+                AvailabilityException.extraShift(MONDAY, time("14:00"), time("16:00")),
+                AvailabilityException.customHours(MONDAY, time("13:00"), time("15:00")),
+                AvailabilityException.dayOff(MONDAY));
+
+        assertThat(withExceptions(MONDAY, 60, weekly, exceptions)).isEmpty();
+    }
+
+    @Test
+    void overlappingRangesAreMergedAndTouchingRangesStaySeparate() {
+        var base = WorkingSchedule.weeklyOnly(List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00")));
+        var overlapping = new WorkingSchedule(base.weekly(), List.of(AvailabilityException.extraShift(MONDAY, time("11:00"), time("14:00"))));
+        var touching = new WorkingSchedule(base.weekly(), List.of(AvailabilityException.extraShift(MONDAY, time("12:00"), time("14:00"))));
+
+        assertThat(overlapping.rangesOn(MONDAY)).containsExactly(new DayRange(time("09:00"), time("14:00")));
+        assertThat(touching.rangesOn(MONDAY)).containsExactly(
+                new DayRange(time("09:00"), time("12:00")), new DayRange(time("12:00"), time("14:00")));
+    }
+
+    @Test
+    void exceptionsAreInvalidWithoutProperHours() {
+        assertThatThrownBy(() -> new AvailabilityException(null, null, MONDAY, ExceptionKind.CUSTOM_HOURS, null, null, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AvailabilityException.extraShift(MONDAY, time("12:00"), time("12:00")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AvailabilityException(null, null, MONDAY, ExceptionKind.DAY_OFF, time("09:00"), time("10:00"), null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

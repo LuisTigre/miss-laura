@@ -1,6 +1,7 @@
 import api from './client';
 import type {
   Availability,
+  AvailabilityException,
   CalendarCheck,
   AppointmentStatus,
   Client,
@@ -8,6 +9,7 @@ import type {
   HoursRange,
   Me,
   NewAppointment,
+  NewAvailabilityException,
   NotificationLogEntry,
   NotificationSettings,
   OwnerAppointment,
@@ -31,6 +33,12 @@ export const reorderServices = (ids: string[]) =>
 export const getWeeklyHours = () => api.get<{ ranges: HoursRange[] }>('/api/owner/weekly-hours').then((r) => r.data.ranges);
 export const saveWeeklyHours = (ranges: HoursRange[]) =>
   api.put<{ ranges: HoursRange[] }>('/api/owner/weekly-hours', { ranges }).then((r) => r.data.ranges);
+
+export const listAvailabilityExceptions = (from: string, to: string) =>
+  api.get<AvailabilityException[]>('/api/owner/availability-exceptions', { params: { from, to } }).then((r) => r.data);
+export const createAvailabilityException = (input: NewAvailabilityException) =>
+  api.post<AvailabilityException>('/api/owner/availability-exceptions', input).then((r) => r.data);
+export const deleteAvailabilityException = (id: string) => api.delete(`/api/owner/availability-exceptions/${id}`);
 
 export const listTimeBlocks = (from: string, to: string) =>
   api.get<TimeBlock[]>('/api/owner/time-blocks', { params: { from, to } }).then((r) => r.data);

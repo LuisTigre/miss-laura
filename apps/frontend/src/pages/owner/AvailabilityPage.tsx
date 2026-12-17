@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getWeeklyHours, listTimeBlocks, saveWeeklyHours } from '../../api/owner';
-import type { HoursRange, TimeBlock } from '../../api/types';
+import { deleteAvailabilityException, getWeeklyHours, listAvailabilityExceptions, listTimeBlocks, saveWeeklyHours } from '../../api/owner';
+import type { AvailabilityException, ExceptionKind, HoursRange, TimeBlock } from '../../api/types';
 import BlockSheet from '../../components/owner/BlockSheet';
+import ExceptionSheet from '../../components/owner/ExceptionSheet';
 import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
+import { confirmDialog } from '../../components/Shared/confirmDialog';
 import { describeBlock } from '../../lib/blocks';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
@@ -13,7 +15,7 @@ import { inputClass } from '../../components/ui/classes';
 import { useHeaderAction } from '../../contexts/HeaderActionsContext';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
-import { addDays, dayStart, todayKey } from '../../lib/time';
+import { addDays, dayStart, formatDay, todayKey } from '../../lib/time';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -150,6 +152,91 @@ function WeeklyHours() {
   );
 }
 
+const EXCEPTION_LABELS: Record<ExceptionKind, { icon: string; label: string }> = {
+  DAY_OFF: { icon: 'event_busy', label: 'Day off' },
+  CUSTOM_HOURS: { icon: 'schedule', label: 'Other hours' },
+  EXTRA_SHIFT: { icon: 'add_circle', label: 'Extra shift' },
+};
+
+function describeException(e: AvailabilityException): string {
+  const hours = e.startTime && e.endTime ? `${e.startTime.slice(0, 5)} – ${e.endTime.slice(0, 5)}` : null;
+  return [EXCEPTION_LABELS[e.kind].label, hours].filter(Boolean).join(', ');
+}
+
+function DateExceptions() {
+  const exceptions = useAsync(() => listAvailabilityExceptions(todayKey(), addDays(todayKey(), 731)), 'availability-exceptions');
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const remove = async (e: AvailabilityException) => {
+    const ok = await confirmDialog({
+      title: 'Remove this change?',
+      message: 'The weekly hours will apply to that day again.',
+      confirmLabel: 'Remove',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    try {
+      await deleteAvailabilityException(e.id);
+      exceptions.reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  return (
+    <>
+      <div className="flex items-center justify-between px-4 pb-2 pt-6">
+        <SectionLabel>Changes on specific dates</SectionLabel>
+        <Button small variant="soft" onClick={() => setAdding(true)}>
+          <span className="material-symbols-outlined text-[18px]">add</span>
+          Change a date
+        </Button>
+      </div>
+      <p className="px-4 pb-2 text-[13px] text-text-dimmed">
+        A day off, different hours or an extra shift on one date. Booking times are made from the weekly hours plus these changes.
+      </p>
+      {(exceptions.error || error) && <ErrorNotice message={(exceptions.error ?? error)!} onRetry={exceptions.reload} />}
+      {exceptions.loading && !exceptions.data && <Spinner />}
+      {exceptions.data && exceptions.data.length === 0 && (
+        <EmptyState icon="edit_calendar" title="No changes planned">
+          The weekly hours apply every week.
+        </EmptyState>
+      )}
+      <ul className="border-t border-hud-border">
+        {(exceptions.data ?? []).map((e) => (
+          <li key={e.id} className="flex items-center gap-3 border-b border-hud-border px-4 py-3">
+            <span className="material-symbols-outlined text-[20px] text-brand">{EXCEPTION_LABELS[e.kind].icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-semibold">
+                {formatDay(e.date, 'EEE d MMM yyyy')}: {describeException(e)}
+              </span>
+              {e.reason && <span className="block truncate text-[12px] text-text-dimmed">{e.reason}</span>}
+            </span>
+            <button
+              type="button"
+              aria-label={`Remove change on ${e.date}`}
+              onClick={() => remove(e)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-danger"
+            >
+              <span className="material-symbols-outlined text-[20px]">delete</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {adding && (
+        <ExceptionSheet
+          onClose={() => setAdding(false)}
+          onCreated={() => {
+            setAdding(false);
+            exceptions.reload();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export default function AvailabilityPage() {
   const blocks = useAsync(() => listTimeBlocks(dayStart(todayKey()), dayStart(addDays(todayKey(), 731))), 'time-blocks');
   const [adding, setAdding] = useState(false);
@@ -161,9 +248,11 @@ export default function AvailabilityPage() {
     <div className="mx-auto w-full max-w-3xl pb-6">
       <div className="px-4 pb-2 pt-4">
         <SectionLabel>Weekly working hours</SectionLabel>
-        <p className="mt-1 text-[13px] text-text-dimmed">Clients can only book inside these hours. Add two ranges for a lunch break.</p>
+        <p className="mt-1 text-[13px] text-text-dimmed">The fixed schedule that repeats every week. Add two ranges for a lunch break.</p>
       </div>
       <WeeklyHours />
+
+      <DateExceptions />
 
       <div className="flex items-center justify-between px-4 pb-2 pt-6">
         <SectionLabel>Time off</SectionLabel>

@@ -137,4 +137,72 @@ class OwnerSchedulingIT {
                         .content(base.formatted("Laura", "Europe/Warsaw", 1)))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void availabilityExceptionsAreCreatedListedForARangeAndDeleted() throws Exception {
+        mvc.perform(get("/api/owner/staff").with(Users.owner()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+
+        String created = mvc.perform(post("/api/owner/availability-exceptions").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\": \"2027-01-11\", \"kind\": \"CUSTOM_HOURS\", \"startTime\": \"10:00\", \"endTime\": \"14:00\", \"reason\": \"Short day\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("CUSTOM_HOURS"))
+                .andExpect(jsonPath("$.startTime").value("10:00"))
+                .andExpect(jsonPath("$.reason").value("Short day"))
+                .andReturn().getResponse().getContentAsString();
+        String id = created.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        mvc.perform(post("/api/owner/availability-exceptions").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\": \"2027-01-17\", \"kind\": \"DAY_OFF\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startTime").doesNotExist());
+
+        mvc.perform(get("/api/owner/availability-exceptions?from=2027-01-10&to=2027-01-12").with(Users.owner()))
+                .andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get("/api/owner/availability-exceptions?from=2027-01-01&to=2027-01-31").with(Users.owner()))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].date").value("2027-01-11"))
+                .andExpect(jsonPath("$[1].kind").value("DAY_OFF"));
+
+        mvc.perform(delete("/api/owner/availability-exceptions/" + id).with(Users.owner())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/owner/availability-exceptions/" + id).with(Users.owner())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/owner/availability-exceptions?from=2027-01-01&to=2027-01-31").with(Users.owner()))
+                .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void invalidAvailabilityExceptionsAreRejected() throws Exception {
+        String url = "/api/owner/availability-exceptions";
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\": \"2027-01-11\", \"kind\": \"EXTRA_SHIFT\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\": \"2027-01-11\", \"kind\": \"EXTRA_SHIFT\", \"startTime\": \"14:00\", \"endTime\": \"10:00\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\": \"2027-01-11\", \"kind\": \"DAY_OFF\", \"startTime\": \"10:00\", \"endTime\": \"14:00\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\": \"2027-01-11\", \"kind\": \"EXTRA_SHIFT\", \"startTime\": \"ten\", \"endTime\": \"14:00\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\": \"2027-01-11\", \"kind\": \"HOLIDAY\"}"))
+                .andExpect(status().isBadRequest());
+
+        String shift = "{\"date\": \"2027-01-11\", \"kind\": \"EXTRA_SHIFT\", \"startTime\": \"%s\", \"endTime\": \"%s\"}";
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON).content(shift.formatted("10:00", "12:00")))
+                .andExpect(status().isCreated());
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON).content(shift.formatted("11:00", "13:00")))
+                .andExpect(status().isConflict());
+
+        String dayOff = "{\"date\": \"2027-01-12\", \"kind\": \"DAY_OFF\"}";
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON).content(dayOff))
+                .andExpect(status().isCreated());
+        mvc.perform(post(url).with(Users.owner()).contentType(MediaType.APPLICATION_JSON).content(dayOff))
+                .andExpect(status().isConflict());
+
+        mvc.perform(get(url + "?from=2027-02-01&to=2027-01-01").with(Users.owner())).andExpect(status().isBadRequest());
+        mvc.perform(get(url + "?staffId=" + java.util.UUID.randomUUID() + "&from=2027-01-01&to=2027-01-31").with(Users.owner()))
+                .andExpect(status().isNotFound());
+    }
 }

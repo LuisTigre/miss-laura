@@ -95,6 +95,26 @@ export interface HoursRange {
   endTime: string;
 }
 
+export type ExceptionKind = 'DAY_OFF' | 'CUSTOM_HOURS' | 'EXTRA_SHIFT';
+
+/** A date-specific change to the weekly hours. Times are empty for a day off. */
+export interface AvailabilityException {
+  id: string;
+  date: string;
+  kind: ExceptionKind;
+  startTime: string | null;
+  endTime: string | null;
+  reason: string | null;
+}
+
+export interface NewAvailabilityException {
+  date: string;
+  kind: ExceptionKind;
+  startTime?: string;
+  endTime?: string;
+  reason?: string;
+}
+
 export interface TimeBlock {
   id: string;
   startAt: string;

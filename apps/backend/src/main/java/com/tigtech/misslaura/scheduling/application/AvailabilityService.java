@@ -28,15 +28,20 @@ public class AvailabilityService {
     private static final Duration BASE_LOOKUP_MARGIN = Duration.ofDays(1);
 
     private final BusinessSettingsService settingsService;
+    private final StaffService staff;
     private final WeeklyHoursService weeklyHours;
+    private final AvailabilityExceptionService exceptions;
     private final TimeBlockService timeBlocks;
     private final List<BookedTimeSource> bookedTimeSources;
     private final Clock clock;
 
-    public AvailabilityService(BusinessSettingsService settingsService, WeeklyHoursService weeklyHours,
-                               TimeBlockService timeBlocks, List<BookedTimeSource> bookedTimeSources, Clock clock) {
+    public AvailabilityService(BusinessSettingsService settingsService, StaffService staff, WeeklyHoursService weeklyHours,
+                               AvailabilityExceptionService exceptions, TimeBlockService timeBlocks,
+                               List<BookedTimeSource> bookedTimeSources, Clock clock) {
         this.settingsService = settingsService;
+        this.staff = staff;
         this.weeklyHours = weeklyHours;
+        this.exceptions = exceptions;
         this.timeBlocks = timeBlocks;
         this.bookedTimeSources = bookedTimeSources;
         this.clock = clock;
@@ -54,6 +59,17 @@ public class AvailabilityService {
     @Transactional
     public Map<LocalDate, List<Slot>> freeSlots(int durationMinutes, LocalDate from, LocalDate to,
                                                 boolean ignoreMinNotice, UUID excludedAppointmentId) {
+        return freeSlots(null, durationMinutes, from, to, ignoreMinNotice, excludedAppointmentId);
+    }
+
+    /**
+     * Slots are generated on the fly from the staff member's weekly base schedule, adjusted by the exceptions
+     * of the asked dates, minus blocked times and booked appointments. {@code staffId} null means the default one.
+     */
+    @Transactional
+    public Map<LocalDate, List<Slot>> freeSlots(UUID staffId, int durationMinutes, LocalDate from, LocalDate to,
+                                                boolean ignoreMinNotice, UUID excludedAppointmentId) {
+        UUID staffMember = staff.resolve(staffId);
         BusinessSettings settings = settingsService.get();
         ZoneId zone = settings.zone();
         AvailabilityRules rules = ignoreMinNotice ? settings.availabilityRules().withoutMinNotice() : settings.availabilityRules();
@@ -71,7 +87,8 @@ public class AvailabilityService {
         }
 
         return AvailabilityEngine.freeSlots(new AvailabilityRequest(
-                from, to, durationMinutes, weeklyHours.week(), blocks, booked, rules, clock.instant()));
+                from, to, durationMinutes, weeklyHours.week(staffMember), exceptions.between(staffMember, from, to),
+                blocks, booked, rules, clock.instant()));
     }
 
     /** The pause kept after every appointment. */

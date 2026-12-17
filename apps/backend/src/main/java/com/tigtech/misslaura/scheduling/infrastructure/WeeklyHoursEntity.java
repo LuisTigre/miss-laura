@@ -26,6 +26,9 @@ public class WeeklyHoursEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Column(name = "staff_id", nullable = false)
+    private UUID staffId;
+
     @Column(name = "day_of_week", nullable = false)
     private short dayOfWeek;
 

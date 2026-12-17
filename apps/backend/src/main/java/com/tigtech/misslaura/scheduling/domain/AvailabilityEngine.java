@@ -12,7 +12,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Turns working hours, blocked times and booked appointments into the free start times of a service.
+ * Turns working hours (weekly base schedule plus date exceptions), blocked times and booked appointments into the free start times of a service.
  *
  * <p>Working hours are wall-clock times in the business time zone. Slots step through a working range in
  * real elapsed time from its opening, so on a daylight-saving day a range simply has one hour less or more
@@ -49,11 +49,9 @@ public final class AvailabilityEngine {
         Duration buffer = Duration.ofMinutes(rules.bufferMinutes());
         Duration step = Duration.ofMinutes(rules.slotIntervalMinutes());
 
+        WorkingSchedule schedule = request.schedule();
         TreeSet<Instant> starts = new TreeSet<>();
-        for (WeeklyRange range : request.weeklyHours()) {
-            if (range.day() != date.getDayOfWeek()) {
-                continue;
-            }
+        for (DayRange range : schedule.rangesOn(date)) {
             Instant opening = date.atTime(range.start()).atZone(zone).toInstant();
             Instant closing = closingOf(date, range, zone);
             for (Instant start = opening; ; start = ZonedDateTime.ofInstant(start, zone).plus(step).toInstant()) {
@@ -74,7 +72,7 @@ public final class AvailabilityEngine {
         return slots;
     }
 
-    private static Instant closingOf(LocalDate date, WeeklyRange range, ZoneId zone) {
+    private static Instant closingOf(LocalDate date, DayRange range, ZoneId zone) {
         return date.atTime(range.end()).atZone(zone).toInstant();
     }
 

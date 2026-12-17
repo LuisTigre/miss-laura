@@ -106,9 +106,16 @@ All tables in schema `booking`. UUID primary keys (`gen_random_uuid()`), `create
 - `service`
   `name`, `slug` (unique, used in the booking link), `description`, `duration_minutes`,
   `price_cents`, `currency` (default `PLN`), `color` (hex, for the calendar), `active`, `sort_order`.
-- `weekly_hours`
-  `day_of_week` (1 = Monday … 7 = Sunday), `start_time`, `end_time`. Several rows per day are allowed
-  (for example 09:00–13:00 and 14:00–18:00). No overlapping ranges on the same day.
+- `staff` (V10)
+  `name`, `active`, `sort_order`. One row today (Miss Laura); availability belongs to a staff member.
+- `weekly_hours` (the fixed recurring base schedule)
+  `staff_id`, `day_of_week` (1 = Monday … 7 = Sunday), `start_time`, `end_time`. Several rows per day are allowed
+  (for example 09:00–13:00 and 14:00–18:00). No overlapping ranges on the same day for the same staff member.
+- `availability_exception` (V11, date-specific changes to the base schedule)
+  `staff_id`, `exception_date`, `kind` (`DAY_OFF`, `CUSTOM_HOURS`, `EXTRA_SHIFT`), `start_time`, `end_time`
+  (empty for a day off), `reason`. For a date: a day off closes it; custom hours replace that date's weekly
+  hours (several rows = several ranges); otherwise the weekly hours apply; extra shifts are added on top.
+  Slots are never stored: they are generated from the base schedule plus the exceptions on every request.
 - `time_block`
   `start_at`, `end_at` (timestamptz), `reason`. Covers holidays, days off, a blocked hour.
 - `client`
@@ -174,7 +181,8 @@ Owner (token with `ROLE_OWNER`): add `.requestMatchers("/api/owner/**").hasRole(
 `SecurityConfig` **before** the `/api/**` rule.
 
 - Services: list, create, update, deactivate, reorder.
-- Weekly hours: get the whole week, replace the whole week.
+- Weekly hours: get the whole week, replace the whole week (`staffId` is optional, default: first active staff member).
+- Availability exceptions: list for a range of dates, create, delete. Staff: list.
 - Time blocks: list for a range, create, delete.
 - Appointments: list for a range (for the calendar), get one, create (owner can book for a client,
   and may override min notice), reschedule, cancel, mark completed or no-show, edit owner notes.

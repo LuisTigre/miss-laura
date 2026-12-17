@@ -10,26 +10,43 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
+/** The fixed recurring weekly base schedule of a staff member. Date-specific changes live in {@link AvailabilityExceptionService}. */
 @Service
 public class WeeklyHoursService {
 
     private final WeeklyHoursRepository repository;
+    private final StaffService staff;
 
-    public WeeklyHoursService(WeeklyHoursRepository repository) {
+    public WeeklyHoursService(WeeklyHoursRepository repository, StaffService staff) {
         this.repository = repository;
+        this.staff = staff;
     }
 
-    @Transactional(readOnly = true)
+    /** The week of the default staff member. */
+    @Transactional
     public List<WeeklyRange> week() {
-        return repository.findAllByOrderByDayOfWeekAscStartTimeAsc().stream()
+        return week(null);
+    }
+
+    /** The week of {@code staffId}, or of the default staff member when it is null. */
+    @Transactional
+    public List<WeeklyRange> week(UUID staffId) {
+        return repository.findByStaffIdOrderByDayOfWeekAscStartTimeAsc(staff.resolve(staffId)).stream()
                 .map(e -> new WeeklyRange(DayOfWeek.of(e.getDayOfWeek()), e.getStartTime(), e.getEndTime()))
                 .toList();
     }
 
-    /** Replaces the whole week. Several ranges per day are fine as long as they do not overlap. */
     @Transactional
     public List<WeeklyRange> replaceWeek(List<WeeklyRange> ranges) {
+        return replaceWeek(null, ranges);
+    }
+
+    /** Replaces the whole week. Several ranges per day are fine as long as they do not overlap. */
+    @Transactional
+    public List<WeeklyRange> replaceWeek(UUID staffId, List<WeeklyRange> ranges) {
+        UUID resolved = staff.resolve(staffId);
         List<WeeklyRange> sorted = ranges.stream()
                 .sorted(Comparator.comparing(WeeklyRange::day).thenComparing(WeeklyRange::start))
                 .toList();
@@ -40,9 +57,10 @@ public class WeeklyHoursService {
                 throw ApplicationException.badRequest("Working hours on the same day cannot overlap.");
             }
         }
-        repository.deleteAllInBatch();
+        repository.deleteAllByStaffId(resolved);
         repository.saveAll(sorted.stream().map(range -> {
             WeeklyHoursEntity entity = new WeeklyHoursEntity();
+            entity.setStaffId(resolved);
             entity.setDayOfWeek((short) range.day().getValue());
             entity.setStartTime(range.start());
             entity.setEndTime(range.end());
