@@ -117,8 +117,12 @@ public final class EmailComposer {
             row(text, rows, "When", when);
             if (content.agreedPriceCents() != null) {
                 row(text, rows, "Agreed price", money(a, a.totalCents()));
-            } else if (prices && a.priceCents() > 0) {
-                row(text, rows, "Price", money(a, a.priceCents()));
+            } else if (prices && a.totalBeforeLoyaltyCents() > 0) {
+                row(text, rows, "Price", money(a, a.totalCents()));
+            }
+            if (prices && a.loyaltyDiscountCents() > 0) {
+                String reward = a.loyaltyRewardName() == null || a.loyaltyRewardName().isBlank() ? "Loyalty reward" : a.loyaltyRewardName();
+                row(text, rows, "Reward", reward + " (−" + money(a, a.loyaltyDiscountCents()) + ")");
             }
             if (prices) {
                 if (a.paidCents() > 0) {

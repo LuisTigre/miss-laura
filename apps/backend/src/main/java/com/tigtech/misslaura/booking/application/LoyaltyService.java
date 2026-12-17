@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.booking.application;
 
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
+import com.tigtech.misslaura.booking.domain.ClientView;
 import com.tigtech.misslaura.booking.domain.LoyaltyEntry;
 import com.tigtech.misslaura.booking.domain.LoyaltyGroupTerms;
 import com.tigtech.misslaura.booking.domain.LoyaltyReason;
@@ -32,7 +33,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -73,11 +76,13 @@ public class LoyaltyService {
     private final CatalogService catalog;
     private final BusinessSettingsService business;
     private final Clock clock;
+    private final TransactionTemplate transactions;
 
     public LoyaltyService(LoyaltySettingsRepository settingsRepository, LoyaltyGroupSettingRepository groupSettings,
                           LoyaltyRewardRepository rewardRepository, LoyaltyLedgerRepository ledgerRepository, ClientRepository clients,
                           AppointmentRepository appointments, AppointmentServicesService servicesDone, ClientGroupService groups,
-                          CatalogService catalog, BusinessSettingsService business, Clock clock) {
+                          CatalogService catalog, BusinessSettingsService business, Clock clock,
+                          PlatformTransactionManager transactionManager) {
         this.settingsRepository = settingsRepository;
         this.groupSettings = groupSettings;
         this.rewardRepository = rewardRepository;
@@ -89,6 +94,7 @@ public class LoyaltyService {
         this.catalog = catalog;
         this.business = business;
         this.clock = clock;
+        this.transactions = new TransactionTemplate(transactionManager);
     }
 
     // ------------------------------------------------------------------------------------------------ views
@@ -511,8 +517,10 @@ public class LoyaltyService {
 
     // ------------------------------------------------------------------------------------------------ daily jobs
 
-    /** Expires points older than the configured life, oldest first. Returns how many clients lost points. */
-    @Transactional
+    /**
+     * Expires points older than the configured life, oldest first. Returns how many clients lost points.
+     * Each client is committed on her own, so a lock is held only for that client and one failure leaves the others done.
+     */
     public int expireDue() {
         LoyaltySettings settings = loadSettings().toView();
         if (!settings.enabled() || settings.expireAfterMonths() == null) {
@@ -520,42 +528,74 @@ public class LoyaltyService {
         }
         ZoneId zone = business.get().zone();
         Instant cutoff = clock.instant().atZone(zone).minusMonths(settings.expireAfterMonths()).toInstant();
+        int months = settings.expireAfterMonths();
         int affected = 0;
         for (UUID clientId : ledgerRepository.clientsWithEntries()) {
-            lock(clientId);
-            int expired = LoyaltyRules.expiredPoints(entriesOf(clientId), cutoff);
-            if (expired > 0) {
-                append(clientId, -expired, LoyaltyReason.EXPIRED, null, null,
-                        "Earned more than " + settings.expireAfterMonths() + " months ago", SYSTEM, null);
-                affected++;
+            try {
+                Boolean expired = transactions.execute(status -> expireOne(clientId, months, cutoff));
+                if (Boolean.TRUE.equals(expired)) {
+                    affected++;
+                }
+            } catch (RuntimeException e) {
+                log.warn("Could not expire loyalty points for client {}: {}", clientId, e.toString());
             }
         }
         return affected;
     }
 
-    /** Gives the birthday points to clients whose birthday is today (or fell in the last few days and was missed). */
-    @Transactional
+    private boolean expireOne(UUID clientId, int months, Instant cutoff) {
+        lock(clientId);
+        int expired = LoyaltyRules.expiredPoints(entriesOf(clientId), cutoff);
+        if (expired <= 0) {
+            return false;
+        }
+        append(clientId, -expired, LoyaltyReason.EXPIRED, null, null,
+                "Earned more than " + months + " months ago", SYSTEM, null);
+        return true;
+    }
+
+    /**
+     * Gives the birthday points to clients whose birthday is today (or fell in the last few days and was missed).
+     * Each client is committed on her own, so a lock is held only for that client and one failure leaves the others done.
+     */
     public int awardBirthdays() {
         LoyaltySettings settings = loadSettings().toView();
         if (!settings.enabled() || settings.birthdayPoints() == null || settings.birthdayPoints() <= 0) {
             return 0;
         }
         LocalDate today = clock.instant().atZone(business.get().zone()).toLocalDate();
+        int points = settings.birthdayPoints();
         int given = 0;
         for (ClientEntity candidate : clients.findByBirthdayMonthNotNullOrderByFullNameAsc()) {
+            UUID clientId = candidate.getId();
             Optional<LocalDate> occurrence = LoyaltyRules.birthdayDue(candidate.getBirthdayMonth(), candidate.getBirthdayDay(), today);
-            if (occurrence.isEmpty() || termsOf(candidate.getGroupId()).optedOut()) {
+            if (occurrence.isEmpty()) {
                 continue;
             }
-            lock(candidate.getId());
-            List<LoyaltyEntry> entries = entriesOf(candidate.getId());
-            if (!LoyaltyRules.birthdayGiven(entries, occurrence.get())) {
-                append(candidate.getId(), settings.birthdayPoints(), LoyaltyReason.BIRTHDAY, null, null,
-                        LoyaltyRules.birthdayNote(occurrence.get()), SYSTEM, null);
-                given++;
+            LocalDate day = occurrence.get();
+            try {
+                Boolean awarded = transactions.execute(status -> awardBirthdayOne(clientId, points, day));
+                if (Boolean.TRUE.equals(awarded)) {
+                    given++;
+                }
+            } catch (RuntimeException e) {
+                log.warn("Could not give birthday points to client {}: {}", clientId, e.toString());
             }
         }
         return given;
+    }
+
+    private boolean awardBirthdayOne(UUID clientId, int points, LocalDate occurrence) {
+        ClientEntity client = clients.findById(clientId).orElseThrow(() -> ApplicationException.notFound("Client not found."));
+        if (termsOf(client.getGroupId()).optedOut()) {
+            return false;
+        }
+        lock(clientId);
+        if (LoyaltyRules.birthdayGiven(entriesOf(clientId), occurrence)) {
+            return false;
+        }
+        append(clientId, points, LoyaltyReason.BIRTHDAY, null, null, LoyaltyRules.birthdayNote(occurrence), SYSTEM, null);
+        return true;
     }
 
     /** Runs both daily jobs; a failure of one never stops the other. */
@@ -582,7 +622,7 @@ public class LoyaltyService {
 
     /** Sets or clears (both null) the client's birthday: day and month only, owner only, used only for birthday points. */
     @Transactional
-    public void setBirthday(UUID clientId, Integer month, Integer day) {
+    public ClientView setBirthday(UUID clientId, Integer month, Integer day) {
         ClientEntity client = clients.findById(clientId).orElseThrow(() -> ApplicationException.notFound("Client not found."));
         if (month == null && day == null) {
             client.setBirthdayMonth(null);
@@ -593,7 +633,7 @@ public class LoyaltyService {
             client.setBirthdayMonth(month);
             client.setBirthdayDay(day);
         }
-        clients.save(client);
+        return clients.save(client).toView();
     }
 
     // ------------------------------------------------------------------------------------------------ helpers

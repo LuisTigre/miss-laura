@@ -139,7 +139,11 @@ function Birthday({ client, onSaved }: { client: Client; onSaved: () => void }) 
     setError(null);
     try {
       const updated = await saveClientBirthday(client.id, nextMonth, nextDay);
-      setStored({ month: updated.birthdayMonth, day: updated.birthdayDay });
+      const savedMonth = updated?.birthdayMonth ?? nextMonth;
+      const savedDay = updated?.birthdayDay ?? nextDay;
+      setStored({ month: savedMonth, day: savedDay });
+      setMonth(savedMonth ? String(savedMonth) : '');
+      setDay(savedDay ? String(savedDay) : '');
       setEditing(false);
       onSaved();
     } catch (err) {

@@ -57,7 +57,8 @@ class AppointmentEvents {
         String currency = catalog.findById(a.getServiceId()).map(ServiceView::currency).orElse("PLN");
         return new AppointmentSnapshot(a.getId(), a.getServiceName(), a.getStartAt(), a.getEndAt(), a.effectivePriceCents(),
                 a.getDepositCents(), a.getPaidCents(), currency, a.getClient().getFullName(), a.getClient().getPhone(), a.getClient().getEmail(),
-                a.getClientNotes(), a.getCancelToken(), a.getSource() == AppointmentSource.OWNER, content(a));
+                a.getClientNotes(), a.getCancelToken(), a.getSource() == AppointmentSource.OWNER, content(a),
+                a.getLoyaltyRewardName(), a.getLoyaltyDiscountCents());
     }
 
     /** What the messages need beyond the basics: the link name, price visibility, agreed price, payment, answers and the texts. */
