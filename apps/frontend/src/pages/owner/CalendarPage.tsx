@@ -5,9 +5,8 @@ import AppointmentSheet from '../../components/owner/AppointmentSheet';
 import BlockSheet from '../../components/owner/BlockSheet';
 import MonthView from '../../components/owner/MonthView';
 import NewAppointmentSheet from '../../components/owner/NewAppointmentSheet';
-import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
+import SlotActionSheet from '../../components/owner/SlotActionSheet';
 import TimeGrid from '../../components/owner/TimeGrid';
-import StackSheet from '../../components/Shared/StackSheet';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import Segmented from '../../components/ui/Segmented';
 import Spinner from '../../components/ui/Spinner';
@@ -33,7 +32,7 @@ type Sheet =
   | { kind: 'appointment'; appointment: OwnerAppointment }
   | { kind: 'new'; start?: string }
   | { kind: 'block'; start?: string }
-  | { kind: 'blockView'; block: TimeBlock }
+  | { kind: 'blocked'; block: TimeBlock; day: DayKey; minutes: number }
   | { kind: 'choose'; day: DayKey; minutes: number };
 
 function rangeOf(view: View, anchor: DayKey): { first: DayKey; last: DayKey; days: DayKey[] } {
@@ -156,7 +155,7 @@ export default function CalendarPage() {
           onTapDay={openDay}
           onTapEmpty={(day, minutes) => setSheet({ kind: 'choose', day, minutes })}
           onTapAppointment={(appointment) => setSheet({ kind: 'appointment', appointment })}
-          onTapBlock={(block) => setSheet({ kind: 'blockView', block })}
+          onTapBlock={(block, day, minutes) => setSheet({ kind: 'blocked', block, day, minutes })}
         />
       )}
       {data.data && view === 'month' && (
@@ -166,38 +165,16 @@ export default function CalendarPage() {
       {sheet?.kind === 'appointment' && <AppointmentSheet appointment={sheet.appointment} onClose={close} onChanged={changed} />}
       {sheet?.kind === 'new' && <NewAppointmentSheet initialStart={sheet.start} onClose={close} onCreated={afterCreate} />}
       {sheet?.kind === 'block' && <BlockSheet initialStart={sheet.start} onClose={close} onCreated={afterCreate} />}
-      {sheet?.kind === 'blockView' && <TimeBlockSheet block={sheet.block} onClose={close} onDeleted={afterCreate} />}
-      {sheet?.kind === 'choose' && (
-        <StackSheet
-          title={`${formatDay(sheet.day, 'EEE d MMM')}, ${minutesToTime(sheet.minutes)}`}
-          subtitle="What would you like to add?"
+      {(sheet?.kind === 'choose' || sheet?.kind === 'blocked') && (
+        <SlotActionSheet
+          day={sheet.day}
+          minutes={sheet.minutes}
+          block={sheet.kind === 'blocked' ? sheet.block : undefined}
           onClose={close}
-        >
-          <div className="grid gap-3 px-4 pt-4">
-            <button
-              type="button"
-              onClick={() => setSheet({ kind: 'new', start: instantAt(sheet.day, minutesToTime(sheet.minutes)) })}
-              className="flex items-center gap-3 rounded-2xl border border-hud-border bg-sunken p-4 text-left hover:border-brand"
-            >
-              <span className="material-symbols-outlined text-[26px] text-brand">event_available</span>
-              <span>
-                <span className="block text-[15px] font-bold">New appointment</span>
-                <span className="block text-[12px] text-text-dimmed">Book a client at this time</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSheet({ kind: 'block', start: instantAt(sheet.day, minutesToTime(sheet.minutes)) })}
-              className="flex items-center gap-3 rounded-2xl border border-hud-border bg-sunken p-4 text-left hover:border-brand"
-            >
-              <span className="material-symbols-outlined text-[26px] text-brand">event_busy</span>
-              <span>
-                <span className="block text-[15px] font-bold">Block time</span>
-                <span className="block text-[12px] text-text-dimmed">Time off: clients cannot book it</span>
-              </span>
-            </button>
-          </div>
-        </StackSheet>
+          onNewAppointment={() => setSheet({ kind: 'new', start: instantAt(sheet.day, minutesToTime(sheet.minutes)) })}
+          onBlockTime={() => setSheet({ kind: 'block', start: instantAt(sheet.day, minutesToTime(sheet.minutes)) })}
+          onUnblocked={afterCreate}
+        />
       )}
     </div>
   );

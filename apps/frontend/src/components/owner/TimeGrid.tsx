@@ -27,7 +27,8 @@ interface TimeGridProps {
   showDayHeaders: boolean;
   onTapEmpty: (day: DayKey, minutes: number) => void;
   onTapAppointment: (appointment: OwnerAppointment) => void;
-  onTapBlock: (block: TimeBlock) => void;
+  /** A tap on a blocked (unavailable) slot, with the day and the snapped time of the tap. */
+  onTapBlock: (block: TimeBlock, day: DayKey, minutes: number) => void;
   onTapDay: (day: DayKey) => void;
 }
 
@@ -95,11 +96,14 @@ export default function TimeGrid({ days, appointments, blocks, hours, services, 
   for (let m = gridStart; m < gridEnd; m += 60) hourMarks.push(m);
   const nowMinutes = minutesOfDay(now);
 
-  const tapColumn = (day: DayKey) => (e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+  const minutesAt = (e: MouseEvent<HTMLElement>, column: HTMLElement) => {
+    const rect = column.getBoundingClientRect();
     const raw = gridStart + ((e.clientY - rect.top) / HOUR_PX) * 60;
-    const snapped = Math.min(gridEnd - 15, Math.max(gridStart, Math.floor(raw / 15) * 15));
-    onTapEmpty(day, snapped);
+    return Math.min(gridEnd - 15, Math.max(gridStart, Math.floor(raw / 15) * 15));
+  };
+
+  const tapColumn = (day: DayKey) => (e: MouseEvent<HTMLDivElement>) => {
+    onTapEmpty(day, minutesAt(e, e.currentTarget));
   };
 
   const wide = days.length > 1;
@@ -168,7 +172,8 @@ export default function TimeGrid({ days, appointments, blocks, hours, services, 
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onTapBlock(block);
+                          const column = e.currentTarget.parentElement;
+                          onTapBlock(block, day, column ? minutesAt(e, column) : Math.max(seg.from, gridStart));
                         }}
                         className="blocked-pattern absolute inset-x-0.5 overflow-hidden rounded-md border border-hud-border px-1.5 py-1 text-left text-[11px] font-semibold text-text-dimmed"
                         style={{ top: y(Math.max(seg.from, gridStart)), height: Math.max(18, y(Math.min(seg.to, gridEnd)) - y(Math.max(seg.from, gridStart))) }}
