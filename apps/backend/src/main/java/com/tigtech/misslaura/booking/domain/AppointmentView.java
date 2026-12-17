@@ -1,0 +1,26 @@
+package com.tigtech.misslaura.booking.domain;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/** An appointment together with the client details the owner's calendar shows. */
+public record AppointmentView(
+        UUID id,
+        UUID serviceId,
+        String serviceName,
+        UUID clientId,
+        String clientName,
+        String clientPhone,
+        String clientEmail,
+        Instant startAt,
+        Instant endAt,
+        AppointmentStatus status,
+        int priceCents,
+        String clientNotes,
+        String ownerNotes,
+        String cancelToken,
+        AppointmentSource source,
+        Instant cancelledAt,
+        Instant createdAt
+) {
+}

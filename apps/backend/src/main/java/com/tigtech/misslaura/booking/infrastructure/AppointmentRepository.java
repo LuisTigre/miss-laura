@@ -1,0 +1,45 @@
+package com.tigtech.misslaura.booking.infrastructure;
+
+import com.tigtech.misslaura.booking.domain.AppointmentStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface AppointmentRepository extends JpaRepository<AppointmentEntity, UUID> {
+
+    @Query("select a from AppointmentEntity a join fetch a.client where a.cancelToken = :token")
+    Optional<AppointmentEntity> findByCancelToken(@Param("token") String token);
+
+    @Query("select a from AppointmentEntity a join fetch a.client where a.id = :id")
+    Optional<AppointmentEntity> findWithClient(@Param("id") UUID id);
+
+    @Query("""
+            select a from AppointmentEntity a
+            where a.status = :status and a.startAt < :to and a.endAt > :from
+            """)
+    List<AppointmentEntity> findOverlapping(@Param("from") Instant from, @Param("to") Instant to,
+                                            @Param("status") AppointmentStatus status);
+
+    @Query("""
+            select a from AppointmentEntity a
+            where a.status = :status and a.startAt < :to and a.endAt > :from and a.id <> :excluded
+            """)
+    List<AppointmentEntity> findOverlappingExcluding(@Param("from") Instant from, @Param("to") Instant to,
+                                                     @Param("status") AppointmentStatus status,
+                                                     @Param("excluded") UUID excluded);
+
+    @Query("""
+            select a from AppointmentEntity a join fetch a.client
+            where a.startAt < :to and a.endAt > :from
+            order by a.startAt
+            """)
+    List<AppointmentEntity> findInRange(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("select a from AppointmentEntity a join fetch a.client where a.client.id = :clientId order by a.startAt desc")
+    List<AppointmentEntity> findByClient(@Param("clientId") UUID clientId);
+}
