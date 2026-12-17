@@ -15,7 +15,13 @@ function Row({ icon, label, children }: { icon: string; label: string; children:
 }
 
 /** What was booked: service, day, time, price. Times are Poland time. */
-export default function BookingSummary({ booking }: { booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> }) {
+export default function BookingSummary({
+  booking,
+}: {
+  booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> & Partial<Pick<PublicAppointment, 'status' | 'depositCents' | 'paidCents'>>;
+}) {
+  const deposit = booking.depositCents ?? 0;
+  const paid = (booking.paidCents ?? 0) >= deposit;
   return (
     <div className="divide-y divide-hud-border rounded-2xl border border-hud-border bg-card-bg px-4">
       <Row icon="content_cut" label="Service">
@@ -30,6 +36,14 @@ export default function BookingSummary({ booking }: { booking: Pick<PublicAppoin
       <Row icon="payments" label="Price">
         {formatMoney(booking.priceCents, booking.currency)}
       </Row>
+      {deposit > 0 && (
+        <Row icon="verified_user" label="Deposit">
+          {formatMoney(deposit, booking.currency)}{' '}
+          <span className={`text-[13px] font-semibold ${paid ? 'text-success' : 'text-warning'}`}>
+            {paid ? 'paid' : booking.status === 'AWAITING_PAYMENT' ? 'waiting for payment' : 'due'}
+          </span>
+        </Row>
+      )}
     </div>
   );
 }

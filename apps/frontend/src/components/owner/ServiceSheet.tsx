@@ -27,6 +27,7 @@ export default function ServiceSheet({
   const [description, setDescription] = useState(service?.description ?? '');
   const [duration, setDuration] = useState(String(service?.durationMinutes ?? 120));
   const [price, setPrice] = useState(service ? inputFromCents(service.priceCents) : '');
+  const [deposit, setDeposit] = useState(service && service.depositCents > 0 ? inputFromCents(service.depositCents) : '');
   const [color, setColor] = useState(service?.color ?? COLORS[0]);
   const [active, setActive] = useState(service?.active ?? true);
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,7 @@ export default function ServiceSheet({
     const minutes = Number(duration);
     if (!name.trim()) return setError('Please give the service a name.');
     if (!Number.isInteger(minutes) || minutes < 5) return setError('Duration must be at least 5 minutes.');
+    if (centsFromInput(deposit || '0') > centsFromInput(price || '0')) return setError('The deposit cannot be higher than the price.');
     setBusy(true);
     setError(null);
     try {
@@ -45,6 +47,7 @@ export default function ServiceSheet({
         description: description.trim(),
         durationMinutes: minutes,
         priceCents: centsFromInput(price || '0'),
+        depositCents: centsFromInput(deposit || '0'),
         currency: service?.currency ?? 'PLN',
         color,
         active,
@@ -89,6 +92,10 @@ export default function ServiceSheet({
             </button>
           ))}
         </div>
+
+        <Field label="Deposit (PLN)" hint="Clients pay this when they book, to hold their time. Leave empty for no deposit.">
+          <input className={inputClass} inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0" />
+        </Field>
 
         <div>
           <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Color on the calendar</span>

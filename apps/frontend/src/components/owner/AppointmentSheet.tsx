@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cancelAppointment, saveOwnerNotes, setAppointmentStatus } from '../../api/owner';
+import { cancelAppointment, markDepositPaid, saveOwnerNotes, setAppointmentStatus } from '../../api/owner';
 import type { AppointmentStatus, OwnerAppointment } from '../../api/types';
 import { errorMessage } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
@@ -64,6 +64,9 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
   };
 
   const cancelled = appointment.status === 'CANCELLED';
+  const awaiting = appointment.status === 'AWAITING_PAYMENT';
+  const depositPaid = appointment.depositCents > 0 && appointment.paidCents >= appointment.depositCents;
+  const depositOpen = appointment.depositCents > 0 && !depositPaid && (awaiting || appointment.status === 'CONFIRMED');
   const duration = Math.round((new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000);
   const notesChanged = notes.trim() !== (appointment.ownerNotes ?? '');
 
@@ -80,6 +83,15 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
             </Line>
             <Line icon="payments">
               <span className="font-semibold">{formatMoney(appointment.priceCents)}</span>
+              {appointment.depositCents > 0 && (
+                <div className={`text-[13px] ${depositPaid ? 'text-success' : 'text-warning'}`}>
+                  {depositPaid
+                    ? `Deposit ${formatMoney(appointment.paidCents)} paid`
+                    : awaiting
+                      ? `Deposit ${formatMoney(appointment.depositCents)}: waiting for payment${appointment.paymentExpiresAt ? ` until ${formatTime(appointment.paymentExpiresAt)}` : ''}`
+                      : `Deposit ${formatMoney(appointment.depositCents)}: not paid yet`}
+                </div>
+              )}
             </Line>
             {appointment.clientPhone && (
               <Line icon="call">
@@ -117,10 +129,24 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
             </Button>
           )}
 
+          {depositOpen && (
+            <div className="mt-5 space-y-2">
+              <Button block disabled={busy} onClick={() => run(() => markDepositPaid(appointment.id))}>
+                <span className="material-symbols-outlined text-[18px]">paid</span>
+                Mark deposit as paid
+              </Button>
+              {awaiting && (
+                <Button block variant="soft" disabled={busy} onClick={() => run(() => setAppointmentStatus(appointment.id, 'CONFIRMED'))}>
+                  Confirm without deposit
+                </Button>
+              )}
+            </div>
+          )}
+
           {!cancelled && (
             <>
-              <SectionLabel className="mb-1.5 mt-5">Mark as</SectionLabel>
-              <div className="grid grid-cols-3 gap-2">
+              {!awaiting && <SectionLabel className="mb-1.5 mt-5">Mark as</SectionLabel>}
+              <div className={`grid grid-cols-3 gap-2 ${awaiting ? 'hidden' : ''}`}>
                 {STATUS_BUTTONS.map((status) => (
                   <Button
                     key={status}

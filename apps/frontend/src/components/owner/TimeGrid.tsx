@@ -194,7 +194,7 @@ export default function TimeGrid({ days, appointments, blocks, hours, services, 
                           onTapAppointment(a);
                         }}
                         className={`absolute inset-x-0.5 overflow-hidden rounded-lg border-l-[3px] px-1.5 py-0.5 text-left text-text-main shadow-sm ${
-                          a.status === 'CONFIRMED' ? '' : 'opacity-60'
+                          a.status === 'CONFIRMED' ? '' : a.status === 'AWAITING_PAYMENT' ? 'border-dashed opacity-75' : 'opacity-60'
                         }`}
                         style={{ top, height: h, backgroundColor: tileBackground(color), borderLeftColor: color }}
                       >

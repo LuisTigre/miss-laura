@@ -1,6 +1,7 @@
 import type { AppointmentStatus } from '../api/types';
 
 export const STATUS_LABEL: Record<AppointmentStatus, string> = {
+  AWAITING_PAYMENT: 'Awaiting deposit',
   CONFIRMED: 'Confirmed',
   CANCELLED: 'Cancelled',
   COMPLETED: 'Completed',
@@ -9,6 +10,7 @@ export const STATUS_LABEL: Record<AppointmentStatus, string> = {
 
 /** Pill colors, all from theme variables. */
 export const STATUS_CLASS: Record<AppointmentStatus, string> = {
+  AWAITING_PAYMENT: 'bg-warning/15 text-warning',
   CONFIRMED: 'bg-brand/15 text-brand',
   CANCELLED: 'bg-danger/10 text-danger',
   COMPLETED: 'bg-success/15 text-success',

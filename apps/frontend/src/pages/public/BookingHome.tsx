@@ -39,6 +39,7 @@ export default function BookingHome() {
                 {service.description && <span className="mt-0.5 line-clamp-2 block text-[13px] text-text-dimmed">{service.description}</span>}
                 <span className="mt-1.5 block text-[13px] font-semibold text-text-main">
                   {formatDuration(service.durationMinutes)} <span className="text-text-dimmed">·</span> {formatMoney(service.priceCents, service.currency)}
+                  {service.depositCents > 0 && <span className="font-normal text-text-dimmed"> · {formatMoney(service.depositCents, service.currency)} deposit</span>}
                 </span>
               </span>
               <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>

@@ -68,6 +68,7 @@ export default function AppointmentsPage() {
             <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Status</span>
             <select className={`${inputClass} py-2 text-[14px]`} value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
               <option value="ALL">All</option>
+              <option value="AWAITING_PAYMENT">Awaiting deposit</option>
               <option value="CONFIRMED">Confirmed</option>
               <option value="COMPLETED">Completed</option>
               <option value="NO_SHOW">No-show</option>

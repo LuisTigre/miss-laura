@@ -1,5 +1,5 @@
 import { publicApi } from './client';
-import type { Availability, BookingRequest, PublicAppointment, PublicBusiness, PublicService } from './types';
+import type { Availability, BookingRequest, PaymentConfig, PublicAppointment, PublicBusiness, PublicService } from './types';
 
 export const getBusiness = () => publicApi.get<PublicBusiness>('/api/public/business').then((r) => r.data);
 
@@ -19,3 +19,5 @@ export const getBooking = (token: string) =>
 
 export const cancelBooking = (token: string) =>
   publicApi.post<PublicAppointment>(`/api/public/appointments/${encodeURIComponent(token)}/cancel`).then((r) => r.data);
+
+export const getPaymentConfig = () => publicApi.get<PaymentConfig>('/api/public/payments/config').then((r) => r.data);

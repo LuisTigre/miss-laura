@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { bookAppointment } from '../../api/public';
+import { bookAppointment, getPaymentConfig } from '../../api/public';
 import type { PublicAppointment, PublicService } from '../../api/types';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
 import { inputClass } from '../ui/classes';
+import { useAsync } from '../../hooks/useAsync';
 import { errorMessage, errorStatus } from '../../lib/errors';
+import { formatMoney } from '../../lib/money';
 import { formatDateLong, formatTime } from '../../lib/time';
 
 interface BookingFormProps {
@@ -26,6 +28,9 @@ export default function BookingForm({ service, startAt, onClose, onBooked, onTak
   const [website, setWebsite] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const payments = useAsync(getPaymentConfig, 'payment-config');
+  const online = payments.data?.onlinePayments === true;
+  const hasDeposit = service.depositCents > 0;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,6 +49,10 @@ export default function BookingForm({ service, startAt, onClose, onBooked, onTak
         notes: notes.trim(),
         website,
       });
+      if (booking.paymentUrl) {
+        window.location.assign(booking.paymentUrl);
+        return;
+      }
       onBooked(booking);
     } catch (err) {
       if (errorStatus(err) === 409) {
@@ -79,13 +88,27 @@ export default function BookingForm({ service, startAt, onClose, onBooked, onTak
           </label>
         </div>
 
+        {hasDeposit && (
+          <div className="flex items-start gap-3 rounded-xl border border-hud-border bg-sunken px-3.5 py-3 text-[13px]">
+            <span className="material-symbols-outlined mt-0.5 text-[20px] text-brand">verified_user</span>
+            <p>
+              <span className="font-semibold">A deposit of {formatMoney(service.depositCents, service.currency)} holds your time.</span>{' '}
+              <span className="text-text-dimmed">
+                {online
+                  ? 'Next you will pay it securely online. The rest is paid at your visit.'
+                  : 'You will be contacted about paying it. The rest is paid at your visit.'}
+              </span>
+            </p>
+          </div>
+        )}
+
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
             {error}
           </p>
         )}
         <Button type="submit" block disabled={busy}>
-          {busy ? 'Booking…' : 'Confirm booking'}
+          {busy ? (hasDeposit && online ? 'Opening payment…' : 'Booking…') : hasDeposit && online ? 'Continue to payment' : 'Confirm booking'}
         </Button>
       </form>
     </StackSheet>

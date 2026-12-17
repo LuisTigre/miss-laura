@@ -67,3 +67,6 @@ export const listNotificationLog = () => api.get<NotificationLogEntry[]>('/api/o
 export const sendTestEmail = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-email').then((r) => r.data);
 export const retryNotification = (id: string) =>
   api.post<NotificationLogEntry>(`/api/owner/notifications/${id}/retry`).then((r) => r.data);
+
+export const markDepositPaid = (id: string) =>
+  api.post<OwnerAppointment>(`/api/owner/appointments/${id}/deposit-paid`).then((r) => r.data);

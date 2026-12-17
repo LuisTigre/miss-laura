@@ -1,4 +1,4 @@
-export type AppointmentStatus = 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW';
+export type AppointmentStatus = 'AWAITING_PAYMENT' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW';
 
 export interface PublicBusiness {
   name: string;
@@ -16,6 +16,7 @@ export interface PublicService {
   description: string | null;
   durationMinutes: number;
   priceCents: number;
+  depositCents: number;
   currency: string;
   color: string;
 }
@@ -49,6 +50,16 @@ export interface PublicAppointment {
   fullName: string;
   cancellable: boolean;
   cancellationMessage: string | null;
+  depositCents: number;
+  paidCents: number;
+  /** Where to pay the deposit, while the booking waits for it. */
+  paymentUrl: string | null;
+  paymentExpiresAt: string | null;
+}
+
+export interface PaymentConfig {
+  onlinePayments: boolean;
+  holdMinutes: number;
 }
 
 export interface OwnerService {
@@ -58,6 +69,7 @@ export interface OwnerService {
   description: string | null;
   durationMinutes: number;
   priceCents: number;
+  depositCents: number;
   currency: string;
   color: string;
   active: boolean;
@@ -70,6 +82,7 @@ export interface ServiceInput {
   description: string;
   durationMinutes: number;
   priceCents: number;
+  depositCents: number;
   currency: string;
   color: string;
   active: boolean;
@@ -107,6 +120,9 @@ export interface OwnerAppointment {
   source: 'PUBLIC' | 'OWNER';
   cancelledAt: string | null;
   createdAt: string;
+  depositCents: number;
+  paidCents: number;
+  paymentExpiresAt: string | null;
 }
 
 export interface NewAppointment {

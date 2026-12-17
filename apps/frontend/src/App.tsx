@@ -49,6 +49,7 @@ export default function App() {
             <Route path="/book" element={<BookingHome />} />
             <Route path="/book/:serviceSlug" element={<ServiceBooking />} />
             <Route path="/cancel/:token" element={<CancelBooking />} />
+            <Route path="/booking/:token" element={<CancelBooking />} />
           </Route>
           <Route path="/*" element={<OwnerPanel />} />
         </Routes>

@@ -68,6 +68,7 @@ export default function ServicesPage() {
                 <span className="block truncate text-[15px] font-semibold">{service.name}</span>
                 <span className="block text-[12px] text-text-dimmed">
                   {formatDuration(service.durationMinutes)} · {formatMoney(service.priceCents, service.currency)}
+                  {service.depositCents > 0 && ` · ${formatMoney(service.depositCents, service.currency)} deposit`}
                   {!service.active && ' · Hidden'}
                 </span>
               </span>
