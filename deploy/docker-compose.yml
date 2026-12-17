@@ -1,0 +1,53 @@
+# Production stack on the VPS. Started by deploy/deploy.sh, normally from GitHub Actions.
+# Only Caddy is reachable from the internet. See docs/DEPLOY.md.
+name: misslaura
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - APP_DOMAIN=${APP_DOMAIN:?APP_DOMAIN is not set}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - misslaura-frontend
+    logging: *logging
+
+  misslaura-backend:
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE is not set}
+    restart: unless-stopped
+    env_file:
+      # raw: values are taken as they are, so a "$" in a password is safe.
+      - path: ./backend.env
+        format: raw
+    environment:
+      - PORT=8081
+      - PUBLIC_URL=https://${APP_DOMAIN}
+      - CORS_ORIGINS=https://${APP_DOMAIN}
+      - SWAGGER_ENABLED=false
+    mem_limit: 1g
+    logging: *logging
+
+  misslaura-frontend:
+    image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE is not set}
+    restart: unless-stopped
+    depends_on:
+      - misslaura-backend
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:

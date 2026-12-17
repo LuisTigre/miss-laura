@@ -6,7 +6,7 @@ Same stack and layout as Personal Finance v2.
 
 | Part | Stack | Hosting |
 | :--- | :--- | :--- |
-| Frontend | React 19, Vite, TypeScript, Tailwind 4, React Router | Vercel |
+| Frontend | React 19, Vite, TypeScript, Tailwind 4, React Router | Contabo VPS (Docker) |
 | Backend | Spring Boot 4, Java 17, modular monolith with hexagonal layers | Contabo VPS (Docker) |
 | Database | Postgres on Supabase, schema managed by Flyway (`booking` schema) | Supabase |
 | Auth | Supabase Auth; the backend checks the tokens against the project's public keys | Supabase |
@@ -72,6 +72,10 @@ cd apps/backend && ./mvnw test
 ```bash
 cd apps/frontend && npm run lint && npm run build
 ```
+
+## Deploy
+
+Every change on `main` that passes CI is deployed to the VPS by GitHub Actions. Setup, domain change and rollback: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Secrets
 
