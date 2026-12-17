@@ -92,12 +92,36 @@ What she offers, independent of who books it: `name`, `description`, `duration_m
 - Rules, all nullable = inherit from business settings:
   `show_prices` (false hides every price on that group's pages: prices agreed beforehand),
   `ask_agreed_price` (adds a required "Agreed price (PLN)" field),
-  `questions` jsonb (`{ "id", "label", "type": "TEXT|LONG_TEXT|CHOICE|CHECKBOX", "required", "options" }`),
+  `survey_id` (references `survey`, see below; null = inherit, and an explicit "no survey" is allowed),
   `payment_modes` text[] (`ONLINE` = Stripe, already built; `MANUAL` = cash or bank transfer, the owner
   marks it paid; both = the client chooses), `min_notice_minutes`, `max_advance_days`,
   `cancellation_notice_hours`, `buffer_minutes`,
   `service_selection` (see below), `default_service_id` (references `service`),
   `time_only_duration_minutes`.
+
+### Surveys (new, module `booking`): questions the client answers when booking
+
+Reusable sets of questions she builds in the panel and attaches to the booking flow.
+
+- `survey`: `id`, `name` (internal, e.g. "New client intake"), `intro` (text shown above the
+  questions), `position` (`BEFORE_TIME`: right after the service step, before the calendar;
+  `AFTER_TIME`: after the time is picked, before contact details; default `AFTER_TIME`), `active`,
+  `created_at`.
+- `survey_question`: `id`, `survey_id`, `label`, `help_text`, `type` (`SHORT_TEXT`, `LONG_TEXT`,
+  `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `YES_NO`, `NUMBER`, `DATE`), `options` jsonb (for choice types),
+  `required`, `sort_order`, `active`.
+  Optional simple condition: `show_if_question_id` + `show_if_answer` (show this question only when an
+  earlier question has that answer, e.g. "Is this your first time?" = No, then "When was your last
+  braids appointment?"). One level only; no complex logic.
+- Which survey applies is a rule like the others: `survey_id` on business settings, group and link,
+  resolved business -> group -> link. A link can turn the survey off for itself.
+- Editing a survey never changes past answers (see `answers` below). Deleting a question with answers
+  only deactivates it.
+- Answers are stored on the appointment (`answers` jsonb: question id to `{ label, type, answer }`,
+  label copied at booking time). Validate required questions, types, choices and conditions on the
+  server.
+- The agreed price field stays a separate built-in field (`ask_agreed_price`), not a survey question,
+  because the app uses its value.
 
 #### Service selection: does the client choose a service?
 
@@ -196,7 +220,10 @@ It is offered when **all** of these hold:
 
 The engine receives resolved rules and plain data: it knows nothing about group names.
 
-Unit tests: rule inheritance (null falls through, explicit false does not); the three service
+Unit tests: rule inheritance (null falls through, explicit false does not); survey resolution
+(business, group, link, link turning it off) and answer validation (required, choice not in the
+options, a conditional question that must be answered only when shown, an edited survey not changing
+old answers); the three service
 selection modes (choose, preset, time only) including a group set to time only with a link that
 overrides it to client chooses; effective price
 (catalog vs group override); two fixed slots on a weekday; weekend closed for one group and open for
@@ -214,7 +241,8 @@ Owners still book at any custom time from the panel (no slot needed), choosing g
 
 - Public: `GET /api/public/links` (listed and active only); `GET /api/public/links/{slug}` (title,
   description, the link's services with duration and effective price **only when prices are shown**,
-  `askAgreedPrice`, `questions`, `paymentModes`, `manualPaymentInstructions` when manual is allowed);
+  `askAgreedPrice`, the resolved `survey` (intro, position, active questions with conditions),
+  `paymentModes`, `manualPaymentInstructions` when manual is allowed);
   `serviceSelection`; `GET /api/public/availability?link={slug}&service={id}&from&to` (`service` only
   with `CLIENT_CHOOSES`, ignored otherwise); `POST /api/public/appointments` with `linkSlug`,
   `serviceId` (only with `CLIENT_CHOOSES`), `startAt`, contact fields,
@@ -234,7 +262,10 @@ Public (`/book/:slug`), keeping the current look:
   first. With `PRESET` or `TIME_ONLY`: straight to the calendar (today's behaviour).
 - Month calendar: only days with free times for that service are active (dots as today).
 - "Times shown in Poland time (Europe/Warsaw)" above the time buttons, e.g. 10:00 and 16:30.
-- Form: name, phone, email, notes, the agreed price field if asked, the custom questions, and the
+- Survey step when one applies: its intro and questions, at its position (before or after the
+  calendar), one question per row, conditional questions appearing as the client answers, a progress
+  hint on phones; required questions block "Continue" with a clear message.
+- Form: name, phone, email, notes, the agreed price field if asked, and the
   payment choice if more than one mode. Manual payment shows the payment instructions on the
   confirmation.
 - `/book` lists only `listed` links.
@@ -250,7 +281,8 @@ Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availa
 - **Groups**: list with color, links, clients, active toggle, "New group", "Duplicate". The group
   editor: Details (name, color, priority); Services (pick from the catalog, optional price and deposit
   override per service, shown as "Catalog price: 450 PLN" when inherited); Booking links (name, slug,
-  Copy link, listed, active, optional service restriction); Form (agreed price, question builder);
+  Copy link, listed, active, optional service restriction); Form (agreed price toggle, and which survey
+  applies, with "Inherited" / a survey / "No survey");
   Payments; Rules; **Booking flow**: "Clients choose a service" / "Always book this service" (pick it) /
   "Clients only pick a time" (with the appointment length). Links have the same setting as an
   override. Every rule shows "Inherited: <value>" with "Reset to inherited".
@@ -264,6 +296,11 @@ Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availa
   payments.
 - **Clients**: group badge, filter by group, change a client's group.
 - **Settings**: the business-level defaults that groups inherit, and the manual payment instructions.
+- **Surveys** (in Settings, or its own page under Groups): list of surveys, where each is used, "New
+  survey" and "Duplicate". The builder: intro, position, and questions you can add, edit, reorder
+  (drag or arrows), mark required, give options to, and make conditional; a live preview of how the
+  client sees it on a phone.
+- **Clients**: the client page shows the survey answers of each of her bookings.
 
 ## 5. Her real setup (created in the panel, never in code or migrations)
 
