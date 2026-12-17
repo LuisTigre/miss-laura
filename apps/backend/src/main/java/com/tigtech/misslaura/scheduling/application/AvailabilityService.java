@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.scheduling.application;
 
+import com.tigtech.misslaura.catalog.domain.SchedulingMode;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityEngine;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityRequest;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityRules;
@@ -71,7 +72,8 @@ public class AvailabilityService {
         }
 
         return AvailabilityEngine.freeSlots(new AvailabilityRequest(
-                from, to, durationMinutes, weeklyHours.week(), blocks, booked, rules, clock.instant()));
+                from, to, durationMinutes, SchedulingMode.FLEXIBLE, List.of(), weeklyHours.week(), List.of(), Map.of(),
+                blocks, booked, rules, clock.instant()));
     }
 
     /** The pause kept after every appointment. */

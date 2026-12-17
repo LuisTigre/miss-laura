@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.scheduling.domain;
 
+import com.tigtech.misslaura.catalog.domain.SchedulingMode;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
@@ -37,10 +38,16 @@ class AvailabilityEngineTest {
         return new AvailabilityRules(WARSAW, interval, buffer, 0, 400);
     }
 
+    private static AvailabilityRequest flexible(LocalDate from, LocalDate to, int duration, List<WeeklyRange> windows,
+                                                List<TimeRange> blocks, List<TimeRange> booked, AvailabilityRules rules, Instant now) {
+        return new AvailabilityRequest(from, to, duration, SchedulingMode.FLEXIBLE, List.of(), windows, List.of(), Map.of(),
+                blocks, booked, rules, now);
+    }
+
     private static Map<LocalDate, List<Slot>> slots(LocalDate day, int duration, List<WeeklyRange> weekly,
                                                     List<TimeRange> blocks, List<TimeRange> booked,
                                                     AvailabilityRules rules, Instant now) {
-        return AvailabilityEngine.freeSlots(new AvailabilityRequest(day, day, duration, weekly, blocks, booked, rules, now));
+        return AvailabilityEngine.freeSlots(flexible(day, day, duration, weekly, blocks, booked, rules, now));
     }
 
     private static List<String> localTimes(List<Slot> slots) {
@@ -137,7 +144,7 @@ class AvailabilityEngineTest {
         var rules = new AvailabilityRules(WARSAW, 60, 0, 12 * 60, 60);
         var weekly = List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00"), hours(DayOfWeek.TUESDAY, "09:00", "12:00"));
 
-        var result = AvailabilityEngine.freeSlots(new AvailabilityRequest(
+        var result = AvailabilityEngine.freeSlots(flexible(
                 MONDAY, MONDAY.plusDays(1), 60, weekly, List.of(), List.of(), rules, now));
 
         assertThat(result.get(MONDAY)).isEmpty();
@@ -173,7 +180,7 @@ class AvailabilityEngineTest {
                 hours(DayOfWeek.MONDAY, "09:00", "10:00"), hours(DayOfWeek.TUESDAY, "09:00", "10:00"),
                 hours(DayOfWeek.WEDNESDAY, "09:00", "10:00"), hours(DayOfWeek.THURSDAY, "09:00", "10:00"));
 
-        var result = AvailabilityEngine.freeSlots(new AvailabilityRequest(
+        var result = AvailabilityEngine.freeSlots(flexible(
                 MONDAY, MONDAY.plusDays(3), 60, weekly, List.of(), List.of(), rules, now));
 
         assertThat(result.get(MONDAY)).hasSize(1);
@@ -195,7 +202,7 @@ class AvailabilityEngineTest {
 
     @Test
     void everyDateInTheRangeIsPresentInTheResult() {
-        var result = AvailabilityEngine.freeSlots(new AvailabilityRequest(
+        var result = AvailabilityEngine.freeSlots(flexible(
                 MONDAY, MONDAY.plusDays(6), 60, List.of(hours(DayOfWeek.MONDAY, "09:00", "10:00")),
                 List.of(), List.of(), rules(60, 0), LONG_BEFORE));
 
@@ -293,7 +300,7 @@ class AvailabilityEngineTest {
 
     @Test
     void rejectsAnInvertedDateRange() {
-        assertThatThrownBy(() -> new AvailabilityRequest(MONDAY, MONDAY.minusDays(1), 60,
+        assertThatThrownBy(() -> flexible(MONDAY, MONDAY.minusDays(1), 60,
                 List.of(), List.of(), List.of(), rules(15, 0), LONG_BEFORE))
                 .isInstanceOf(IllegalArgumentException.class);
     }
