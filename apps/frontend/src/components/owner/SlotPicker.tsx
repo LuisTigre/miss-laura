@@ -1,29 +1,23 @@
-import { getOwnerAvailability } from '../../api/owner';
-import { useAsync } from '../../hooks/useAsync';
-import { formatTime, todayKey, type DayKey } from '../../lib/time';
+import type { AsyncState } from '../../hooks/useAsync';
+import { formatTime, sameInstant, todayKey, type DayKey } from '../../lib/time';
 import ErrorNotice from '../ui/ErrorNotice';
 import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import { inputClass } from '../ui/classes';
 
 interface SlotPickerProps {
-  durationMinutes: number;
+  /** Free times for `day`, from useSlots. The parent owns them so it can tell whether its chosen time is still offered. */
+  slots: AsyncState<string[]>;
   day: DayKey;
   onDayChange: (day: DayKey) => void;
   /** Selected start, ISO instant. */
   value: string | null;
   onChange: (startAt: string) => void;
-  /** When moving an appointment, its own time must stay pickable. */
-  excludeAppointmentId?: string;
 }
 
 /** Pick a day, then one of its free start times. The owner's list ignores the minimum-notice rule. */
-export default function SlotPicker({ durationMinutes, day, onDayChange, value, onChange, excludeAppointmentId }: SlotPickerProps) {
-  const availability = useAsync(
-    () => getOwnerAvailability(durationMinutes, day, day, excludeAppointmentId),
-    `slots:${durationMinutes}:${day}:${excludeAppointmentId ?? ''}`,
-  );
-  const times = availability.data?.days[day] ?? [];
+export default function SlotPicker({ slots: availability, day, onDayChange, value, onChange }: SlotPickerProps) {
+  const times = availability.data ?? [];
 
   return (
     <div className="space-y-3">
@@ -47,9 +41,9 @@ export default function SlotPicker({ durationMinutes, day, onDayChange, value, o
             key={iso}
             type="button"
             onClick={() => onChange(iso)}
-            aria-pressed={iso === value}
+            aria-pressed={value !== null && sameInstant(iso, value)}
             className={`h-10 rounded-xl border text-[14px] font-bold transition-colors ${
-              iso === value ? 'border-brand bg-brand text-on-brand' : 'border-hud-border bg-sunken hover:border-brand'
+              value !== null && sameInstant(iso, value) ? 'border-brand bg-brand text-on-brand' : 'border-hud-border bg-sunken hover:border-brand'
             }`}
           >
             {formatTime(iso)}

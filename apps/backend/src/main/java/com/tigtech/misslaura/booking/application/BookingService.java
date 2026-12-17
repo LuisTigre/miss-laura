@@ -78,8 +78,7 @@ public class BookingService {
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setServiceId(service.id());
         appointment.setClient(client);
-        appointment.setStartAt(command.startAt());
-        appointment.setEndAt(command.startAt().plus(Duration.ofMinutes(service.durationMinutes())));
+        appointment.place(command.startAt(), command.startAt().plus(Duration.ofMinutes(service.durationMinutes())), availability.buffer());
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.setPriceCents(service.priceCents());
         appointment.setServiceName(service.name());

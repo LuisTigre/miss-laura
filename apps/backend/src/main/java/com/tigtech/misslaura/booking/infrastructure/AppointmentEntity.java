@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -45,6 +46,10 @@ public class AppointmentEntity {
 
     @Column(name = "end_at", nullable = false)
     private Instant endAt;
+
+    /** End of the appointment plus the buffer it was booked with; the database's double-booking guard uses this. */
+    @Column(name = "guard_end_at", nullable = false)
+    private Instant guardEndAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
@@ -74,6 +79,13 @@ public class AppointmentEntity {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    /** Places the appointment in time; {@code buffer} is the pause kept after it. */
+    public void place(Instant start, Instant end, Duration buffer) {
+        this.startAt = start;
+        this.endAt = end;
+        this.guardEndAt = end.plus(buffer);
+    }
 
     @PrePersist
     void onCreate() {

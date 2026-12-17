@@ -78,8 +78,7 @@ public class AppointmentManagementService {
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setServiceId(service.id());
         appointment.setClient(client);
-        appointment.setStartAt(start);
-        appointment.setEndAt(start.plus(Duration.ofMinutes(service.durationMinutes())));
+        appointment.place(start, start.plus(Duration.ofMinutes(service.durationMinutes())), availability.buffer());
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.setPriceCents(command.priceCents() == null ? service.priceCents() : command.priceCents());
         appointment.setServiceName(service.name());
@@ -103,8 +102,7 @@ public class AppointmentManagementService {
         if (!availability.isSlotFree((int) length.toMinutes(), newStart, true, id)) {
             throw ApplicationException.conflict("That time is not free.");
         }
-        appointment.setStartAt(newStart);
-        appointment.setEndAt(newStart.plus(length));
+        appointment.place(newStart, newStart.plus(length), availability.buffer());
         return saveChecked(appointment).toView();
     }
 

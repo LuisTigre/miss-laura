@@ -24,8 +24,8 @@ import java.util.UUID;
 @Service
 public class AvailabilityService {
 
-    /** Buffers and appointments can reach past the asked dates, so the lookup window is a day wider on each side. */
-    private static final Duration LOOKUP_MARGIN = Duration.ofDays(1);
+    /** Appointments and blocks reach past the asked dates, so the lookup window is a day wider on each side, plus the buffer. */
+    private static final Duration BASE_LOOKUP_MARGIN = Duration.ofDays(1);
 
     private final BusinessSettingsService settingsService;
     private final WeeklyHoursService weeklyHours;
@@ -58,8 +58,9 @@ public class AvailabilityService {
         ZoneId zone = settings.zone();
         AvailabilityRules rules = ignoreMinNotice ? settings.availabilityRules().withoutMinNotice() : settings.availabilityRules();
 
-        Instant windowStart = from.atStartOfDay(zone).toInstant().minus(LOOKUP_MARGIN);
-        Instant windowEnd = to.plusDays(1).atStartOfDay(zone).toInstant().plus(LOOKUP_MARGIN);
+        Duration margin = BASE_LOOKUP_MARGIN.plusMinutes(settings.bufferMinutes());
+        Instant windowStart = from.atStartOfDay(zone).toInstant().minus(margin);
+        Instant windowEnd = to.plusDays(1).atStartOfDay(zone).toInstant().plus(margin);
 
         List<TimeRange> blocks = timeBlocks.overlapping(windowStart, windowEnd).stream()
                 .map(b -> new TimeRange(b.startAt(), b.endAt()))
@@ -71,6 +72,12 @@ public class AvailabilityService {
 
         return AvailabilityEngine.freeSlots(new AvailabilityRequest(
                 from, to, durationMinutes, weeklyHours.week(), blocks, booked, rules, clock.instant()));
+    }
+
+    /** The pause kept after every appointment. */
+    @Transactional(readOnly = true)
+    public Duration buffer() {
+        return Duration.ofMinutes(settingsService.get().bufferMinutes());
     }
 
     /** True when a service of this length can start exactly at {@code start}. */

@@ -149,4 +149,9 @@ export function lastDayOf(endAt: string | Date): DayKey {
   return dayKeyOf(new Date(new Date(endAt).getTime() - 1));
 }
 
+/** True when two ISO strings name the same instant, whatever their formatting ("...:00Z" vs "...:00.000Z"). */
+export function sameInstant(a: string, b: string): boolean {
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
 export { inBusiness };

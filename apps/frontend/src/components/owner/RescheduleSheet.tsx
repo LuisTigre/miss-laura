@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { rescheduleAppointment } from '../../api/owner';
 import type { OwnerAppointment } from '../../api/types';
+import { useSlots } from '../../hooks/useSlots';
 import { errorMessage } from '../../lib/errors';
 import { dayKeyOf, formatDateLong, formatTime, todayKey } from '../../lib/time';
 import StackSheet from '../Shared/StackSheet';
@@ -25,6 +26,8 @@ export default function RescheduleSheet({
   const [error, setError] = useState<string | null>(null);
   const duration = Math.round((new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000);
 
+  const slots = useSlots(duration, day, appointment.id);
+
   const save = async () => {
     if (!slot) return;
     setBusy(true);
@@ -46,7 +49,7 @@ export default function RescheduleSheet({
     >
       <div className="space-y-4 px-4 pt-4">
         <SlotPicker
-          durationMinutes={duration}
+          slots={slots}
           day={day}
           onDayChange={(d) => {
             setDay(d);
@@ -54,7 +57,6 @@ export default function RescheduleSheet({
           }}
           value={slot}
           onChange={setSlot}
-          excludeAppointmentId={appointment.id}
         />
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">

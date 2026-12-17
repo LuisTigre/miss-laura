@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { createAppointment, listServices, searchClients } from '../../api/owner';
 import type { Client, OwnerAppointment } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
+import { useSlots } from '../../hooks/useSlots';
 import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
-import { dayKeyOf, formatDuration, todayKey, type DayKey } from '../../lib/time';
+import { dayKeyOf, formatDuration, sameInstant, todayKey, type DayKey } from '../../lib/time';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
 import ErrorNotice from '../ui/ErrorNotice';
@@ -45,9 +46,12 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
 
   const activeServices = services.data ?? [];
   const service = activeServices.find((s) => s.id === serviceId) ?? activeServices[0];
+  // A time tapped on the calendar may not be one the rules offer (interval, hours, blocks): only an offered time can be booked.
+  const slots = useSlots(service?.durationMinutes ?? 0, day);
+  const offered = slot !== null && (slots.data ?? []).some((t) => sameInstant(t, slot));
 
   const save = async () => {
-    if (!service || !slot) return;
+    if (!service || !slot || !offered) return;
     if (clientMode === 'new' && !fullName.trim()) return setError('Please enter the client\'s name.');
     if (clientMode === 'existing' && !client) return setError('Please choose a client.');
     if (clientMode === 'new' && !phone.trim() && !email.trim()) return setError('Please add a phone number or an email address.');
@@ -112,7 +116,7 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
             <div>
               <SectionLabel className="mb-2">When</SectionLabel>
               <SlotPicker
-                durationMinutes={service.durationMinutes}
+                slots={slots}
                 day={day}
                 onDayChange={(d) => {
                   setDay(d);
@@ -200,8 +204,11 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
                 {error}
               </p>
             )}
-            <Button block disabled={!slot || busy} onClick={save}>
-              {busy ? 'Saving…' : slot ? 'Add appointment' : 'Pick a time'}
+            {slot && slots.data && !offered && (
+              <p className="rounded-xl bg-hover px-3.5 py-2.5 text-[13px] text-text-dimmed">The time you tapped is not available. Please pick one of the times above.</p>
+            )}
+            <Button block disabled={!offered || busy} onClick={save}>
+              {busy ? 'Saving…' : offered ? 'Add appointment' : 'Pick a time'}
             </Button>
           </>
         )}
