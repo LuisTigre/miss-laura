@@ -110,7 +110,7 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
               {appointment.depositCents > 0 && (
                 <div className={`text-[13px] ${depositPaid ? 'text-success' : 'text-warning'}`}>
                   {depositPaid
-                    ? `Deposit ${formatMoney(appointment.paidCents)} paid`
+                    ? `Deposit ${formatMoney(appointment.depositCents)} paid`
                     : awaiting
                       ? `Deposit ${formatMoney(appointment.depositCents)}: waiting for payment${appointment.paymentExpiresAt ? ` until ${formatTime(appointment.paymentExpiresAt)}` : ''}`
                       : `Deposit ${formatMoney(appointment.depositCents)}: not paid yet`}

@@ -8,6 +8,11 @@ import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
 import SurveySheet from './SurveySheet';
 
+function questionCount(s: Survey): string {
+  const n = s.questions.filter((q) => q.active).length;
+  return `${n} question${n === 1 ? '' : 's'}`;
+}
+
 function usageText(s: Survey): string {
   const parts = [...s.usedBy.groups.map((g) => `Group ${g}`), ...s.usedBy.links.map((l) => `Link ${l}`)];
   if (s.usedBy.clients > 0) parts.push(`${s.usedBy.clients} client${s.usedBy.clients === 1 ? '' : 's'}`);
@@ -48,7 +53,7 @@ export default function SurveysPanel() {
                 {!s.active && <span className="shrink-0 rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">Turned off</span>}
               </span>
               <span className="mt-0.5 block text-[12px] text-text-dimmed">
-                {s.questions.filter((q) => q.active).length} questions · {s.position === 'BEFORE_TIME' ? 'before the time' : 'after the time'}
+                {questionCount(s)} · {s.position === 'BEFORE_TIME' ? 'before the time' : 'after the time'}
               </span>
               <span className="mt-0.5 block text-[12px] text-text-dimmed">{usageText(s)}</span>
             </button>
