@@ -12,14 +12,16 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
 public class CatalogService {
 
-    private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
-    private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
+    static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
+    static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
+    static final String DEFAULT_COLOR = "#c2410c";
 
     private final ServiceRepository services;
 
@@ -52,11 +54,22 @@ public class CatalogService {
         return findById(id).orElseThrow(() -> ApplicationException.notFound("Service not found."));
     }
 
+    @Transactional(readOnly = true)
+    public Set<String> allSlugs() {
+        return new HashSet<>(services.findAllSlugs());
+    }
+
     @Transactional
     public ServiceView create(ServiceCommand command) {
+        return create(command, null);
+    }
+
+    /** Same rules as {@link #create(ServiceCommand)}; a null {@code sortOrder} puts the service at the end of the list. */
+    @Transactional
+    public ServiceView create(ServiceCommand command, Integer sortOrder) {
         ServiceEntity entity = new ServiceEntity();
         apply(entity, command, null);
-        entity.setSortOrder(services.maxSortOrder() + 1);
+        entity.setSortOrder(sortOrder != null ? sortOrder : services.maxSortOrder() + 1);
         return services.save(entity).toView();
     }
 
@@ -103,7 +116,7 @@ public class CatalogService {
         if (command.depositCents() < 0 || command.depositCents() > command.priceCents()) {
             throw ApplicationException.badRequest("The deposit must be between 0 and the price.");
         }
-        String color = command.color() == null || command.color().isBlank() ? "#c2410c" : command.color().trim();
+        String color = command.color() == null || command.color().isBlank() ? DEFAULT_COLOR : command.color().trim();
         if (!COLOR.matcher(color).matches()) {
             throw ApplicationException.badRequest("Color must look like #c2410c.");
         }

@@ -10,6 +10,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -46,6 +48,7 @@ public class GlobalExceptionHandler {
     /** Spring MVC's own client errors (missing parameter, wrong type, unknown path, wrong method). */
     @ExceptionHandler({
             MissingServletRequestParameterException.class,
+            MissingServletRequestPartException.class,
             MethodArgumentTypeMismatchException.class,
             NoResourceFoundException.class,
             HttpRequestMethodNotSupportedException.class,
@@ -63,6 +66,14 @@ public class GlobalExceptionHandler {
         body.put("message", message);
         body.put("status", status);
         return ResponseEntity.status(status).body(body);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", "O ficheiro é demasiado grande (máximo 5 MB).");
+        body.put("status", HttpStatus.CONTENT_TOO_LARGE.value());
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

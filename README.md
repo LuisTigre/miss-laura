@@ -26,6 +26,27 @@ identity  <-  catalog  <-  scheduling  <-  booking  <-  notifications
 
 Each module has `api / application / domain / infrastructure`. `ModuleArchitectureTest` (ArchUnit) enforces the dependency direction.
 
+## Import services from a spreadsheet
+
+Services > Import (`/services/import`) takes a `.csv` or `.xlsx` (first sheet, up to 1000 rows, 5 MB), shows every row with its problems, and creates the valid ones when confirmed. Invalid rows, slugs that already exist and slugs repeated in the file are skipped and listed with the reason. Rows go through the same `CatalogService` rules as a service added by hand.
+
+First row = column names (Portuguese names; English and Polish aliases also work):
+
+| Column | Required | Meaning |
+| :--- | :--- | :--- |
+| `name` | yes | Service name (max 120). The slug is made from it unless a `slug` column is given |
+| `duracao_minutos` | yes | Minutes (`240`), or `4h`, `1h30`, `1:30` |
+| `categoria` | no | Style. Sets the color when `cor` is empty (Knotless, Boho, Twist, Cornrows) and is added to the description as "Categoria: X." unless the name already starts with it |
+| `preco` | no | Price in PLN: `450`, `450,50`, `1.234,50` (empty = 0) |
+| `descricao` | no | Text shown to clients |
+| `sinal` | no | Deposit in PLN, not above the price (empty = 0) |
+| `cor` | no | `#RRGGBB` (empty = style color, else `#c2410c`) |
+| `ativo` | no | `sim` / `não` (empty = sim) |
+| `ordem` | no | Integer sort order (empty = end of the list) |
+| `slug`, `moeda` | no | Explicit slug, 3-letter currency (default PLN) |
+
+Endpoints (owner only): `POST /api/owner/services/import/preview` (checks, saves nothing), `POST /api/owner/services/import` (multipart field `file`), `GET /api/owner/services/import/template` (CSV template).
+
 ## Integrations
 
 Every integration is optional. With no keys set, the app runs and the matching messages are marked "Not sent" in Settings > Notifications, where they can be sent again once the integration is set up. Keys live in `apps/backend/.env` (see `.env.example`).
