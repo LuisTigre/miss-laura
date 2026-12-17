@@ -19,4 +19,10 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+/** For the public booking pages: never sends a token, so a stale owner session cannot break booking. */
+export const publicApi = axios.create({
+  baseURL: apiBaseUrl,
+  headers: { 'Content-Type': 'application/json' },
+});
+
 export default api;

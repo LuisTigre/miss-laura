@@ -16,14 +16,14 @@ export default function Header({ title }: { title: string }) {
         <span className="hidden md:inline mr-2 text-xs text-text-dimmed">{user?.email}</span>
         <button
           onClick={toggleTheme}
-          className="rounded-lg p-2 text-text-dimmed hover:text-text-main hover:bg-white/[0.04]"
+          className="rounded-lg p-2 text-text-dimmed hover:text-text-main hover:bg-hover"
           aria-label="Toggle theme"
         >
           <span className="material-symbols-outlined text-[20px]">{theme === 'light' ? 'dark_mode' : 'light_mode'}</span>
         </button>
         <button
           onClick={logout}
-          className="rounded-lg p-2 text-text-dimmed hover:text-text-main hover:bg-white/[0.04]"
+          className="rounded-lg p-2 text-text-dimmed hover:text-text-main hover:bg-hover"
           aria-label="Sign out"
         >
           <span className="material-symbols-outlined text-[20px]">logout</span>

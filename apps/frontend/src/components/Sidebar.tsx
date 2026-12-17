@@ -18,7 +18,7 @@ export default function Sidebar() {
             title={isCollapsed ? item.label : undefined}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                isActive ? 'bg-brand/15 text-text-main' : 'text-text-dimmed hover:text-text-main hover:bg-white/[0.04]'
+                isActive ? 'bg-brand/15 text-text-main' : 'text-text-dimmed hover:text-text-main hover:bg-hover'
               }`
             }
           >
@@ -29,7 +29,7 @@ export default function Sidebar() {
       </nav>
       <button
         onClick={toggleSidebar}
-        className="m-2 flex items-center justify-center rounded-lg py-2 text-text-dimmed hover:text-text-main hover:bg-white/[0.04]"
+        className="m-2 flex items-center justify-center rounded-lg py-2 text-text-dimmed hover:text-text-main hover:bg-hover"
         aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
       >
         <span className="material-symbols-outlined text-[20px]">

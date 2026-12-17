@@ -4,7 +4,10 @@ import { SidebarProvider } from './contexts/SidebarContext';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import Layout from './components/Layout';
 import Placeholder from './pages/Placeholder';
-import PublicBooking from './pages/PublicBooking';
+import PublicLayout from './components/public/PublicLayout';
+import BookingHome from './pages/public/BookingHome';
+import ServiceBooking from './pages/public/ServiceBooking';
+import CancelBooking from './pages/public/CancelBooking';
 
 function OwnerPanel() {
   return (
@@ -31,7 +34,11 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/book" element={<PublicBooking />} />
+          <Route element={<PublicLayout />}>
+            <Route path="/book" element={<BookingHome />} />
+            <Route path="/book/:serviceSlug" element={<ServiceBooking />} />
+            <Route path="/cancel/:token" element={<CancelBooking />} />
+          </Route>
           <Route path="/*" element={<OwnerPanel />} />
         </Routes>
       </BrowserRouter>

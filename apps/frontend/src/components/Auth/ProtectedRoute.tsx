@@ -82,7 +82,7 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
             {error && <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm font-semibold text-red-400">{error}</div>}
             {notice && <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-400">{notice}</div>}
 
-            <button type="submit" disabled={busy} className="w-full rounded-xl bg-brand py-3 font-bold text-[#14111a] transition-opacity disabled:opacity-50">
+            <button type="submit" disabled={busy} className="w-full rounded-xl bg-brand py-3 font-bold text-on-brand transition-opacity disabled:opacity-50">
               {busy ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
@@ -93,7 +93,7 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
             <div className="h-px flex-1 bg-hud-border" />
           </div>
 
-          <button onClick={handleGoogle} className="w-full rounded-xl border border-hud-border py-3 font-semibold hover:bg-white/[0.04]">
+          <button onClick={handleGoogle} className="w-full rounded-xl border border-hud-border py-3 font-semibold hover:bg-hover">
             Continue with Google
           </button>
           <button onClick={handleReset} className="mt-4 w-full text-xs font-semibold text-text-dimmed hover:text-text-main">

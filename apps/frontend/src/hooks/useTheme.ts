@@ -5,8 +5,11 @@ export type Theme = 'dark' | 'light';
 const STORAGE_KEY = 'ml_theme';
 const EVENT = 'ml-theme-change';
 
+/** The saved choice, else the device's preference. */
 function read(): Theme {
-  return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
 /** Puts the saved theme on <html> (class "light"); call once at startup. */

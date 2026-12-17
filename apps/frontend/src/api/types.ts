@@ -1,0 +1,156 @@
+export type AppointmentStatus = 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW';
+
+export interface PublicBusiness {
+  name: string;
+  intro: string | null;
+  contactPhone: string | null;
+  instagramHandle: string | null;
+  timeZone: string;
+  maxAdvanceDays: number;
+  cancellationNoticeHours: number;
+}
+
+export interface PublicService {
+  slug: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  priceCents: number;
+  currency: string;
+  color: string;
+}
+
+export interface Availability {
+  serviceSlug: string | null;
+  timeZone: string;
+  durationMinutes: number;
+  /** "yyyy-MM-dd" -> free start times as ISO UTC strings. */
+  days: Record<string, string[]>;
+}
+
+export interface BookingRequest {
+  serviceSlug: string;
+  startAt: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  notes: string;
+  website: string;
+}
+
+export interface PublicAppointment {
+  cancelToken: string;
+  serviceName: string;
+  startAt: string;
+  endAt: string;
+  status: AppointmentStatus;
+  priceCents: number;
+  currency: string;
+  fullName: string;
+  cancellable: boolean;
+  cancellationMessage: string | null;
+}
+
+export interface OwnerService {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  durationMinutes: number;
+  priceCents: number;
+  currency: string;
+  color: string;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface ServiceInput {
+  name: string;
+  slug: string;
+  description: string;
+  durationMinutes: number;
+  priceCents: number;
+  currency: string;
+  color: string;
+  active: boolean;
+}
+
+export interface HoursRange {
+  /** 1 = Monday ... 7 = Sunday */
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+export interface TimeBlock {
+  id: string;
+  startAt: string;
+  endAt: string;
+  reason: string | null;
+}
+
+export interface OwnerAppointment {
+  id: string;
+  serviceId: string;
+  serviceName: string;
+  clientId: string;
+  clientName: string;
+  clientPhone: string | null;
+  clientEmail: string | null;
+  startAt: string;
+  endAt: string;
+  status: AppointmentStatus;
+  priceCents: number;
+  clientNotes: string | null;
+  ownerNotes: string | null;
+  cancelToken: string;
+  source: 'PUBLIC' | 'OWNER';
+  cancelledAt: string | null;
+  createdAt: string;
+}
+
+export interface NewAppointment {
+  serviceId: string;
+  startAt: string;
+  clientId?: string;
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  notes?: string;
+  ownerNotes?: string;
+  priceCents?: number;
+}
+
+export interface Client {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  instagram: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface ClientDetail {
+  client: Client;
+  appointments: OwnerAppointment[];
+}
+
+export interface Settings {
+  businessName: string;
+  timeZone: string;
+  slotIntervalMinutes: number;
+  minNoticeMinutes: number;
+  maxAdvanceDays: number;
+  bufferMinutes: number;
+  cancellationNoticeHours: number;
+  bookingIntro: string | null;
+  contactPhone: string | null;
+  instagramHandle: string | null;
+}
+
+export interface Me {
+  id: string;
+  email: string | null;
+  owner: boolean;
+}

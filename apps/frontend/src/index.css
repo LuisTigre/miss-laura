@@ -5,10 +5,17 @@
 @theme {
   --color-main-bg: var(--bg-main);
   --color-card-bg: var(--bg-card);
+  --color-elevated: var(--bg-elevated);
+  --color-sunken: var(--bg-sunken);
   --color-hud-border: var(--border-hud);
   --color-text-main: var(--text-main);
   --color-text-dimmed: var(--text-muted);
   --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-hover: var(--hover);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-display: 'Manrope', 'Inter', sans-serif;
 }
@@ -16,22 +23,48 @@
 :root {
   --bg-main: #080b14;
   --bg-card: #0a101d;
+  --bg-elevated: #101827;
+  --bg-sunken: #060912;
   --border-hud: #1e293b;
   --text-main: #ffffff;
   --text-muted: #8a94a6;
   --brand: #d8a0c8;
+  --on-brand: #14111a;
   --chrome-bg: rgba(5, 11, 20, 0.95);
+  --hover: rgba(255, 255, 255, 0.05);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --danger: #f87171;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --blocked-bg: rgba(138, 148, 166, 0.14);
+  --blocked-stripe: rgba(138, 148, 166, 0.28);
+  --closed-bg: rgba(255, 255, 255, 0.025);
+  --now-line: #f87171;
+  --shadow-sheet: 0 -24px 60px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
 :root.light {
   --bg-main: #f6f4f8;
   --bg-card: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-sunken: #efecf3;
   --border-hud: #e4e0ea;
   --text-main: #14111a;
   --text-muted: #6b6478;
   --brand: #a8578f;
+  --on-brand: #ffffff;
   --chrome-bg: rgba(255, 255, 255, 0.95);
+  --hover: rgba(20, 17, 26, 0.05);
+  --overlay: rgba(20, 17, 26, 0.45);
+  --danger: #dc2626;
+  --success: #059669;
+  --warning: #b45309;
+  --blocked-bg: rgba(107, 100, 120, 0.12);
+  --blocked-stripe: rgba(107, 100, 120, 0.24);
+  --closed-bg: rgba(20, 17, 26, 0.035);
+  --now-line: #dc2626;
+  --shadow-sheet: 0 -16px 48px rgba(20, 17, 26, 0.18);
   color-scheme: light;
 }
 
@@ -54,3 +87,18 @@ body {
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+input, select, textarea, button { font: inherit; }
+
+/* Cross-hatch for blocked time on the calendar. */
+.blocked-pattern {
+  background-color: var(--blocked-bg);
+  background-image: repeating-linear-gradient(135deg, var(--blocked-stripe) 0 2px, transparent 2px 8px);
+}
+
+@keyframes ml-sheet-in { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes ml-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ml-side-in { from { transform: translateX(32px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.anim-sheet-in { animation: ml-sheet-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.anim-side-in { animation: ml-side-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.anim-fade-in { animation: ml-fade-in 0.2s ease; }
