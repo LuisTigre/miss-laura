@@ -37,6 +37,7 @@ class OwnerSecurityIT {
                 put("/api/owner/services/" + id),
                 delete("/api/owner/services/" + id),
                 put("/api/owner/services/order"),
+                get("/api/owner/availability?durationMinutes=60&from=2027-01-04&to=2027-01-05"),
                 get("/api/owner/weekly-hours"),
                 put("/api/owner/weekly-hours"),
                 get("/api/owner/time-blocks" + RANGE),

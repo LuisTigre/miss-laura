@@ -301,4 +301,24 @@ class OwnerAppointmentIT {
         mvc.perform(get("/api/owner/clients/00000000-0000-0000-0000-000000000000").with(Users.owner()))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void ownerAvailabilityIgnoresMinimumNoticeAndExcludesTheMovedAppointment() throws Exception {
+        String id = createAndGetId(TUESDAY_9, "Anna", "600100200");
+
+        // Monday 10:00 Warsaw is two hours from "now": not for the public, but fine for the owner.
+        mvc.perform(get("/api/owner/availability?durationMinutes=120&from=2027-01-04&to=2027-01-05").with(Users.owner()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days['2027-01-04']", hasItem(MONDAY_10)))
+                .andExpect(jsonPath("$.days['2027-01-05']", not(hasItem(TUESDAY_9))));
+        mvc.perform(get("/api/owner/availability?durationMinutes=120&from=2027-01-05&to=2027-01-05&excludeAppointmentId=" + id)
+                        .with(Users.owner()))
+                .andExpect(jsonPath("$.days['2027-01-05']", hasItem(TUESDAY_9)));
+        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-04&to=2027-01-04"))
+                .andExpect(jsonPath("$.days['2027-01-04']", not(hasItem(MONDAY_10))));
+        mvc.perform(get("/api/owner/availability?durationMinutes=0&from=2027-01-04&to=2027-01-05").with(Users.owner()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/owner/availability?durationMinutes=60&from=2027-01-04&to=2027-01-05"))
+                .andExpect(status().isUnauthorized());
+    }
 }
