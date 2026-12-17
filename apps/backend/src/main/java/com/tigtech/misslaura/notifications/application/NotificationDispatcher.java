@@ -1,6 +1,8 @@
 package com.tigtech.misslaura.notifications.application;
 
+import com.tigtech.misslaura.booking.application.LoyaltyService;
 import com.tigtech.misslaura.notifications.domain.BusinessInfo;
+import com.tigtech.misslaura.notifications.domain.LoyaltyNote;
 import com.tigtech.misslaura.notifications.domain.DeliveryException;
 import com.tigtech.misslaura.notifications.domain.EmailComposer;
 import com.tigtech.misslaura.notifications.domain.EmailSender;
@@ -45,11 +47,14 @@ public class NotificationDispatcher {
     private final EmailSender emailSender;
     private final SmsSender smsSender;
     private final CalendarDelivery calendar;
+    private final LoyaltyService loyalty;
     private final Clock clock;
 
     public NotificationDispatcher(NotificationRepository notifications, NotificationSettingsService settingsService,
                                   BusinessSettingsService businessSettings, NotificationProperties properties,
-                                  EmailSender emailSender, SmsSender smsSender, CalendarDelivery calendar, Clock clock) {
+                                  EmailSender emailSender, SmsSender smsSender, CalendarDelivery calendar, LoyaltyService loyalty,
+                                  Clock clock) {
+        this.loyalty = loyalty;
         this.notifications = notifications;
         this.settingsService = settingsService;
         this.businessSettings = businessSettings;
@@ -102,7 +107,7 @@ public class NotificationDispatcher {
         }
         try {
             switch (channel) {
-                case EMAIL -> emailSender.send(EmailComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+                case EMAIL -> emailSender.send(EmailComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient(), loyaltyNote(n)));
                 case SMS -> smsSender.send(SmsComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
                 case CALENDAR -> {
                     String nothingToDo = calendar.deliver(n, businessInfo());
@@ -129,6 +134,21 @@ public class NotificationDispatcher {
         n.setStatus(status);
         n.setLastError(error == null ? null : truncate(error));
         return notifications.save(n);
+    }
+
+    /**
+     * Her points as they are now, for her own confirmation and reminder only, and only when the booking proved who she is.
+     * Nothing while the program is off.
+     */
+    private LoyaltyNote loyaltyNote(NotificationEntity n) {
+        boolean clientMail = n.getKind() == NotificationKind.CLIENT_CONFIRMATION || n.getKind() == NotificationKind.CLIENT_REMINDER;
+        if (!clientMail || !n.isLoyaltyEligible()) {
+            return null;
+        }
+        return loyalty.standingForMessage(n.getAppointmentId())
+                .map(s -> new LoyaltyNote(s.balance(), s.next() == null ? null : s.next().name(),
+                        s.next() == null ? null : s.next().pointsToGo()))
+                .orElse(null);
     }
 
     private BusinessInfo businessInfo() {

@@ -10,6 +10,14 @@ import type {
   ClientDetail,
   ClientRow,
   ExportPurpose,
+  AppointmentLoyalty,
+  ClientLoyalty,
+  LoyaltyConfig,
+  LoyaltyGroupTerms,
+  LoyaltyOverview,
+  LoyaltyReward,
+  LoyaltyRewardInput,
+  LoyaltySettings,
   ClientPrice,
   ClientRules,
   Group,
@@ -184,6 +192,8 @@ export function filterParams(filter: SegmentFilter, extra: Record<string, string
   if (filter.minVisits !== null) params.set('minVisits', String(filter.minVisits));
   if (filter.maxVisits !== null) params.set('maxVisits', String(filter.maxVisits));
   if (filter.marketingConsent !== null) params.set('marketingConsent', String(filter.marketingConsent));
+  if (filter.minPoints !== null) params.set('minPoints', String(filter.minPoints));
+  if (filter.maxPoints !== null) params.set('maxPoints', String(filter.maxPoints));
   Object.entries(extra).forEach(([key, value]) => value && params.set(key, value));
   return params;
 }
@@ -216,3 +226,30 @@ export const removeService = (appointmentId: string, rowId: string) =>
   api.delete<ServicesChange>(`/api/owner/appointments/${appointmentId}/services/${rowId}`).then((r) => r.data);
 export const applyServiceLength = (appointmentId: string) =>
   api.post<OwnerAppointment>(`/api/owner/appointments/${appointmentId}/services/apply-length`).then((r) => r.data);
+
+// ---- Loyalty ------------------------------------------------------------------------------------------
+
+export const getLoyaltyConfig = () => api.get<LoyaltyConfig>('/api/owner/loyalty').then((r) => r.data);
+export const saveLoyaltySettings = (settings: LoyaltySettings) =>
+  api.put<LoyaltySettings>('/api/owner/loyalty/settings', settings).then((r) => r.data);
+export const saveLoyaltyGroupTerms = (terms: Omit<LoyaltyGroupTerms, 'groupName'>) =>
+  api.put<LoyaltyGroupTerms>(`/api/owner/loyalty/groups/${terms.groupId}`, terms).then((r) => r.data);
+export const createLoyaltyReward = (input: LoyaltyRewardInput) =>
+  api.post<LoyaltyReward>('/api/owner/loyalty/rewards', input).then((r) => r.data);
+export const updateLoyaltyReward = (id: string, input: LoyaltyRewardInput) =>
+  api.put<LoyaltyReward>(`/api/owner/loyalty/rewards/${id}`, input).then((r) => r.data);
+export const getLoyaltyOverview = () => api.get<LoyaltyOverview>('/api/owner/loyalty/overview').then((r) => r.data);
+
+export const getClientLoyalty = (clientId: string) =>
+  api.get<ClientLoyalty>(`/api/owner/clients/${clientId}/loyalty`).then((r) => r.data);
+export const adjustClientPoints = (clientId: string, points: number, note: string) =>
+  api.post<ClientLoyalty>(`/api/owner/clients/${clientId}/loyalty/adjust`, { points, note }).then((r) => r.data);
+export const saveClientBirthday = (clientId: string, month: number | null, day: number | null) =>
+  api.put<Client>(`/api/owner/clients/${clientId}/birthday`, { month, day }).then((r) => r.data);
+
+export const getAppointmentLoyalty = (appointmentId: string) =>
+  api.get<AppointmentLoyalty>(`/api/owner/appointments/${appointmentId}/loyalty`).then((r) => r.data);
+export const redeemReward = (appointmentId: string, rewardId: string) =>
+  api.post<ServicesChange>(`/api/owner/appointments/${appointmentId}/loyalty/redeem`, { rewardId }).then((r) => r.data);
+export const undoReward = (appointmentId: string) =>
+  api.delete<ServicesChange>(`/api/owner/appointments/${appointmentId}/loyalty/redeem`).then((r) => r.data);

@@ -35,11 +35,17 @@ public record AppointmentView(
         Integer agreedPriceCents,
         Map<String, StoredAnswer> answers,
         PaymentMode paymentMode,
-        List<ServiceDone> servicesDone
+        List<ServiceDone> servicesDone,
+        LoyaltyUse loyalty
 ) {
 
     /** The agreed price when there is one, else the sum of the services done, else the price of what was booked. */
-    public int totalCents() {
+    public int totalBeforeLoyaltyCents() {
         return ServiceAttachmentRules.total(agreedPriceCents, priceCents, servicesDone);
+    }
+
+    /** What the client pays: the total less a loyalty reward, never below zero. */
+    public int totalCents() {
+        return ServiceAttachmentRules.afterDiscount(totalBeforeLoyaltyCents(), loyalty == null ? 0 : loyalty.discountCents());
     }
 }

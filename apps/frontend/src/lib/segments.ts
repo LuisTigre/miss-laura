@@ -11,6 +11,8 @@ export interface FilterDraft {
   notSeenForMonths: string;
   minVisits: string;
   maxVisits: string;
+  minPoints: string;
+  maxPoints: string;
   consent: 'any' | 'yes' | 'no';
 }
 
@@ -23,6 +25,8 @@ export const EMPTY_DRAFT: FilterDraft = {
   notSeenForMonths: '',
   minVisits: '',
   maxVisits: '',
+  minPoints: '',
+  maxPoints: '',
   consent: 'any',
 };
 
@@ -46,6 +50,8 @@ export function filterFromDraft(draft: FilterDraft): SegmentFilter {
     })(),
     minVisits: wholeNumber(draft.minVisits),
     maxVisits: wholeNumber(draft.maxVisits),
+    minPoints: wholeNumber(draft.minPoints),
+    maxPoints: wholeNumber(draft.maxPoints),
     marketingConsent: draft.consent === 'any' ? null : draft.consent === 'yes',
   };
 }
@@ -60,6 +66,8 @@ export function draftFromFilter(filter: SegmentFilter): FilterDraft {
     notSeenForMonths: filter.notSeenForMonths === null ? '' : String(filter.notSeenForMonths),
     minVisits: filter.minVisits === null ? '' : String(filter.minVisits),
     maxVisits: filter.maxVisits === null ? '' : String(filter.maxVisits),
+    minPoints: filter.minPoints === null ? '' : String(filter.minPoints),
+    maxPoints: filter.maxPoints === null ? '' : String(filter.maxPoints),
     consent: filter.marketingConsent === null ? 'any' : filter.marketingConsent ? 'yes' : 'no',
   };
 }
@@ -74,6 +82,8 @@ export function activeFilters(filter: SegmentFilter): number {
     filter.notSeenForMonths !== null,
     filter.minVisits !== null,
     filter.maxVisits !== null,
+    filter.minPoints !== null,
+    filter.maxPoints !== null,
     filter.marketingConsent !== null,
   ].filter(Boolean).length;
 }
@@ -92,6 +102,9 @@ export function describeFilter(filter: SegmentFilter, services: OwnerService[], 
   if (filter.minVisits !== null && filter.maxVisits !== null) parts.push(`${filter.minVisits} to ${filter.maxVisits} visits`);
   else if (filter.minVisits !== null) parts.push(`${filter.minVisits}+ visits`);
   else if (filter.maxVisits !== null) parts.push(`at most ${filter.maxVisits} ${filter.maxVisits === 1 ? 'visit' : 'visits'}`);
+  if (filter.minPoints !== null && filter.maxPoints !== null) parts.push(`${filter.minPoints} to ${filter.maxPoints} points`);
+  else if (filter.minPoints !== null) parts.push(`${filter.minPoints}+ points`);
+  else if (filter.maxPoints !== null) parts.push(`at most ${filter.maxPoints} points`);
   if (filter.marketingConsent !== null) parts.push(filter.marketingConsent ? 'agreed to marketing' : 'no marketing consent');
   return parts.length === 0 ? 'Every client' : parts.join(', ');
 }

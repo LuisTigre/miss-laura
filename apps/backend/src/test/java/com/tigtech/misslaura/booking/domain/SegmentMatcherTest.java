@@ -132,4 +132,19 @@ class SegmentMatcherTest {
         assertThat(matches(filter, client(GROUP_A, true, 1, "2027-01-01T10:00:00Z", KNOTLESS))).isFalse();
         assertThat(matches(filter, client(GROUP_A, true, 2, "2027-01-01T10:00:00Z", TAKEDOWN))).isFalse();
     }
+
+    @Test
+    void pointsBalanceCanBeFilteredFromAndTo() {
+        var rich = new ClientSnapshot(UUID.randomUUID(), null, true, 1, null, Set.of(), 120);
+        var poor = new ClientSnapshot(UUID.randomUUID(), null, true, 1, null, Set.of(), 20);
+        var atLeast100 = new SegmentFilter(null, null, null, null, null, null, null, null, null, 100, null);
+        var atMost50 = new SegmentFilter(null, null, null, null, null, null, null, null, null, null, 50);
+        var between = new SegmentFilter(null, null, null, null, null, null, null, null, null, 20, 120);
+        assertThat(matches(atLeast100, rich)).isTrue();
+        assertThat(matches(atLeast100, poor)).isFalse();
+        assertThat(matches(atMost50, poor)).isTrue();
+        assertThat(matches(atMost50, rich)).isFalse();
+        assertThat(matches(between, rich)).isTrue();
+        assertThat(matches(between, poor)).isTrue();
+    }
 }

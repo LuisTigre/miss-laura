@@ -48,7 +48,7 @@ class BookingServiceTest {
         return new BookingService(mock(CatalogService.class), publicLinks, mock(BookingLinkService.class), mock(ClientGroupService.class),
                 availability, clients, appointments,
                 mock(AppointmentEvents.class), mock(PaymentService.class), mock(SurveyService.class), prices,
-                mock(AppointmentRules.class), clock);
+                mock(AppointmentRules.class), mock(LoyaltyService.class), clock);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.booking.api;
 
+import com.tigtech.misslaura.booking.application.LoyaltyService;
 import com.tigtech.misslaura.booking.application.PublicLinkService;
 import com.tigtech.misslaura.booking.domain.SurveyQuestionType;
 import com.tigtech.misslaura.booking.domain.SurveyPosition;
@@ -45,8 +46,11 @@ public class PublicLinkController {
     private final BookingLinkService links;
     private final PublicLinkService publicLinks;
     private final BusinessSettingsService settings;
+    private final LoyaltyService loyalty;
 
-    public PublicLinkController(BookingLinkService links, PublicLinkService publicLinks, BusinessSettingsService settings) {
+    public PublicLinkController(BookingLinkService links, PublicLinkService publicLinks, BusinessSettingsService settings,
+                                LoyaltyService loyalty) {
+        this.loyalty = loyalty;
         this.links = links;
         this.publicLinks = publicLinks;
         this.settings = settings;
@@ -101,8 +105,16 @@ public class PublicLinkController {
             @Schema(description = "true: the form must ask for the agreed price (agreedPriceCents)") boolean askAgreedPrice,
             @Schema(description = "The survey to show, at its position in the flow; null when none applies") PublicSurvey survey,
             @Schema(description = "The ways to pay on offer; with more than one the client chooses (paymentMode)") List<PaymentMode> paymentModes,
-            @Schema(description = "How to pay by cash or transfer; only when MANUAL is on offer") String manualPaymentInstructions
+            @Schema(description = "How to pay by cash or transfer; only when MANUAL is on offer") String manualPaymentInstructions,
+            @Schema(description = "Her points and next reward. Only on a personal link, and only while the loyalty program is on; "
+                    + "never on a group link") PublicLoyalty loyalty
     ) {
+    }
+
+    public record PublicNextReward(String name, int pointsCost, long pointsToGo) {
+    }
+
+    public record PublicLoyalty(long points, PublicNextReward nextReward) {
     }
 
     public record PublicAvailabilityResponse(String linkSlug, String timeZone, int durationMinutes, Map<LocalDate, List<Instant>> days) {
@@ -131,7 +143,18 @@ public class PublicLinkController {
                 settingsView.timeZone(), rules.serviceSelection(), rules.showPrices(), rules.maxAdvanceDays(), rules.cancellationNoticeHours(), services,
                 rules.serviceSelection() == ServiceSelection.TIME_ONLY ? rules.timeOnlyDurationMinutes() : null, prefill, link.isPersonal(),
                 rules.askAgreedPrice(), page.survey() == null ? null : PublicSurvey.of(page.survey()), modes.stream().toList(),
-                modes.contains(PaymentMode.MANUAL) ? rules.manualPaymentInstructions() : null);
+                modes.contains(PaymentMode.MANUAL) ? rules.manualPaymentInstructions() : null, loyaltyOf(link, resolved));
+    }
+
+    /** Points are shown only to whoever holds her personal link: a phone or email typed on a group link proves nothing. */
+    private PublicLoyalty loyaltyOf(BookingLinkView link, PublicLinkService.Resolved resolved) {
+        if (!link.isPersonal() || resolved.client().isEmpty()) {
+            return null;
+        }
+        return loyalty.standingForClient(resolved.client().get().getId())
+                .map(s -> new PublicLoyalty(s.balance(), s.next() == null ? null
+                        : new PublicNextReward(s.next().name(), s.next().pointsCost(), s.next().pointsToGo())))
+                .orElse(null);
     }
 
     @GetMapping("/availability")

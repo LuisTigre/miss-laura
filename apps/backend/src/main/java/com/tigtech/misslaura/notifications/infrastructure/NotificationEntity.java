@@ -130,6 +130,9 @@ public class NotificationEntity {
     @Column(name = "first_booking", nullable = false)
     private boolean firstBooking;
 
+    @Column(name = "loyalty_eligible", nullable = false)
+    private boolean loyaltyEligible;
+
     public static NotificationEntity queue(NotificationKind kind, String recipient, AppointmentSnapshot a, Instant sendAt, Instant now) {
         NotificationEntity n = new NotificationEntity();
         n.kind = kind;
@@ -161,6 +164,7 @@ public class NotificationEntity {
         n.confirmationMessage = c.confirmationMessage();
         n.welcomeMessage = c.welcomeMessage();
         n.firstBooking = c.firstBooking();
+        n.loyaltyEligible = c.loyaltyEligible();
         return n;
     }
 
@@ -168,6 +172,6 @@ public class NotificationEntity {
         return new AppointmentSnapshot(appointmentId, serviceName, startAt, endAt, priceCents, depositCents, paidCents, currency, clientName,
                 clientPhone, clientEmail, clientNotes, cancelToken, bookedByOwner,
                 new BookingContent(linkName, showPrices, agreedPriceCents, paymentMode, manualPaymentInstructions, answersSummary,
-                        confirmationMessage, welcomeMessage, firstBooking));
+                        confirmationMessage, welcomeMessage, firstBooking, loyaltyEligible));
     }
 }

@@ -10,10 +10,12 @@ interface ClientFiltersProps {
   onChange: (next: FilterDraft) => void;
   services: OwnerService[];
   groups: Group[];
+  /** The points filter is only offered while the loyalty program is on. */
+  loyaltyEnabled?: boolean;
 }
 
 /** The filters of the Clients page; a saved segment is exactly this form with a name. */
-export default function ClientFilters({ draft, onChange, services, groups }: ClientFiltersProps) {
+export default function ClientFilters({ draft, onChange, services, groups, loyaltyEnabled = false }: ClientFiltersProps) {
   const set = <K extends keyof FilterDraft>(key: K, value: FilterDraft[K]) => onChange({ ...draft, [key]: value });
   const toggleService = (id: string) =>
     set('serviceIds', draft.serviceIds.includes(id) ? draft.serviceIds.filter((s) => s !== id) : [...draft.serviceIds, id]);
@@ -99,6 +101,20 @@ export default function ClientFilters({ draft, onChange, services, groups }: Cli
           </Field>
         </div>
       </div>
+
+      {loyaltyEnabled && (
+        <div>
+          <SectionLabel className="mb-2">Loyalty points</SectionLabel>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="At least">
+              <input className={inputClass} inputMode="numeric" value={draft.minPoints} placeholder="Any" onChange={(e) => set('minPoints', e.target.value)} />
+            </Field>
+            <Field label="At most">
+              <input className={inputClass} inputMode="numeric" value={draft.maxPoints} placeholder="Any" onChange={(e) => set('maxPoints', e.target.value)} />
+            </Field>
+          </div>
+        </div>
+      )}
 
       <Field label="Marketing consent" hint="Only clients who agreed can be in a campaign list.">
         <select className={inputClass} value={draft.consent} onChange={(e) => set('consent', e.target.value as FilterDraft['consent'])}>

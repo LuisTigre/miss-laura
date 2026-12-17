@@ -13,6 +13,7 @@ import CopyButton from '../ui/CopyButton';
 import SectionLabel from '../ui/SectionLabel';
 import StatusPill from '../ui/StatusPill';
 import { inputClass } from '../ui/classes';
+import AppointmentLoyalty from './AppointmentLoyalty';
 import AppointmentServices from './AppointmentServices';
 import RescheduleSheet from './RescheduleSheet';
 
@@ -100,6 +101,11 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
             )}
             <Line icon="payments">
               <span className="font-semibold">{formatMoney(appointment.totalCents)}</span>
+              {appointment.loyalty && (
+                <div className="text-[13px] text-text-dimmed">
+                  Includes {appointment.loyalty.rewardName}: {formatMoney(appointment.loyalty.discountCents)} off.
+                </div>
+              )}
               {appointment.agreedPriceCents !== null && (
                 <div className="text-[13px] text-text-dimmed">Agreed price. The usual price is {formatMoney(appointment.priceCents)}.</div>
               )}
@@ -171,6 +177,16 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
 
           {!cancelled && (
             <AppointmentServices
+              appointment={appointment}
+              onUpdated={(updated) => {
+                setAppointment(updated);
+                onChanged();
+              }}
+            />
+          )}
+
+          {!cancelled && (
+            <AppointmentLoyalty
               appointment={appointment}
               onUpdated={(updated) => {
                 setAppointment(updated);

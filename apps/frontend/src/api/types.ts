@@ -60,6 +60,13 @@ export interface PublicLinkPage {
   paymentModes: PaymentMode[];
   /** How to pay by cash or transfer. Only set when MANUAL is on offer. */
   manualPaymentInstructions: string | null;
+  /** Only on her own personal link while the program is on; never on a group link. */
+  loyalty: PublicLoyalty | null;
+}
+
+export interface PublicLoyalty {
+  points: number;
+  nextReward: { name: string; pointsCost: number; pointsToGo: number } | null;
 }
 
 export type PaymentMode = 'ONLINE' | 'MANUAL';
@@ -410,6 +417,15 @@ export interface OwnerAppointment {
   answers: { questionId: string; label: string; type: QuestionType; answer: string | boolean | string[] }[];
   /** Services recorded as done; the total follows them unless a price was agreed. */
   servicesDone: ServiceDone[];
+  /** The reward used on this appointment; totalCents is already after its discount. */
+  loyalty: AppointmentReward | null;
+}
+
+export interface AppointmentReward {
+  rewardId: string | null;
+  rewardName: string;
+  pointsSpent: number;
+  discountCents: number;
 }
 
 export interface ServiceDone {
@@ -466,6 +482,9 @@ export interface Client {
   marketingConsent: boolean;
   marketingConsentAt: string | null;
   marketingConsentSource: ConsentSource | null;
+  /** Day and month only, both set or both null. */
+  birthdayMonth: number | null;
+  birthdayDay: number | null;
 }
 
 export type ConsentSource = 'BOOKING_FORM' | 'IN_PERSON';
@@ -483,6 +502,8 @@ export interface SegmentFilter {
   minVisits: number | null;
   maxVisits: number | null;
   marketingConsent: boolean | null;
+  minPoints: number | null;
+  maxPoints: number | null;
 }
 
 export interface ClientRow {
@@ -500,6 +521,8 @@ export interface ClientRow {
   servicesDone: { serviceId: string; name: string; times: number }[];
   visits: number;
   lastVisit: string | null;
+  /** Loyalty balance; 0 while the program is off. */
+  points: number;
 }
 
 export interface Segment {
@@ -690,4 +713,113 @@ export interface OwnerReviewList {
   visibleCount: number;
   hiddenCount: number;
   reviews: OwnerReview[];
+}
+
+// ---- Loyalty -----------------------------------------------------------------------------------------
+
+export type EarnMode = 'PER_VISIT' | 'PER_AMOUNT';
+export type RewardType = 'DISCOUNT_AMOUNT' | 'DISCOUNT_PERCENT' | 'FREE_SERVICE';
+export type LoyaltyReason = 'EARNED' | 'WELCOME' | 'BIRTHDAY' | 'REDEEMED' | 'EXPIRED' | 'MANUAL_ADJUSTMENT' | 'REVERSED';
+
+export interface LoyaltySettings {
+  enabled: boolean;
+  earnMode: EarnMode;
+  earnRate: number;
+  /** Points older than this many months expire; null: never. */
+  expireAfterMonths: number | null;
+  welcomePoints: number;
+  birthdayPoints: number | null;
+}
+
+export interface LoyaltyGroupTerms {
+  groupId: string;
+  groupName: string;
+  optedOut: boolean;
+  multiplier: number;
+  /** Null inherits the business mode and rate. */
+  earnMode: EarnMode | null;
+  earnRate: number | null;
+}
+
+export interface LoyaltyReward {
+  id: string;
+  name: string;
+  pointsCost: number;
+  type: RewardType;
+  serviceId: string | null;
+  /** Cents for DISCOUNT_AMOUNT, percent for DISCOUNT_PERCENT. */
+  value: number | null;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface LoyaltyRewardInput {
+  name: string;
+  pointsCost: number;
+  type: RewardType;
+  serviceId: string | null;
+  value: number | null;
+  active: boolean;
+}
+
+export interface LoyaltyConfig {
+  settings: LoyaltySettings;
+  groups: LoyaltyGroupTerms[];
+  rewards: LoyaltyReward[];
+}
+
+export interface RewardGoal {
+  rewardId: string;
+  name: string;
+  pointsCost: number;
+  pointsToGo: number;
+}
+
+export interface LoyaltyEntry {
+  id: number;
+  points: number;
+  reason: LoyaltyReason;
+  appointmentId: string | null;
+  rewardId: string | null;
+  note: string | null;
+  createdAt: string;
+  createdBy: string;
+  reversesId: number | null;
+}
+
+export interface ClientLoyalty {
+  enabled: boolean;
+  balance: number;
+  nextReward: RewardGoal | null;
+  history: LoyaltyEntry[];
+  affordable: LoyaltyReward[];
+}
+
+export interface AppointmentLoyalty {
+  enabled: boolean;
+  canRedeem: boolean;
+  /** Why rewards cannot be used now; null when they can. */
+  reason: string | null;
+  balance: number;
+  used: AppointmentReward | null;
+  affordable: LoyaltyReward[];
+  nextReward: RewardGoal | null;
+}
+
+export interface LoyaltyOverview {
+  enabled: boolean;
+  clientsWithPoints: number;
+  pointsOutstanding: number;
+  top: { clientId: string; clientName: string; balance: number }[];
+  recent: {
+    id: number;
+    clientId: string;
+    clientName: string;
+    points: number;
+    reason: LoyaltyReason;
+    note: string | null;
+    rewardName: string | null;
+    createdAt: string;
+    createdBy: string;
+  }[];
 }

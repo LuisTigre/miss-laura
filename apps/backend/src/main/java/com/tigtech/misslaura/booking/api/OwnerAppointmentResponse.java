@@ -6,6 +6,8 @@ import com.tigtech.misslaura.booking.domain.AppointmentView;
 
 import com.tigtech.misslaura.catalog.domain.PaymentMode;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -39,11 +41,15 @@ public record OwnerAppointmentResponse(
         int totalCents,
         PaymentMode paymentMode,
         List<Answer> answers,
-        List<ServiceDoneBody> servicesDone
+        List<ServiceDoneBody> servicesDone,
+        @Schema(description = "The loyalty reward used on this appointment; the total already has its discount taken off") LoyaltyBody loyalty
 ) {
 
     /** One survey answer as it was given, with the question's label as it was at booking time. */
     public record Answer(UUID questionId, String label, String type, Object answer) {
+    }
+
+    public record LoyaltyBody(UUID rewardId, String rewardName, int pointsSpent, int discountCents) {
     }
 
     /** A service recorded as done: its name and duration as they were when attached, and the price (editable). */
@@ -57,7 +63,9 @@ public record OwnerAppointmentResponse(
                 a.depositCents(), a.paidCents(), a.paymentExpiresAt(), a.groupId(), a.calendarId(), a.bookingLinkId(),
                 a.agreedPriceCents(), a.totalCents(), a.paymentMode(), answers(a),
                 a.servicesDone().stream().map(d -> new ServiceDoneBody(d.id(), d.serviceId(), d.serviceName(), d.priceCents(),
-                        d.durationMinutes(), d.createdAt())).toList());
+                        d.durationMinutes(), d.createdAt())).toList(),
+                a.loyalty() == null ? null : new LoyaltyBody(a.loyalty().rewardId(), a.loyalty().rewardName(), a.loyalty().pointsSpent(),
+                        a.loyalty().discountCents()));
     }
 
     private static List<Answer> answers(AppointmentView a) {

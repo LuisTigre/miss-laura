@@ -18,6 +18,8 @@ public record ClientView(
         RuleSet rules,
         boolean marketingConsent,
         Instant marketingConsentAt,
-        ConsentSource marketingConsentSource
+        ConsentSource marketingConsentSource,
+        Integer birthdayMonth,
+        Integer birthdayDay
 ) {
 }

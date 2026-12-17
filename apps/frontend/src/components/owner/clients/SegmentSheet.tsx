@@ -11,6 +11,7 @@ import Field from '../../ui/Field';
 import SectionLabel from '../../ui/SectionLabel';
 import { inputClass } from '../../ui/classes';
 import ClientFilters from './ClientFilters';
+import { useLoyaltyEnabled } from '../../../hooks/useLoyaltyEnabled';
 
 interface SegmentSheetProps {
   /** Editing this segment; a new one when absent. */
@@ -27,6 +28,7 @@ const PREVIEW_ROWS = 5;
 
 /** Create or edit a saved filter: a name, the filters, a live count and the two kinds of CSV. */
 export default function SegmentSheet({ segment, initialDraft, services, groups, onClose, onSaved }: SegmentSheetProps) {
+  const loyaltyEnabled = useLoyaltyEnabled();
   const [name, setName] = useState(segment?.name ?? '');
   const [draft, setDraft] = useState<FilterDraft>(segment ? draftFromFilter(segment.filter) : (initialDraft ?? EMPTY_DRAFT));
   const [settled, setSettled] = useState(draft);
@@ -123,7 +125,7 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
           )}
         </section>
 
-        <ClientFilters draft={draft} onChange={setDraft} services={services} groups={groups} />
+        <ClientFilters draft={draft} onChange={setDraft} services={services} groups={groups} loyaltyEnabled={loyaltyEnabled || draft.minPoints !== '' || draft.maxPoints !== ''} />
 
         <section aria-label="Downloads" className="space-y-2">
           <SectionLabel>Download</SectionLabel>

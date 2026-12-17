@@ -48,10 +48,12 @@ public class ClientDirectoryService {
     private final ClientGroupService groups;
     private final CatalogService catalog;
     private final BusinessSettingsService settings;
+    private final LoyaltyService loyalty;
     private final Clock clock;
 
     public ClientDirectoryService(ClientRepository clients, AppointmentServiceRepository stats, ClientGroupService groups,
-                                  CatalogService catalog, BusinessSettingsService settings, Clock clock) {
+                                  CatalogService catalog, BusinessSettingsService settings, LoyaltyService loyalty, Clock clock) {
+        this.loyalty = loyalty;
         this.clients = clients;
         this.stats = stats;
         this.groups = groups;
@@ -64,7 +66,7 @@ public class ClientDirectoryService {
     public record DoneSummary(UUID serviceId, String name, int times) {
     }
 
-    public record Row(ClientView client, String groupName, List<DoneSummary> servicesDone, int visits, Instant lastVisit) {
+    public record Row(ClientView client, String groupName, List<DoneSummary> servicesDone, int visits, Instant lastVisit, long points) {
     }
 
     public enum ExportPurpose {
@@ -119,12 +121,14 @@ public class ClientDirectoryService {
             doneTimes.computeIfAbsent(row.clientId(), k -> new HashMap<>()).merge(row.serviceId(), 1, Integer::sum);
             names.putIfAbsent(row.serviceId(), row.serviceName());
         }
+        Map<UUID, Long> points = loyalty.balances();
         Map<UUID, ClientSnapshot> snapshots = new HashMap<>();
         for (ClientEntity c : all) {
             var v = visits.get(c.getId());
             Set<UUID> done = doneTimes.getOrDefault(c.getId(), Map.of()).keySet();
             snapshots.put(c.getId(), new ClientSnapshot(c.getId(), c.getGroupId(), c.isMarketingConsent(),
-                    v == null ? 0 : (int) v.visits(), v == null ? null : v.lastVisit(), new HashSet<>(done)));
+                    v == null ? 0 : (int) v.visits(), v == null ? null : v.lastVisit(), new HashSet<>(done),
+                    points.getOrDefault(c.getId(), 0L)));
         }
         return new Book(all, snapshots, doneTimes, names, now.atZone(zone).toLocalDate(), zone);
     }
@@ -169,7 +173,7 @@ public class ClientDirectoryService {
                 .sorted(Comparator.comparing(DoneSummary::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         return new Row(c.toView(), c.getGroupId() == null ? null : groupNames.get(c.getGroupId()), done, snapshot.visits(),
-                snapshot.lastVisit());
+                snapshot.lastVisit(), snapshot.points());
     }
 
     private Map<UUID, String> groupNames() {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getAvailability, getLinkPage } from '../../api/public';
-import type { PublicAppointment, PublicLinkPage, PublicService, SurveyAnswers } from '../../api/types';
+import type { PublicAppointment, PublicLinkPage, PublicLoyalty, PublicService, SurveyAnswers } from '../../api/types';
 import BookingForm from '../../components/public/BookingForm';
 import BookingSummary from '../../components/public/BookingSummary';
 import MonthCalendar from '../../components/public/MonthCalendar';
@@ -199,12 +199,31 @@ function ServiceFacts({ service }: { service: PublicService }) {
   );
 }
 
+/** Her points and the next reward. Only her personal link carries this; a group link never does. */
+function LoyaltyCard({ loyalty }: { loyalty: PublicLoyalty }) {
+  const next = loyalty.nextReward;
+  return (
+    <div className="mb-3 flex items-center gap-3 rounded-2xl border border-brand/30 bg-brand/10 px-4 py-3" role="status" aria-label="Your loyalty points">
+      <span className="material-symbols-outlined text-[24px] text-brand">loyalty</span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-bold">
+          You have {loyalty.points} {loyalty.points === 1 ? 'point' : 'points'}
+        </div>
+        <div className="text-[13px] text-text-dimmed">
+          {next ? `${next.pointsToGo} more for ${next.name}.` : 'Ask about using them at your next visit.'}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function LinkHeader({ link }: { link: PublicLinkPage }) {
   return (
     <div className="mb-5">
       {link.personal && link.prefill?.fullName && (
         <p className="mb-2 text-[14px] text-text-dimmed">Hi {link.prefill.fullName.split(' ')[0]}, this link was made for you.</p>
       )}
+      {link.personal && link.loyalty && <LoyaltyCard loyalty={link.loyalty} />}
       {link.bookingIntro && <p className="mb-3 whitespace-pre-line text-[15px] leading-relaxed text-text-dimmed">{link.bookingIntro}</p>}
       {link.description && <p className="whitespace-pre-line text-[14px] text-text-dimmed">{link.description}</p>}
     </div>

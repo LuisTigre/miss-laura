@@ -19,3 +19,5 @@ app:
     dispatcher-enabled: false
   payments:
     scheduler-enabled: false
+  loyalty:
+    scheduler-enabled: false
