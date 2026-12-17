@@ -7,6 +7,7 @@ public enum NotificationKind {
     CLIENT_REMINDER(Channel.EMAIL),
     CLIENT_RESCHEDULED(Channel.EMAIL),
     CLIENT_CANCELLED(Channel.EMAIL),
+    CLIENT_REVIEW_REQUEST(Channel.EMAIL),
     OWNER_CANCELLED(Channel.EMAIL),
     OWNER_TEST(Channel.EMAIL),
     CLIENT_REMINDER_SMS(Channel.SMS),

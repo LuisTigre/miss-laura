@@ -53,12 +53,14 @@ public class OwnerNotificationController {
             boolean reminderEmailEnabled,
             @Min(1) @Max(168) int reminderHours,
             Boolean reminderSmsEnabled,
-            Boolean calendarSyncEnabled
+            Boolean calendarSyncEnabled,
+            Boolean reviewRequestEnabled
     ) {
 
         NotificationSettings toDomain() {
             return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours,
-                    Boolean.TRUE.equals(reminderSmsEnabled), Boolean.TRUE.equals(calendarSyncEnabled));
+                    Boolean.TRUE.equals(reminderSmsEnabled), Boolean.TRUE.equals(calendarSyncEnabled),
+                    reviewRequestEnabled == null || reviewRequestEnabled);
         }
     }
 
@@ -72,6 +74,7 @@ public class OwnerNotificationController {
             int reminderHours,
             boolean reminderSmsEnabled,
             boolean calendarSyncEnabled,
+            boolean reviewRequestEnabled,
             boolean emailProviderConfigured,
             boolean smsProviderConfigured,
             boolean calendarConfigured,
@@ -149,7 +152,7 @@ public class OwnerNotificationController {
     private SettingsResponse response(NotificationSettings s) {
         CalendarSyncService.Connection connection = calendar.connection();
         return new SettingsResponse(s.ownerEmail(), settings.effectiveOwnerEmail(s), s.emailEnabled(), s.ownerCopyEnabled(),
-                s.reminderEmailEnabled(), s.reminderHours(), s.reminderSmsEnabled(), s.calendarSyncEnabled(),
+                s.reminderEmailEnabled(), s.reminderHours(), s.reminderSmsEnabled(), s.calendarSyncEnabled(), s.reviewRequestEnabled(),
                 emailSender.configured(), smsSender.configured(), connection.configured(), connection.calendarId(), connection.serviceAccountEmail());
     }
 }

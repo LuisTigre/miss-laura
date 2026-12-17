@@ -8,6 +8,7 @@ import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
 import com.tigtech.misslaura.shared.events.AppointmentCancelled;
+import com.tigtech.misslaura.shared.events.AppointmentCompleted;
 import com.tigtech.misslaura.shared.events.AppointmentConfirmed;
 import com.tigtech.misslaura.shared.events.AppointmentRescheduled;
 import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
@@ -61,6 +62,16 @@ public class NotificationPlanner {
         enqueue(NotificationKind.CLIENT_RESCHEDULED, a.clientEmail(), a, clock.instant(), settings);
         scheduleReminder(a, settings);
         calendar.queueUpsert(a, settings);
+    }
+
+    @EventListener
+    @Transactional
+    public void onCompleted(AppointmentCompleted event) {
+        AppointmentSnapshot a = event.appointment();
+        if (notifications.existsByAppointmentIdAndKind(a.appointmentId(), NotificationKind.CLIENT_REVIEW_REQUEST)) {
+            return;
+        }
+        enqueue(NotificationKind.CLIENT_REVIEW_REQUEST, a.clientEmail(), a, clock.instant(), settingsService.get());
     }
 
     @EventListener

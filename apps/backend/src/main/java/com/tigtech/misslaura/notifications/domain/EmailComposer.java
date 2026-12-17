@@ -30,6 +30,8 @@ public final class EmailComposer {
         boolean details = true;
         boolean clientFooter = true;
         String closing = null;
+        String actionLabel = null;
+        String actionUrl = null;
         switch (kind) {
             case CLIENT_CONFIRMATION -> {
                 subject = "Your appointment is confirmed: " + a.serviceName() + ", " + shortWhen;
@@ -64,6 +66,16 @@ public final class EmailComposer {
                 heading = "Client cancelled";
                 intro = a.clientName() + " cancelled their appointment. The time is free again.";
                 clientFooter = false;
+            }
+            case CLIENT_REVIEW_REQUEST -> {
+                subject = "How was your visit to " + b.name() + "?";
+                heading = "How did it go?";
+                intro = "Hi " + first + ", thank you for coming in for " + a.serviceName() + " on " + shortWhen
+                        + ". A short review takes a minute and means a lot.";
+                details = false;
+                clientFooter = false;
+                actionLabel = "Leave a review";
+                actionUrl = b.publicUrl() + "/review/" + a.cancelToken();
             }
             case OWNER_TEST -> {
                 subject = "Test email from " + b.name();
@@ -108,6 +120,12 @@ public final class EmailComposer {
             text.append("\nNeed to cancel? ").append(cancelLink).append("\n");
             extra.append("<p style=\"margin:20px 0 0\">Need to cancel? <a style=\"color:").append(BRAND)
                     .append("\" href=\"").append(esc(cancelLink)).append("\">Open your booking</a></p>");
+        }
+        if (actionUrl != null) {
+            text.append("\n").append(actionLabel).append(": ").append(actionUrl).append("\n");
+            extra.append("<p style=\"margin:24px 0 0\"><a style=\"display:inline-block;background:").append(BRAND)
+                    .append(";color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px\" href=\"")
+                    .append(esc(actionUrl)).append("\">").append(esc(actionLabel)).append("</a></p>");
         }
         if (kind == NotificationKind.OWNER_CANCELLED && a.paidCents() > 0) {
             String refund = "A deposit of " + money(a, a.paidCents()) + " was paid online. Refund it from your payment dashboard if it is due.";

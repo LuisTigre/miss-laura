@@ -46,6 +46,9 @@ public class NotificationSettingsEntity {
     @Column(name = "calendar_sync_enabled", nullable = false)
     private boolean calendarSyncEnabled = false;
 
+    @Column(name = "review_request_enabled", nullable = false)
+    private boolean reviewRequestEnabled = true;
+
     @Column(name = "reminder_hours", nullable = false)
     private int reminderHours = 24;
 
@@ -53,7 +56,7 @@ public class NotificationSettingsEntity {
     private Instant updatedAt = Instant.now();
 
     public NotificationSettings toDomain() {
-        return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, reminderSmsEnabled, calendarSyncEnabled);
+        return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, reminderSmsEnabled, calendarSyncEnabled, reviewRequestEnabled);
     }
 
     public void apply(NotificationSettings s, Instant now) {
@@ -64,6 +67,7 @@ public class NotificationSettingsEntity {
         this.reminderHours = s.reminderHours();
         this.reminderSmsEnabled = s.reminderSmsEnabled();
         this.calendarSyncEnabled = s.calendarSyncEnabled();
+        this.reviewRequestEnabled = s.reviewRequestEnabled();
         this.updatedAt = now;
     }
 }

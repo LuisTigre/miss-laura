@@ -15,5 +15,7 @@ public interface NotificationRepository extends JpaRepository<NotificationEntity
 
     List<NotificationEntity> findAllByOrderByCreatedAtDesc(Pageable page);
 
+    boolean existsByAppointmentIdAndKind(UUID appointmentId, NotificationKind kind);
+
     List<NotificationEntity> findByAppointmentIdAndStatusAndKindIn(UUID appointmentId, NotificationStatus status, Collection<NotificationKind> kinds);
 }

@@ -11,16 +11,22 @@ public record NotificationSettings(
         boolean reminderEmailEnabled,
         int reminderHours,
         boolean reminderSmsEnabled,
-        boolean calendarSyncEnabled
+        boolean calendarSyncEnabled,
+        boolean reviewRequestEnabled
 ) {
+
+    public NotificationSettings(String ownerEmail, boolean emailEnabled, boolean ownerCopyEnabled, boolean reminderEmailEnabled,
+                                int reminderHours, boolean reminderSmsEnabled, boolean calendarSyncEnabled) {
+        this(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, reminderSmsEnabled, calendarSyncEnabled, true);
+    }
 
     public NotificationSettings(String ownerEmail, boolean emailEnabled, boolean ownerCopyEnabled,
                                 boolean reminderEmailEnabled, int reminderHours, boolean reminderSmsEnabled) {
-        this(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, reminderSmsEnabled, false);
+        this(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, reminderSmsEnabled, false, true);
     }
 
     public NotificationSettings(String ownerEmail, boolean emailEnabled, boolean ownerCopyEnabled,
                                 boolean reminderEmailEnabled, int reminderHours) {
-        this(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, false, false);
+        this(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, false, false, true);
     }
 }

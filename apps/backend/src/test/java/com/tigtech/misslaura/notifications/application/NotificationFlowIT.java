@@ -291,4 +291,36 @@ class NotificationFlowIT {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> logService.retry(sentId))
                 .hasMessageContaining("did not go out");
     }
+
+    @Test
+    void finishingAnAppointmentAsksTheClientForAReviewOnce() {
+        AppointmentView booked = management.create(new OwnerBookingCommand(braids.id(), Instant.parse(TUESDAY_9), null, "Anna Kowalska",
+                null, "anna@example.com", null, null, null));
+
+        management.changeStatus(booked.id(), com.tigtech.misslaura.booking.domain.AppointmentStatus.COMPLETED);
+        management.changeStatus(booked.id(), com.tigtech.misslaura.booking.domain.AppointmentStatus.CONFIRMED);
+        management.changeStatus(booked.id(), com.tigtech.misslaura.booking.domain.AppointmentStatus.COMPLETED);
+
+        assertThat(queued(NotificationKind.CLIENT_REVIEW_REQUEST)).hasSize(1);
+        NotificationEntity request = queued(NotificationKind.CLIENT_REVIEW_REQUEST).get(0);
+        assertThat(request.getRecipient()).isEqualTo("anna@example.com");
+        assertThat(request.getSendAt()).isEqualTo(TestClockConfig.DEFAULT_NOW);
+        dispatcher.dispatchDue();
+        assertThat(sender.sent).extracting(m -> m.subject()).anyMatch(s -> s.startsWith("How was your visit"));
+        assertThat(sender.sent.get(sender.sent.size() - 1).text()).contains("/review/" + request.getCancelToken());
+    }
+
+    @Test
+    void noReviewRequestWithoutAnEmailOrWhenSwitchedOff() {
+        AppointmentView noEmail = management.create(new OwnerBookingCommand(braids.id(), Instant.parse(TUESDAY_9), null, "Anna Kowalska",
+                "+48 600 100 200", null, null, null, null));
+        management.changeStatus(noEmail.id(), com.tigtech.misslaura.booking.domain.AppointmentStatus.COMPLETED);
+        assertThat(queued(NotificationKind.CLIENT_REVIEW_REQUEST)).isEmpty();
+
+        settings.update(new NotificationSettings("laura@example.com", true, true, true, 24, false, false, false));
+        AppointmentView other = management.create(new OwnerBookingCommand(braids.id(), Instant.parse(LATER_THIS_WEEK), null, "Ewa Lis",
+                null, "ewa@example.com", null, null, null));
+        management.changeStatus(other.id(), com.tigtech.misslaura.booking.domain.AppointmentStatus.COMPLETED);
+        assertThat(queued(NotificationKind.CLIENT_REVIEW_REQUEST)).isEmpty();
+    }
 }

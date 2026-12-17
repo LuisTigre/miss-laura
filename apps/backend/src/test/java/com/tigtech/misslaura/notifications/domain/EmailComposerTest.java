@@ -101,4 +101,13 @@ class EmailComposerTest {
         assertThat(mail.subject()).startsWith("Reminder:");
         assertThat(mail.text()).contains("Call +48 600 000 000").contains("@misslaura");
     }
+
+    @Test
+    void theReviewRequestLinksToTheReviewPage() {
+        EmailMessage mail = EmailComposer.compose(NotificationKind.CLIENT_REVIEW_REQUEST, snapshot("Anna Kowalska", null), BUSINESS, "anna@example.com");
+
+        assertThat(mail.subject()).isEqualTo("How was your visit to Miss Laura?");
+        assertThat(mail.text()).contains("Hi Anna").contains("Leave a review: https://laura.example/review/token123").doesNotContain("Need to cancel?");
+        assertThat(mail.html()).contains("href=\"https://laura.example/review/token123\"").contains(">Leave a review<");
+    }
 }
