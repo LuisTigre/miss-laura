@@ -28,11 +28,13 @@ export default function StartTimeChips({ times, onChange, label }: { times: stri
         ))}
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <input type="time" step={900} aria-label={`New start time (${label})`} className={`${inputClass} w-32 py-2`} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <div className="w-36 shrink-0">
+          <input type="time" step={900} aria-label={`New start time (${label})`} className={`${inputClass} py-2`} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        </div>
         <button
           type="button"
           onClick={add}
-          className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover"
+          className="flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover"
           aria-label={`Add start time (${label})`}
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
