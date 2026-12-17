@@ -154,3 +154,30 @@ export interface Me {
   email: string | null;
   owner: boolean;
 }
+
+export interface NotificationSettings {
+  ownerEmail: string | null;
+  effectiveOwnerEmail: string | null;
+  emailEnabled: boolean;
+  ownerCopyEnabled: boolean;
+  reminderEmailEnabled: boolean;
+  reminderHours: number;
+  emailProviderConfigured: boolean;
+}
+
+export type NotificationStatus = 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED' | 'CANCELLED';
+
+export interface NotificationLogEntry {
+  id: string;
+  kind: string;
+  channel: string;
+  status: NotificationStatus;
+  recipient: string | null;
+  sendAt: string;
+  sentAt: string | null;
+  attempts: number;
+  lastError: string | null;
+  clientName: string;
+  serviceName: string;
+  appointmentStartAt: string;
+}
