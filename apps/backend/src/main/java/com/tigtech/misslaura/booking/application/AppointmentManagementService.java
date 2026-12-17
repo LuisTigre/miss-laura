@@ -3,6 +3,7 @@ package com.tigtech.misslaura.booking.application;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
+import com.tigtech.misslaura.booking.domain.ClientIdentity;
 import com.tigtech.misslaura.booking.domain.ContactDetails;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentEntity;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
@@ -120,7 +121,7 @@ public class AppointmentManagementService {
         }
         int price = service == null ? 0 : groups.offered(group.id()).stream()
                 .filter(o -> o.service().id().equals(service.id())).findFirst()
-                .map(o -> clientPrices.apply(o, Optional.of(client)).priceCents()).orElse(service.priceCents());
+                .map(o -> clientPrices.apply(o, Optional.of(client), ClientIdentity.OWNER_BOOKING).priceCents()).orElse(service.priceCents());
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setServiceId(service == null ? null : service.id());
         appointment.setServiceName(service == null ? group.name() : service.name());

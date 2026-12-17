@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.booking.domain.ClientIdentity;
 import com.tigtech.misslaura.booking.domain.SurveyView;
 import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
 import com.tigtech.misslaura.catalog.application.BookingLinkService;
@@ -91,7 +92,7 @@ public class PublicLinkService {
             case PRESET -> presetOf(resolved).map(List::of).orElse(List.of());
             case TIME_ONLY -> List.of();
         };
-        List<OfferedService> priced = services.stream().map(o -> clientPrices.apply(o, resolved.client())).toList();
+        List<OfferedService> priced = services.stream().map(o -> clientPrices.apply(o, resolved.client(), ClientIdentity.PERSONAL_LINK)).toList();
         SurveyView survey = resolved.rules().surveyId() == null ? null : surveys.forClient(resolved.rules().surveyId());
         return new Page(resolved, priced, survey);
     }

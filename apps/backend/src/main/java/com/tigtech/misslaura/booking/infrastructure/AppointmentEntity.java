@@ -3,6 +3,8 @@ package com.tigtech.misslaura.booking.infrastructure;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
+import com.tigtech.misslaura.booking.domain.ServiceAttachmentRules;
+import com.tigtech.misslaura.booking.domain.ServiceDone;
 import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -17,6 +19,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import org.hibernate.annotations.BatchSize;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -25,7 +30,9 @@ import lombok.Setter;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -113,6 +120,12 @@ public class AppointmentEntity {
     @Column(name = "payment_mode", length = 16)
     private PaymentMode paymentMode;
 
+    /** The services recorded as done; the booking-time choice stays in {@link #serviceId}. */
+    @OneToMany(mappedBy = "appointment", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("createdAt ASC, id ASC")
+    @BatchSize(size = 100)
+    private List<AppointmentServiceEntity> servicesDone = new ArrayList<>();
+
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
@@ -152,10 +165,24 @@ public class AppointmentEntity {
         answers = copy;
     }
 
+    public List<ServiceDone> doneServices() {
+        return servicesDone.stream().map(AppointmentServiceEntity::toView).toList();
+    }
+
+    /** The price before any agreed price: the services done when there are some, else the price of what was booked. */
+    public int effectivePriceCents() {
+        return ServiceAttachmentRules.price(priceCents, doneServices());
+    }
+
+    /** The agreed price when set, else {@link #effectivePriceCents()}. */
+    public int totalCents() {
+        return agreedPriceCents != null ? agreedPriceCents : effectivePriceCents();
+    }
+
     public AppointmentView toView() {
         return new AppointmentView(id, serviceId, serviceName, client.getId(), client.getFullName(), client.getPhone(),
                 client.getEmail(), startAt, endAt, status, priceCents, clientNotes, ownerNotes, cancelToken, source,
                 cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt, calendarId, groupId, bookingLinkId,
-                agreedPriceCents, answers == null ? Map.of() : Map.copyOf(answers), paymentMode);
+                agreedPriceCents, answers == null ? Map.of() : Map.copyOf(answers), paymentMode, doneServices());
     }
 }

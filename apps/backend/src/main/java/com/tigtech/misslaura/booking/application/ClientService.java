@@ -2,6 +2,7 @@ package com.tigtech.misslaura.booking.application;
 
 import com.tigtech.misslaura.booking.domain.AppointmentView;
 import com.tigtech.misslaura.booking.domain.ClientView;
+import com.tigtech.misslaura.booking.domain.ConsentSource;
 import com.tigtech.misslaura.booking.domain.ContactDetails;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentEntity;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
@@ -19,6 +20,7 @@ import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,9 +37,11 @@ public class ClientService {
     private final BookingLinkService links;
     private final RulesResolver rules;
     private final SurveyDirectory surveys;
+    private final Clock clock;
 
     public ClientService(ClientRepository clients, AppointmentRepository appointments, ClientGroupService groups,
-                         BookingLinkService links, RulesResolver rules, SurveyDirectory surveys) {
+                         BookingLinkService links, RulesResolver rules, SurveyDirectory surveys, Clock clock) {
+        this.clock = clock;
         this.surveys = surveys;
         this.rules = rules;
         this.clients = clients;
@@ -139,6 +143,25 @@ public class ClientService {
         client.setBookingBlocked(blocked);
         if (blocked) {
             links.revokePersonalLinksOf(id);
+        }
+        return clients.save(client).toView();
+    }
+
+    /** The client ticked the box on the booking form. A later booking without the tick never withdraws it. */
+    @Transactional
+    void grantConsent(ClientEntity client, ConsentSource source) {
+        client.grantMarketingConsent(source, clock.instant());
+        clients.save(client);
+    }
+
+    /** The owner records that the client agreed (or no longer agrees) to hear from her, for example in person. */
+    @Transactional
+    public ClientView setMarketingConsent(UUID id, boolean consent) {
+        ClientEntity client = clients.findById(id).orElseThrow(() -> ApplicationException.notFound("Client not found."));
+        if (consent) {
+            client.grantMarketingConsent(ConsentSource.IN_PERSON, clock.instant());
+        } else {
+            client.withdrawMarketingConsent();
         }
         return clients.save(client).toView();
     }

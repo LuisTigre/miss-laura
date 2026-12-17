@@ -108,6 +108,8 @@ export interface BookingRequest {
   agreedPriceCents?: number;
   answers?: SurveyAnswers;
   paymentMode?: PaymentMode;
+  /** The optional box on the form: the client agrees to hear about offers and news. */
+  marketingConsent?: boolean;
 }
 
 export interface PublicAppointment {
@@ -406,6 +408,31 @@ export interface OwnerAppointment {
   totalCents: number;
   paymentMode: PaymentMode | null;
   answers: { questionId: string; label: string; type: QuestionType; answer: string | boolean | string[] }[];
+  /** Services recorded as done; the total follows them unless a price was agreed. */
+  servicesDone: ServiceDone[];
+}
+
+export interface ServiceDone {
+  id: string;
+  serviceId: string;
+  name: string;
+  priceCents: number;
+  durationMinutes: number;
+  createdAt: string;
+}
+
+/** The new length of an appointment that has not happened yet; applied only after the owner confirms. */
+export interface LengthOffer {
+  durationMinutes: number;
+  endAt: string;
+  /** False when it would run into another booking or time off. */
+  fits: boolean;
+  overlaps: OwnerAppointment[];
+}
+
+export interface ServicesChange {
+  appointment: OwnerAppointment;
+  lengthOffer: LengthOffer | null;
 }
 
 export interface NewAppointment {
@@ -436,7 +463,61 @@ export interface Client {
   groupId: string | null;
   bookingBlocked: boolean;
   rules: ClientRules;
+  marketingConsent: boolean;
+  marketingConsentAt: string | null;
+  marketingConsentSource: ConsentSource | null;
 }
+
+export type ConsentSource = 'BOOKING_FORM' | 'IN_PERSON';
+
+export type ServiceMatch = 'ANY' | 'ALL';
+
+/** The filters of the Clients page; a null or empty field does not filter. */
+export interface SegmentFilter {
+  serviceIds: string[];
+  serviceMatch: ServiceMatch;
+  groupId: string | null;
+  lastVisitBefore: string | null;
+  lastVisitAfter: string | null;
+  notSeenForMonths: number | null;
+  minVisits: number | null;
+  maxVisits: number | null;
+  marketingConsent: boolean | null;
+}
+
+export interface ClientRow {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  instagram: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  bookingBlocked: boolean;
+  marketingConsent: boolean;
+  marketingConsentAt: string | null;
+  marketingConsentSource: ConsentSource | null;
+  servicesDone: { serviceId: string; name: string; times: number }[];
+  visits: number;
+  lastVisit: string | null;
+}
+
+export interface Segment {
+  id: string;
+  name: string;
+  filter: SegmentFilter;
+  /** Everyone who matches today. */
+  count: number;
+  /** Those who agreed to hear from her: what a campaign export contains. */
+  campaignCount: number;
+}
+
+export interface SegmentCounts {
+  count: number;
+  campaignCount: number;
+}
+
+export type ExportPurpose = 'RECORDS' | 'CAMPAIGN';
 
 export interface ClientRules {
   showPrices: boolean | null;

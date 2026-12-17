@@ -6,7 +6,6 @@ import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
 import com.tigtech.misslaura.catalog.application.BookingLinkService;
 import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.application.ClientGroupService;
-import com.tigtech.misslaura.catalog.application.RulesResolver;
 import com.tigtech.misslaura.catalog.domain.BookingLinkContext;
 import com.tigtech.misslaura.catalog.domain.BookingLinkView;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
@@ -45,9 +44,9 @@ class BookingServiceTest {
     private static BookingService service(PublicLinkService publicLinks, AvailabilityService availability, ClientService clients,
                                           AppointmentRepository appointments, Clock clock) {
         ClientPriceService prices = mock(ClientPriceService.class);
-        when(prices.apply(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(prices.apply(any(), any(), any())).thenAnswer(call -> call.getArgument(0));
         return new BookingService(mock(CatalogService.class), publicLinks, mock(BookingLinkService.class), mock(ClientGroupService.class),
-                mock(RulesResolver.class), availability, clients, appointments,
+                availability, clients, appointments,
                 mock(AppointmentEvents.class), mock(PaymentService.class), mock(SurveyService.class), prices,
                 mock(AppointmentRules.class), clock);
     }

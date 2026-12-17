@@ -72,13 +72,6 @@ public record EffectiveBookingRules(
                 manualPaymentInstructions, confirmationMessage, welcomeMessage, clientDepositCents);
     }
 
-    /** The rules a matched client brings to a group link: price, deposit, payment and cancellation only. Availability stays the link's. */
-    public EffectiveBookingRules withClientTerms(EffectiveBookingRules withClient) {
-        return new EffectiveBookingRules(withClient.showPrices, minNoticeMinutes, maxAdvanceDays, withClient.cancellationNoticeHours,
-                bufferMinutes, serviceSelection, defaultServiceId, timeOnlyDurationMinutes, askAgreedPrice, surveyId,
-                withClient.paymentModes, manualPaymentInstructions, confirmationMessage, welcomeMessage, withClient.clientDepositCents);
-    }
-
     private static UUID surveyOf(RuleSet[] chain) {
         for (RuleSet level : chain) {
             if (Boolean.TRUE.equals(level.noSurvey())) {

@@ -106,24 +106,6 @@ class BookingContentRulesTest {
     }
 
     @Test
-    void aMatchedClientOnAGroupLinkBringsHerTermsButNeverWidensAvailability() {
-        var group = new RuleSet(null, 720, 30, null, 15, null, null, null, null, null, null, null, null, null, null, null);
-        var client = new RuleSet(false, 0, 365, 72, 0, null, null, null, null, null, null, Set.of(PaymentMode.MANUAL), null, null, null, 0);
-        var anonymous = EffectiveBookingRules.resolve(BUSINESS, group, null, null);
-        var known = EffectiveBookingRules.resolve(BUSINESS, group, null, client);
-
-        var onGroupLink = anonymous.withClientTerms(known);
-
-        assertThat(onGroupLink.minNoticeMinutes()).isEqualTo(720);
-        assertThat(onGroupLink.maxAdvanceDays()).isEqualTo(30);
-        assertThat(onGroupLink.bufferMinutes()).isEqualTo(15);
-        assertThat(onGroupLink.cancellationNoticeHours()).isEqualTo(72);
-        assertThat(onGroupLink.showPrices()).isFalse();
-        assertThat(onGroupLink.paymentModes()).containsExactly(PaymentMode.MANUAL);
-        assertThat(onGroupLink.clientDepositCents()).isZero();
-    }
-
-    @Test
     void businessDefaultsThatLeaveOutTheNewRulesAreRejected() {
         var old = new RuleSet(true, 720, 60, 24, 0, ServiceSelection.TIME_ONLY, null, 360);
 

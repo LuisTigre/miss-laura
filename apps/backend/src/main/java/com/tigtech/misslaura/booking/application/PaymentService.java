@@ -193,7 +193,7 @@ public class PaymentService {
         if (appointment.getStatus() != AppointmentStatus.CONFIRMED && appointment.getStatus() != AppointmentStatus.COMPLETED) {
             throw ApplicationException.conflict("This booking cannot be marked as paid in its current state.");
         }
-        int total = appointment.getAgreedPriceCents() != null ? appointment.getAgreedPriceCents() : appointment.getPriceCents();
+        int total = appointment.totalCents();
         int due = Math.max(total, appointment.getDepositCents()) - appointment.getPaidCents();
         if (due <= 0) {
             throw ApplicationException.conflict(Math.max(total, appointment.getDepositCents()) <= 0

@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.booking.domain.AppointmentSource;
+import com.tigtech.misslaura.booking.domain.ClientIdentity;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentEntity;
 import com.tigtech.misslaura.catalog.application.BookingLinkService;
 import com.tigtech.misslaura.catalog.application.ClientGroupService;
@@ -28,7 +30,15 @@ class AppointmentRules {
         if (group == null) {
             return rules.inheritedByGroup();
         }
-        return rules.forLink(group, link(appointment), appointment.getClient().ruleSet());
+        BookingLinkView link = link(appointment);
+        return rules.forLink(group, link, appliesClientRules(appointment, link) ? appointment.getClient().ruleSet() : null);
+    }
+
+    /** Her own rules govern only a booking she made through her personal link or the owner made for her. */
+    static boolean appliesClientRules(AppointmentEntity appointment, BookingLinkView link) {
+        ClientIdentity identity = appointment.getSource() == AppointmentSource.OWNER ? ClientIdentity.OWNER_BOOKING
+                : link != null && link.isPersonal() ? ClientIdentity.PERSONAL_LINK : ClientIdentity.CONTACT_MATCH;
+        return identity.appliesClientRules();
     }
 
     ClientGroupView group(AppointmentEntity appointment) {

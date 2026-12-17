@@ -17,6 +17,7 @@ import StatusPill from '../ui/StatusPill';
 import { inputClass } from '../ui/classes';
 import Toggle from '../ui/Toggle';
 import AppointmentSheet from './AppointmentSheet';
+import { MarketingConsent, ServicesDoneSummary, SurveyAnswersSummary } from './ClientActivity';
 import LinkRow from './LinkRow';
 import LinkSheet from './LinkSheet';
 import PersonalLinkSheet from './PersonalLinkSheet';
@@ -131,7 +132,13 @@ function ClientBody({
         {busy ? 'Saving…' : saved ? 'Saved' : 'Save client'}
       </Button>
 
+      <MarketingConsent client={client} onChanged={onSaved} />
+
       <BookingAccess client={client} inheritedRules={inheritedRules} onSaved={onSaved} />
+
+      <ServicesDoneSummary appointments={appointments} />
+
+      <SurveyAnswersSummary appointments={appointments} />
 
       <div>
         <SectionLabel className="mb-1">History ({appointments.length})</SectionLabel>
@@ -145,7 +152,9 @@ function ClientBody({
                 className="flex w-full items-center gap-3 border-b border-hud-border px-4 py-2.5 text-left hover:bg-hover"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold">{a.serviceName ?? 'Time only'}</span>
+                  <span className="block truncate text-[14px] font-semibold">
+                    {a.servicesDone.length > 0 ? a.servicesDone.map((d) => d.name).join(', ') : (a.serviceName ?? 'Time only')}
+                  </span>
                   <span className="block text-[12px] text-text-dimmed">
                     {formatDateShort(a.startAt)}, {formatTime(a.startAt)}
                   </span>
@@ -236,7 +245,7 @@ function ClientPrices({ clientId, services }: { clientId: string; services: Owne
     <div>
       <SectionLabel className="mb-2">Her prices</SectionLabel>
       <p className="mb-3 text-[12px] text-text-dimmed">
-        A price here beats the group's and the catalog's, on her personal links, on group links once her phone or email is recognised, and when you book her. Leave it empty for the usual price.
+        A price here beats the group's and the catalog's, only on her personal links and when you book her. On group links everyone gets the group's price. Leave it empty for the usual price.
       </p>
       <ul className="space-y-2">
         {services.map((svc) => (

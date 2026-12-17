@@ -55,6 +55,17 @@ Do this in the panel; no code or migration is involved.
 9. **Client prices** (client sheet > Her prices): a price or deposit for one client beats the group's and the catalog's. It applies only on her personal links and when you book her. On group links everyone gets the group's prices, even when her phone or email is recognised.
 10. **Emails** (Emails tab, at business, group or link level): replace the opening sentence of the confirmation and add a welcome for a first booking. Placeholders: `{firstName} {date} {time} {linkName}`.
 
+### Clients area, segments and marketing consent
+
+The **Clients** screen has two tabs: **Clients** (the list) and **Campaigns** (saved segments). A Loyalty tab is planned and not built.
+
+- **Services done**: on an appointment, add the services you actually did. The price is copied when you add one and can be edited; the booked service is only what the client chose online (a chip adds it with one tap). The total is the agreed price if one is set, otherwise the sum of the services. A future appointment only changes length after you confirm, and you are warned if the new length would overlap another booking; a past or completed one never touches the calendar.
+- **A visit** is a confirmed or completed appointment that has already started. Visit counts and "last visit" use that.
+- **Filters** on the Clients tab: services done (any or all of them), group, last visit before or after a date, "not seen for N months", number of visits, and marketing consent. Rows show the group, services done and last visit.
+- **Segments** are saved filters. Their counts are live, so "not seen for 3 months" stays true as time passes.
+- **CSV**: name, phone, email, Instagram, group, services, last visit. The list on the Clients tab is labelled "for your own records, not for marketing". A segment's **campaign list** only ever includes clients who agreed to hear from you.
+- **Marketing consent** is an optional, unticked box on the booking form. It is stored with the date and where it was given (booking form or in person). The owner can record a yes given in person, or withdraw it, on the client sheet. Booking again without ticking the box never withdraws an earlier yes.
+
 Booking 10:00 on Monday through one group's link removes Monday 10:00 for the other group too, because they share the calendar. To let them book in parallel, give one group its own calendar (Groups > Details > Calendar); the app checks that no upcoming appointments would overlap before it moves them.
 
 ## Integrations
