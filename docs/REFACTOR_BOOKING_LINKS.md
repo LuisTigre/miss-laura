@@ -95,7 +95,24 @@ What she offers, independent of who books it: `name`, `description`, `duration_m
   `questions` jsonb (`{ "id", "label", "type": "TEXT|LONG_TEXT|CHOICE|CHECKBOX", "required", "options" }`),
   `payment_modes` text[] (`ONLINE` = Stripe, already built; `MANUAL` = cash or bank transfer, the owner
   marks it paid; both = the client chooses), `min_notice_minutes`, `max_advance_days`,
-  `cancellation_notice_hours`, `buffer_minutes`.
+  `cancellation_notice_hours`, `buffer_minutes`,
+  `service_selection` (see below), `default_service_id` (references `service`),
+  `time_only_duration_minutes`.
+
+#### Service selection: does the client choose a service?
+
+`service_selection` (resolved business -> group -> link like every rule) is one of:
+
+- `CLIENT_CHOOSES`: the public page lists the available services; the client picks one, then a time.
+- `PRESET`: the client does not see services. The booking uses `default_service_id` (its duration,
+  mode and price), even if the group offers other services.
+- `TIME_ONLY`: the client only picks a time; **no service** is attached. The appointment occupies
+  `time_only_duration_minutes` and uses the group's **fixed slots**. The owner can attach a service
+  later from the appointment detail (price and duration then come from it; warn if the new duration
+  overlaps the next appointment).
+
+Business default: `TIME_ONLY` with `time_only_duration_minutes` = 360, which matches how she works today.
+Validation: `PRESET` needs a `default_service_id` that the group offers; `TIME_ONLY` needs a duration.
 
 ### `group_service` (new): which services a group can book, at what price
 
@@ -110,8 +127,8 @@ What she offers, independent of who books it: `name`, `description`, `duration_m
   (unique, the URL `/book/{slug}`), `description`, `listed` (shown on the `/book` index; group links
   are usually unlisted and shared only with that group), `active`, `sort_order`, `created_at`.
 - Optional `service_ids` restriction via `booking_link_service` (`link_id`, `service_id`): when empty,
-  the link offers all of the group's services. When it resolves to **one** service, the public page
-  skips the service step and goes straight to the calendar (today's behaviour).
+  the link offers all of the group's services. With `CLIENT_CHOOSES` and only **one** service left,
+  the page skips the service step.
 - The same nullable rule columns as the group, so one link can make an exception without a new group.
   Usually all null.
 
@@ -132,7 +149,8 @@ What she offers, independent of who books it: `name`, `description`, `duration_m
 ### Clients and appointments
 
 - `client.group_id` nullable: set from the link of the client's first booking; the owner can change it.
-- `appointment`: add `calendar_id` not null (copied from the group at booking time; owner bookings
+- `appointment`: make `service_id` and `service_name` nullable (a `TIME_ONLY` booking has no service
+  until the owner attaches one). Add `calendar_id` not null (copied from the group at booking time; owner bookings
   pick it), `group_id` and `booking_link_id` (copied at booking time), `agreed_price_cents`
   nullable, `answers` jsonb (question id to `{ label, answer }`, label copied so history survives
   edits), `payment_mode` (`ONLINE` or `MANUAL`). Keep `service_id`, `service_name` and `price_cents`
@@ -156,7 +174,8 @@ and creates the other groups from the panel.
 
 ## 2. Availability engine (rewrite; pure Java in `scheduling/domain`; tests first)
 
-Input: one service (duration, mode), the group's slots, windows and overrides, the time off of the
+Input: what is being booked, as a duration and a mode: the chosen or preset service, or for
+`TIME_ONLY` the `time_only_duration_minutes` with `FIXED_SLOTS` mode; the group's slots, windows and overrides, the time off of the
 whole business and of the group's calendar, all `CONFIRMED` / `AWAITING_PAYMENT` appointments **on the
 group's calendar** (whatever group they came from), resolved rules, `now`.
 
@@ -177,7 +196,9 @@ It is offered when **all** of these hold:
 
 The engine receives resolved rules and plain data: it knows nothing about group names.
 
-Unit tests: rule inheritance (null falls through, explicit false does not); effective price
+Unit tests: rule inheritance (null falls through, explicit false does not); the three service
+selection modes (choose, preset, time only) including a group set to time only with a link that
+overrides it to client chooses; effective price
 (catalog vs group override); two fixed slots on a weekday; weekend closed for one group and open for
 another; groups A and B on the same calendar: a slot taken by A disappears for B; groups A and B on
 **different** calendars: A's booking leaves B's slot free; moving B back onto A's calendar makes them
@@ -194,8 +215,9 @@ Owners still book at any custom time from the panel (no slot needed), choosing g
 - Public: `GET /api/public/links` (listed and active only); `GET /api/public/links/{slug}` (title,
   description, the link's services with duration and effective price **only when prices are shown**,
   `askAgreedPrice`, `questions`, `paymentModes`, `manualPaymentInstructions` when manual is allowed);
-  `GET /api/public/availability?link={slug}&service={id}&from&to`;
-  `POST /api/public/appointments` with `linkSlug`, `serviceId`, `startAt`, contact fields,
+  `serviceSelection`; `GET /api/public/availability?link={slug}&service={id}&from&to` (`service` only
+  with `CLIENT_CHOOSES`, ignored otherwise); `POST /api/public/appointments` with `linkSlug`,
+  `serviceId` (only with `CLIENT_CHOOSES`), `startAt`, contact fields,
   `agreedPriceCents`, `answers`, `paymentMode`. Validate everything on the server against the resolved
   rules. Never send another group's prices, services or slots to a link's page.
 - Owner: CRUD of calendars (with the overlap check before moving a group to another calendar);
@@ -208,8 +230,8 @@ Owners still book at any custom time from the panel (no slot needed), choosing g
 
 Public (`/book/:slug`), keeping the current look:
 
-- Title and description. If the link has several services: a service list (name, duration, price when
-  shown) first; with one service, straight to the calendar.
+- Title and description. With `CLIENT_CHOOSES`: a service list (name, duration, price when shown)
+  first. With `PRESET` or `TIME_ONLY`: straight to the calendar (today's behaviour).
 - Month calendar: only days with free times for that service are active (dots as today).
 - "Times shown in Poland time (Europe/Warsaw)" above the time buttons, e.g. 10:00 and 16:30.
 - Form: name, phone, email, notes, the agreed price field if asked, the custom questions, and the
@@ -229,14 +251,16 @@ Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availa
   editor: Details (name, color, priority); Services (pick from the catalog, optional price and deposit
   override per service, shown as "Catalog price: 450 PLN" when inherited); Booking links (name, slug,
   Copy link, listed, active, optional service restriction); Form (agreed price, question builder);
-  Payments; Rules. Every rule shows "Inherited: <value>" with "Reset to inherited".
+  Payments; Rules; **Booking flow**: "Clients choose a service" / "Always book this service" (pick it) /
+  "Clients only pick a time" (with the appointment length). Links have the same setting as an
+  override. Every rule shows "Inherited: <value>" with "Reset to inherited".
 - **Availability**: pick a group (color chips); Fixed slots as a week grid (each day lists its times,
   "+ Add time", remove, "Copy to other days"); Open windows for flexible services (same grid, ranges);
   date overrides on a small calendar (close the day or change its times, for this group or all
   groups); Time off.
 - **Calendar**: appointments in their group's color, with a legend, a group filter and, when there is
   more than one calendar, a calendar filter (or side-by-side columns per calendar in day view). The detail
-  shows group, link, service, agreed price, answers, payment mode and "Mark as paid" for manual
+  shows group, link, service (or "No service" with an "Attach service" action), agreed price, answers, payment mode and "Mark as paid" for manual
   payments.
 - **Clients**: group badge, filter by group, change a client's group.
 - **Settings**: the business-level defaults that groups inherit, and the manual payment instructions.
@@ -247,6 +271,7 @@ Add a README section explaining how to set this up from the panel:
 
 - Service "Afro Braids" (fixed slots, its real duration).
 - Calendar "Miss Laura" serving both groups (shared agenda).
+- Both groups: booking flow "Clients only pick a time" (as on Acuity today).
 - Group "African" (red): prices hidden, agreed price asked, manual payment, Monday to Friday 10:00 and
   16:30; link "Afro Braids with Miss Laura", unlisted.
 - Group "American" (green, higher priority): prices shown, online and manual payment, Monday to Friday
