@@ -97,4 +97,28 @@ class BookingServiceTest {
         verify(appointments, never()).save(any());
         verify(clients, never()).findOrCreate(any(), any(), any(), any(), any());
     }
+
+    private static EffectiveBookingRules formRules(boolean askAgreedPrice) {
+        return new EffectiveBookingRules(true, 0, 60, 24, 0, ServiceSelection.PRESET, null, 60, askAgreedPrice, null,
+                java.util.Set.of(com.tigtech.misslaura.catalog.domain.PaymentMode.ONLINE), null, null, null, null);
+    }
+
+    @Test
+    void theAgreedPriceIsRequiredOnlyWhenTheFormAsksForIt() {
+        assertThat(BookingService.agreedPriceOf(formRules(false), 5000)).isNull();
+        assertThat(BookingService.agreedPriceOf(formRules(true), 5000)).isEqualTo(5000);
+        assertThatThrownBy(() -> BookingService.agreedPriceOf(formRules(true), null)).isInstanceOf(ApplicationException.class);
+        assertThatThrownBy(() -> BookingService.agreedPriceOf(formRules(true), 0)).isInstanceOf(ApplicationException.class);
+        assertThatThrownBy(() -> BookingService.agreedPriceOf(formRules(true), Integer.MAX_VALUE)).isInstanceOf(ApplicationException.class);
+    }
+
+    @Test
+    void thePaymentModeIsChosenOnlyWhenSeveralAreOffered() {
+        var online = com.tigtech.misslaura.catalog.domain.PaymentMode.ONLINE;
+        var manual = com.tigtech.misslaura.catalog.domain.PaymentMode.MANUAL;
+        assertThat(BookingService.paymentModeOf(java.util.Set.of(manual), null)).isEqualTo(manual);
+        assertThat(BookingService.paymentModeOf(java.util.Set.of(manual), online)).isEqualTo(manual);
+        assertThat(BookingService.paymentModeOf(java.util.Set.of(online, manual), manual)).isEqualTo(manual);
+        assertThatThrownBy(() -> BookingService.paymentModeOf(java.util.Set.of(online, manual), null)).isInstanceOf(ApplicationException.class);
+    }
 }
