@@ -1,10 +1,12 @@
 import { useAuth } from '../contexts/AuthContext';
+import { useHeaderActionValue } from '../contexts/HeaderActionsContext';
 import { useTheme } from '../hooks/useTheme';
 
-/** Top bar: desktop shows the brand and account actions, mobile shows the page title. */
+/** Top bar: desktop shows the brand and account actions, mobile shows the page title. The page's "+" action sits on the right. */
 export default function Header({ title }: { title: string }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const action = useHeaderActionValue();
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-hud-border bg-card-bg px-4 pt-[env(safe-area-inset-top)]">
@@ -14,6 +16,18 @@ export default function Header({ title }: { title: string }) {
       </div>
       <div className="flex items-center gap-1">
         <span className="hidden md:inline mr-2 text-xs text-text-dimmed">{user?.email}</span>
+        {action && (
+          <button
+            type="button"
+            onClick={action.onClick}
+            aria-label={action.label}
+            title={action.label}
+            className="mr-1 flex h-9 items-center justify-center gap-1.5 rounded-full bg-brand px-0 text-on-brand transition-opacity hover:opacity-90 max-md:w-9 md:px-4"
+          >
+            <span className="material-symbols-outlined text-[20px] leading-none">add</span>
+            <span className="hidden text-[13px] font-bold md:inline">{action.label}</span>
+          </button>
+        )}
         <button
           onClick={toggleTheme}
           className="rounded-lg p-2 text-text-dimmed hover:text-text-main hover:bg-hover"

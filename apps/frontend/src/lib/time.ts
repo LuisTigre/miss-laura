@@ -144,4 +144,9 @@ export function formatDuration(minutes: number): string {
   return `${m} min`;
 }
 
+/** The last day a range touches, for an end instant that is exclusive (midnight ends the day before). */
+export function lastDayOf(endAt: string | Date): DayKey {
+  return dayKeyOf(new Date(new Date(endAt).getTime() - 1));
+}
+
 export { inBusiness };
