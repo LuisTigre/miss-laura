@@ -13,13 +13,22 @@ public final class CalendarEventComposer {
         text.append("Client: ").append(a.clientName()).append('\n');
         line(text, "Phone", a.clientPhone());
         line(text, "Email", a.clientEmail());
-        text.append("Price: ").append(EmailComposer.money(a, a.priceCents())).append('\n');
+        boolean agreed = a.content().agreedPriceCents() != null;
+        if (agreed || a.priceCents() > 0) {
+            text.append(agreed ? "Agreed price: " : "Price: ").append(EmailComposer.money(a, a.totalCents())).append('\n');
+        }
+        if (a.content().paymentMode() != null) {
+            text.append("Payment: ").append("MANUAL".equals(a.content().paymentMode()) ? "cash or bank transfer" : "online").append('\n');
+        }
         if (a.depositCents() > 0) {
             text.append("Deposit: ").append(EmailComposer.money(a, a.depositCents())).append(a.paidCents() > 0 ? " (paid)" : " (not paid)").append('\n');
         }
         line(text, "Client note", a.clientNotes());
+        if (a.content().answersSummary() != null && !a.content().answersSummary().isBlank()) {
+            text.append("\nSurvey answers:\n").append(a.content().answersSummary().trim()).append('\n');
+        }
         text.append("\nBooked with Miss Laura: ").append(b.publicUrl()).append("/cancel/").append(a.cancelToken());
-        return new CalendarEvent(a.appointmentId(), a.serviceName() + " · " + a.clientName(), text.toString(), a.startAt(), a.endAt(), b.zone());
+        return new CalendarEvent(a.appointmentId(), a.displayName() + " · " + a.clientName(), text.toString(), a.startAt(), a.endAt(), b.zone());
     }
 
     private static void line(StringBuilder text, String label, String value) {

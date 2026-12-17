@@ -11,7 +11,8 @@ class EffectiveBookingRulesTest {
 
     private static final UUID SERVICE = UUID.randomUUID();
 
-    private static final RuleSet BUSINESS = new RuleSet(true, 720, 60, 24, 0, ServiceSelection.TIME_ONLY, null, 360);
+    private static final RuleSet BUSINESS = new RuleSet(true, 720, 60, 24, 0, ServiceSelection.TIME_ONLY, null, 360,
+            false, null, null, java.util.Set.of(PaymentMode.ONLINE), null, null, null, null);
 
     private static RuleSet level(Boolean showPrices, Integer minNotice, Integer maxAdvance, Integer cancellation,
                                  Integer buffer, ServiceSelection selection, UUID service, Integer timeOnly) {

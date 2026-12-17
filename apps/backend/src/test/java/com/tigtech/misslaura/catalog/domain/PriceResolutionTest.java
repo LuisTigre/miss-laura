@@ -25,4 +25,22 @@ class PriceResolutionTest {
     void aFreePriceIsStillAnOverride() {
         assertThat(PriceResolution.effectivePrice(45000, 0, null)).isZero();
     }
+
+    @Test
+    void theDepositComesFromTheClientsServicePriceThenHerGeneralDepositThenTheGroupThenTheCatalog() {
+        assertThat(PriceResolution.effectiveDeposit(10000, null, null, null, 45000)).isEqualTo(10000);
+        assertThat(PriceResolution.effectiveDeposit(10000, 8000, null, null, 45000)).isEqualTo(8000);
+        assertThat(PriceResolution.effectiveDeposit(10000, 8000, 5000, null, 45000)).isEqualTo(5000);
+        assertThat(PriceResolution.effectiveDeposit(10000, 8000, 5000, 2000, 45000)).isEqualTo(2000);
+    }
+
+    @Test
+    void aClientWithNoDepositOverridesAGroupDeposit() {
+        assertThat(PriceResolution.effectiveDeposit(10000, 8000, 0, null, 45000)).isZero();
+    }
+
+    @Test
+    void theDepositIsNeverMoreThanThePrice() {
+        assertThat(PriceResolution.effectiveDeposit(10000, null, null, null, 6000)).isEqualTo(6000);
+    }
 }

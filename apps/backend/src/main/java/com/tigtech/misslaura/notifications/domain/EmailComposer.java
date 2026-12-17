@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.notifications.domain;
 
 import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
+import com.tigtech.misslaura.shared.events.BookingContent;
 
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
@@ -20,9 +21,12 @@ public final class EmailComposer {
         DateTimeFormatter shortFormat = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH).withZone(b.zone());
         String when = longFormat.format(a.startAt());
         String shortWhen = shortFormat.format(a.startAt());
-        String price = price(a);
         String cancelLink = b.publicUrl() + "/cancel/" + a.cancelToken();
         String first = firstName(a.clientName());
+        String name = a.displayName();
+        BookingContent content = a.content();
+        String dateOnly = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH).withZone(b.zone()).format(a.startAt());
+        String timeOnly = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH).withZone(b.zone()).format(a.startAt());
 
         String subject;
         String heading;
@@ -32,14 +36,23 @@ public final class EmailComposer {
         String closing = null;
         String actionLabel = null;
         String actionUrl = null;
+        String welcome = null;
         switch (kind) {
             case CLIENT_CONFIRMATION -> {
-                subject = "Your appointment is confirmed: " + a.serviceName() + ", " + shortWhen;
+                subject = "Your appointment is confirmed: " + name + ", " + shortWhen;
                 heading = "You're booked!";
                 intro = "Hi " + first + ", your appointment with " + b.name() + " is confirmed.";
+                if (notBlank(content.confirmationMessage())) {
+                    intro = MessageTemplate.render(content.confirmationMessage(), first, dateOnly, timeOnly, content.linkName() == null ? name : content.linkName());
+                }
+                if (content.firstBooking()) {
+                    welcome = notBlank(content.welcomeMessage())
+                            ? MessageTemplate.render(content.welcomeMessage(), first, dateOnly, timeOnly, content.linkName() == null ? name : content.linkName())
+                            : "Welcome, " + first + "! This is your first booking with " + b.name() + ", and we are looking forward to meeting you.";
+                }
             }
             case CLIENT_REMINDER -> {
-                subject = "Reminder: " + a.serviceName() + " on " + shortWhen;
+                subject = "Reminder: " + name + " on " + shortWhen;
                 heading = "See you soon";
                 intro = "Hi " + first + ", a friendly reminder of your appointment with " + b.name() + ".";
             }
@@ -49,20 +62,20 @@ public final class EmailComposer {
                 intro = "Hi " + first + ", your appointment with " + b.name() + " was moved. The new time is below.";
             }
             case CLIENT_CANCELLED -> {
-                subject = "Your appointment was cancelled: " + a.serviceName() + ", " + shortWhen;
+                subject = "Your appointment was cancelled: " + name + ", " + shortWhen;
                 heading = "Appointment cancelled";
                 intro = "Hi " + first + ", your appointment with " + b.name() + " is cancelled.";
                 clientFooter = false;
                 closing = "You are welcome to book a new time any time at " + b.publicUrl() + "/book.";
             }
             case OWNER_NEW_BOOKING -> {
-                subject = "New booking: " + a.clientName() + ", " + a.serviceName() + ", " + shortWhen;
+                subject = "New booking: " + a.clientName() + ", " + name + ", " + shortWhen;
                 heading = "New booking";
-                intro = a.clientName() + " booked " + a.serviceName() + ".";
+                intro = a.clientName() + " booked " + name + ".";
                 clientFooter = false;
             }
             case OWNER_CANCELLED -> {
-                subject = "Cancelled by client: " + a.clientName() + ", " + a.serviceName() + ", " + shortWhen;
+                subject = "Cancelled by client: " + a.clientName() + ", " + name + ", " + shortWhen;
                 heading = "Client cancelled";
                 intro = a.clientName() + " cancelled their appointment. The time is free again.";
                 clientFooter = false;
@@ -70,7 +83,7 @@ public final class EmailComposer {
             case CLIENT_REVIEW_REQUEST -> {
                 subject = "How was your visit to " + b.name() + "?";
                 heading = "How did it go?";
-                intro = "Hi " + first + ", thank you for coming in for " + a.serviceName() + " on " + shortWhen
+                intro = "Hi " + first + ", thank you for coming in for " + name + " on " + shortWhen
                         + ". A short review takes a minute and means a lot.";
                 details = false;
                 clientFooter = false;
@@ -88,19 +101,33 @@ public final class EmailComposer {
         }
 
         boolean ownerMail = kind.name().startsWith("OWNER_");
+        boolean prices = ownerMail || content.showPrices();
         StringBuilder text = new StringBuilder(heading).append("\n\n").append(intro).append("\n");
+        if (welcome != null) {
+            text.append("\n").append(welcome).append("\n");
+        }
         StringBuilder rows = new StringBuilder();
         if (details) {
-            row(text, rows, "Service", a.serviceName());
+            row(text, rows, hasService(a) ? "Service" : "Booking", name);
             row(text, rows, "When", when);
-            row(text, rows, "Price", price);
-            if (a.paidCents() > 0) {
-                row(text, rows, "Deposit paid", money(a, a.paidCents()));
-                if (a.priceCents() > a.paidCents()) {
-                    row(text, rows, "To pay at the visit", money(a, a.priceCents() - a.paidCents()));
+            if (content.agreedPriceCents() != null) {
+                row(text, rows, "Agreed price", money(a, a.totalCents()));
+            } else if (prices && a.priceCents() > 0) {
+                row(text, rows, "Price", money(a, a.priceCents()));
+            }
+            if (prices) {
+                if (a.paidCents() > 0) {
+                    row(text, rows, "Deposit paid", money(a, a.paidCents()));
+                    if (a.totalCents() > a.paidCents()) {
+                        row(text, rows, "To pay at the visit", money(a, a.totalCents() - a.paidCents()));
+                    }
+                } else if (a.depositCents() > 0) {
+                    row(text, rows, "Deposit due", money(a, a.depositCents()));
                 }
-            } else if (a.depositCents() > 0) {
-                row(text, rows, "Deposit due", money(a, a.depositCents()));
+            }
+            boolean manual = "MANUAL".equals(content.paymentMode());
+            if (manual || (ownerMail && content.paymentMode() != null)) {
+                row(text, rows, "Payment", manual ? "Cash or bank transfer" : "Online");
             }
             if (ownerMail) {
                 row(text, rows, "Client", a.clientName());
@@ -116,10 +143,32 @@ public final class EmailComposer {
             }
         }
         StringBuilder extra = new StringBuilder();
+        boolean answersShown = kind == NotificationKind.CLIENT_CONFIRMATION || kind == NotificationKind.OWNER_NEW_BOOKING;
+        if (answersShown && notBlank(content.answersSummary())) {
+            String title = ownerMail ? "Survey answers" : "Your answers";
+            text.append("\n").append(title).append(":\n");
+            extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">").append(esc(title)).append("</p><ul style=\"margin:0;padding-left:20px;line-height:1.5\">");
+            for (String line : content.answersSummary().split("\n")) {
+                if (!line.isBlank()) {
+                    text.append("- ").append(line.trim()).append("\n");
+                    extra.append("<li>").append(esc(line.trim())).append("</li>");
+                }
+            }
+            extra.append("</ul>");
+        }
+        boolean paymentKind = kind == NotificationKind.CLIENT_CONFIRMATION || kind == NotificationKind.CLIENT_REMINDER;
+        boolean settled = a.paidCents() > 0 && a.paidCents() >= a.totalCents();
+        if (paymentKind && "MANUAL".equals(content.paymentMode()) && notBlank(content.manualPaymentInstructions()) && !settled) {
+            text.append("\nHow to pay:\n").append(content.manualPaymentInstructions().trim()).append("\n");
+            extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">How to pay</p><p style=\"margin:0;line-height:1.5\">")
+                    .append(para(content.manualPaymentInstructions().trim())).append("</p>");
+        }
         if (clientFooter) {
             text.append("\nNeed to cancel? ").append(cancelLink).append("\n");
-            extra.append("<p style=\"margin:20px 0 0\">Need to cancel? <a style=\"color:").append(BRAND)
-                    .append("\" href=\"").append(esc(cancelLink)).append("\">Open your booking</a></p>");
+            extra.append("<p style=\"margin:24px 0 8px\">Need to cancel?</p><p style=\"margin:0\"><a style=\"display:inline-block;color:")
+                    .append(BRAND).append(";border:2px solid ").append(BRAND)
+                    .append(";text-decoration:none;font-weight:700;padding:10px 20px;border-radius:12px\" href=\"")
+                    .append(esc(cancelLink)).append("\">Cancel my appointment</a></p>");
         }
         if (actionUrl != null) {
             text.append("\n").append(actionLabel).append(": ").append(actionUrl).append("\n");
@@ -152,7 +201,8 @@ public final class EmailComposer {
                 + "<div style=\"max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #e4e0ea\">"
                 + "<div style=\"font-weight:800;font-size:18px;color:" + BRAND + "\">" + esc(b.name()) + "</div>"
                 + "<h1 style=\"font-size:22px;margin:16px 0 8px\">" + esc(heading) + "</h1>"
-                + "<p style=\"margin:0 0 16px;line-height:1.5\">" + esc(intro) + "</p>"
+                + "<p style=\"margin:0 0 16px;line-height:1.5\">" + para(intro) + "</p>"
+                + (welcome == null ? "" : "<p style=\"margin:0 0 16px;line-height:1.5\">" + para(welcome) + "</p>")
                 + (rows.length() > 0 ? "<table style=\"width:100%;border-collapse:collapse\">" + rows + "</table>" : "")
                 + extra
                 + "</div></body></html>";
@@ -177,8 +227,14 @@ public final class EmailComposer {
         return sb.toString();
     }
 
-    private static String price(AppointmentSnapshot a) {
-        return money(a, a.priceCents());
+    private static boolean hasService(AppointmentSnapshot a) {
+        String link = a.content().linkName();
+        return notBlank(a.serviceName()) && !"null".equalsIgnoreCase(a.serviceName().trim()) && !a.serviceName().equals(link);
+    }
+
+    /** Escaped text with line breaks kept. */
+    private static String para(String s) {
+        return esc(s).replace("\r\n", "\n").replace("\n", "<br>");
     }
 
     static String money(AppointmentSnapshot a, int cents) {

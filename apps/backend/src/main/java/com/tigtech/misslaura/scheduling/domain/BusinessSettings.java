@@ -30,6 +30,7 @@ public record BusinessSettings(
 
     public RuleSet ruleSet() {
         return new RuleSet(showPrices, minNoticeMinutes, maxAdvanceDays, cancellationNoticeHours, bufferMinutes,
-                serviceSelection, defaultServiceId, timeOnlyDurationMinutes);
+                serviceSelection, defaultServiceId, timeOnlyDurationMinutes, false, null, null,
+                java.util.Set.of(com.tigtech.misslaura.catalog.domain.PaymentMode.ONLINE), null, null, null, null);
     }
 }
