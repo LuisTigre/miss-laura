@@ -3,9 +3,9 @@ import { createAppointment, listServices, searchClients } from '../../api/owner'
 import type { Client, OwnerAppointment } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { useSlots } from '../../hooks/useSlots';
-import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
+import { centsFromInput, inputFromCents } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
-import { dayKeyOf, formatDuration, sameInstant, todayKey, type DayKey } from '../../lib/time';
+import { dayKeyOf, sameInstant, todayKey, type DayKey } from '../../lib/time';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
 import ErrorNotice from '../ui/ErrorNotice';
@@ -14,6 +14,7 @@ import SectionLabel from '../ui/SectionLabel';
 import Segmented from '../ui/Segmented';
 import Spinner from '../ui/Spinner';
 import { inputClass } from '../ui/classes';
+import ServiceSelect from './ServiceSelect';
 import SlotPicker from './SlotPicker';
 
 interface NewAppointmentSheetProps {
@@ -87,30 +88,14 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
           <>
             <div>
               <SectionLabel className="mb-2">Service</SectionLabel>
-              <div className="space-y-2">
-                {activeServices.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    aria-pressed={s.id === service.id}
-                    onClick={() => {
-                      setServiceId(s.id);
-                      setPrice(null);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                      s.id === service.id ? 'border-brand bg-brand/10' : 'border-hud-border bg-sunken hover:border-brand/60'
-                    }`}
-                  >
-                    <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold">{s.name}</span>
-                      <span className="block text-[12px] text-text-dimmed">
-                        {formatDuration(s.durationMinutes)} · {formatMoney(s.priceCents, s.currency)}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <ServiceSelect
+                services={activeServices}
+                value={service.id}
+                onChange={(id) => {
+                  setServiceId(id);
+                  setPrice(null);
+                }}
+              />
             </div>
 
             <div>
