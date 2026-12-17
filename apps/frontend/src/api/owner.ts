@@ -1,4 +1,5 @@
 import api from './client';
+import { downloadCsv } from '../lib/download';
 import type {
   Availability,
   BookingLink,
@@ -7,6 +8,8 @@ import type {
   AppointmentStatus,
   Client,
   ClientDetail,
+  ClientRow,
+  ExportPurpose,
   ClientPrice,
   ClientRules,
   Group,
@@ -26,7 +29,11 @@ import type {
   OwnerReview,
   OwnerReviewList,
   OwnerService,
+  Segment,
+  SegmentCounts,
+  SegmentFilter,
   ServiceInput,
+  ServicesChange,
   Settings,
   Survey,
   SurveyInput,
@@ -162,3 +169,50 @@ export const getClientPrices = (id: string) =>
   api.get<{ prices: ClientPrice[] }>(`/api/owner/clients/${id}/prices`).then((r) => r.data.prices);
 export const saveClientPrices = (id: string, prices: ClientPrice[]) =>
   api.put<{ prices: ClientPrice[] }>(`/api/owner/clients/${id}/prices`, { prices }).then((r) => r.data.prices);
+
+// ---- Clients area: directory, segments, CSV, consent, services done ----------------------------------------
+
+/** Filters as query parameters; a list is sent as repeated parameters, which is what the server reads. */
+export function filterParams(filter: SegmentFilter, extra: Record<string, string | undefined> = {}): URLSearchParams {
+  const params = new URLSearchParams();
+  filter.serviceIds.forEach((id) => params.append('services', id));
+  if (filter.serviceIds.length > 0) params.set('serviceMatch', filter.serviceMatch);
+  if (filter.groupId) params.set('group', filter.groupId);
+  if (filter.lastVisitBefore) params.set('lastVisitBefore', filter.lastVisitBefore);
+  if (filter.lastVisitAfter) params.set('lastVisitAfter', filter.lastVisitAfter);
+  if (filter.notSeenForMonths !== null) params.set('notSeenForMonths', String(filter.notSeenForMonths));
+  if (filter.minVisits !== null) params.set('minVisits', String(filter.minVisits));
+  if (filter.maxVisits !== null) params.set('maxVisits', String(filter.maxVisits));
+  if (filter.marketingConsent !== null) params.set('marketingConsent', String(filter.marketingConsent));
+  Object.entries(extra).forEach(([key, value]) => value && params.set(key, value));
+  return params;
+}
+
+export const listClientRows = (filter: SegmentFilter, q: string) =>
+  api.get<ClientRow[]>('/api/owner/clients/directory', { params: filterParams(filter, { q }) }).then((r) => r.data);
+
+export const exportClients = (filter: SegmentFilter, q: string, purpose: ExportPurpose) =>
+  downloadCsv('/api/owner/clients/export.csv', filterParams(filter, { q, purpose }));
+
+export const setClientConsent = (id: string, consent: boolean) =>
+  api.put<Client>(`/api/owner/clients/${id}/marketing-consent`, { consent }).then((r) => r.data);
+
+export const listSegments = () => api.get<Segment[]>('/api/owner/segments').then((r) => r.data);
+export const createSegment = (name: string, filter: SegmentFilter) =>
+  api.post<Segment>('/api/owner/segments', { name, filter }).then((r) => r.data);
+export const updateSegment = (id: string, name: string, filter: SegmentFilter) =>
+  api.put<Segment>(`/api/owner/segments/${id}`, { name, filter }).then((r) => r.data);
+export const deleteSegment = (id: string) => api.delete(`/api/owner/segments/${id}`);
+export const previewSegment = (filter: SegmentFilter) =>
+  api.post<SegmentCounts>('/api/owner/segments/preview', filter).then((r) => r.data);
+export const exportSegment = (id: string, purpose: ExportPurpose) =>
+  downloadCsv(`/api/owner/segments/${id}/export.csv`, new URLSearchParams({ purpose }));
+
+export const attachService = (appointmentId: string, serviceId: string, priceCents?: number) =>
+  api.post<ServicesChange>(`/api/owner/appointments/${appointmentId}/services`, { serviceId, priceCents }).then((r) => r.data);
+export const editServicePrice = (appointmentId: string, rowId: string, priceCents: number) =>
+  api.put<ServicesChange>(`/api/owner/appointments/${appointmentId}/services/${rowId}`, { priceCents }).then((r) => r.data);
+export const removeService = (appointmentId: string, rowId: string) =>
+  api.delete<ServicesChange>(`/api/owner/appointments/${appointmentId}/services/${rowId}`).then((r) => r.data);
+export const applyServiceLength = (appointmentId: string) =>
+  api.post<OwnerAppointment>(`/api/owner/appointments/${appointmentId}/services/apply-length`).then((r) => r.data);

@@ -17,6 +17,7 @@ import StatusPill from '../ui/StatusPill';
 import { inputClass } from '../ui/classes';
 import Toggle from '../ui/Toggle';
 import AppointmentSheet from './AppointmentSheet';
+import { MarketingConsent, ServicesDoneSummary, SurveyAnswersSummary } from './ClientActivity';
 import LinkRow from './LinkRow';
 import LinkSheet from './LinkSheet';
 import PersonalLinkSheet from './PersonalLinkSheet';
@@ -131,7 +132,13 @@ function ClientBody({
         {busy ? 'Saving…' : saved ? 'Saved' : 'Save client'}
       </Button>
 
+      <MarketingConsent client={client} onChanged={onSaved} />
+
       <BookingAccess client={client} inheritedRules={inheritedRules} onSaved={onSaved} />
+
+      <ServicesDoneSummary appointments={appointments} />
+
+      <SurveyAnswersSummary appointments={appointments} />
 
       <div>
         <SectionLabel className="mb-1">History ({appointments.length})</SectionLabel>
@@ -145,7 +152,9 @@ function ClientBody({
                 className="flex w-full items-center gap-3 border-b border-hud-border px-4 py-2.5 text-left hover:bg-hover"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold">{a.serviceName ?? 'Time only'}</span>
+                  <span className="block truncate text-[14px] font-semibold">
+                    {a.servicesDone.length > 0 ? a.servicesDone.map((d) => d.name).join(', ') : (a.serviceName ?? 'Time only')}
+                  </span>
                   <span className="block text-[12px] text-text-dimmed">
                     {formatDateShort(a.startAt)}, {formatTime(a.startAt)}
                   </span>

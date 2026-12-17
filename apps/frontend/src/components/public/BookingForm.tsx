@@ -36,6 +36,7 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
   const [notes, setNotes] = useState('');
   const [website, setWebsite] = useState('');
   const [agreed, setAgreed] = useState('');
+  const [marketing, setMarketing] = useState(false);
   const [mode, setMode] = useState<PaymentMode | null>(link.paymentModes.length === 1 ? link.paymentModes[0] : null);
   const surveyHere = link.survey !== null && link.survey.position === 'AFTER_TIME';
   const [busy, setBusy] = useState(false);
@@ -73,6 +74,7 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
         ...(link.askAgreedPrice ? { agreedPriceCents: centsFromInput(agreed) } : {}),
         ...(link.survey ? { answers: visibleAnswers(link.survey.questions, answers) } : {}),
         ...(mode ? { paymentMode: mode } : {}),
+        ...(marketing ? { marketingConsent: true } : {}),
       });
       if (booking.paymentUrl) {
         window.location.assign(booking.paymentUrl);
@@ -177,6 +179,14 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
             </p>
           </div>
         )}
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-hud-border bg-sunken px-3.5 py-3 text-[14px]">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-brand" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
+          <span>
+            <span className="font-semibold">I'd like to hear about offers and news</span>
+            <span className="mt-0.5 block text-[12px] text-text-dimmed">Optional. It does not affect your booking, and you can say no later.</span>
+          </span>
+        </label>
 
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">

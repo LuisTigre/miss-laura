@@ -13,6 +13,7 @@ import CopyButton from '../ui/CopyButton';
 import SectionLabel from '../ui/SectionLabel';
 import StatusPill from '../ui/StatusPill';
 import { inputClass } from '../ui/classes';
+import AppointmentServices from './AppointmentServices';
 import RescheduleSheet from './RescheduleSheet';
 
 interface AppointmentSheetProps {
@@ -166,6 +167,16 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
             <Button small className="mt-2" disabled={busy} onClick={() => run(() => saveOwnerNotes(appointment.id, notes.trim()))}>
               Save notes
             </Button>
+          )}
+
+          {!cancelled && (
+            <AppointmentServices
+              appointment={appointment}
+              onUpdated={(updated) => {
+                setAppointment(updated);
+                onChanged();
+              }}
+            />
           )}
 
           {!cancelled && (
