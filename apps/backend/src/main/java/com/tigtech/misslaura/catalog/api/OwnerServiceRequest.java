@@ -1,0 +1,23 @@
+package com.tigtech.misslaura.catalog.api;
+
+import com.tigtech.misslaura.catalog.application.ServiceCommand;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record OwnerServiceRequest(
+        @NotBlank @Size(max = 120) String name,
+        @Size(max = 80) String slug,
+        String description,
+        @Min(1) @Max(1440) int durationMinutes,
+        @Min(0) int priceCents,
+        @Size(max = 3) String currency,
+        @Size(max = 7) String color,
+        boolean active
+) {
+
+    ServiceCommand toCommand() {
+        return new ServiceCommand(name, slug, description, durationMinutes, priceCents, currency, color, active);
+    }
+}
