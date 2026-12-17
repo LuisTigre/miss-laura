@@ -37,15 +37,17 @@ public class BookingService {
     private final BusinessSettingsService settings;
     private final ClientService clients;
     private final AppointmentRepository appointments;
+    private final AppointmentEvents events;
     private final Clock clock;
 
     public BookingService(CatalogService catalog, AvailabilityService availability, BusinessSettingsService settings,
-                          ClientService clients, AppointmentRepository appointments, Clock clock) {
+                          ClientService clients, AppointmentRepository appointments, AppointmentEvents events, Clock clock) {
         this.catalog = catalog;
         this.availability = availability;
         this.settings = settings;
         this.clients = clients;
         this.appointments = appointments;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -90,6 +92,7 @@ public class BookingService {
         } catch (DataIntegrityViolationException e) {
             throw ApplicationException.conflict(SLOT_TAKEN);
         }
+        events.confirmed(appointment);
         return summarize(appointment);
     }
 
@@ -108,6 +111,7 @@ public class BookingService {
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment.setCancelledAt(clock.instant());
         appointments.save(appointment);
+        events.cancelled(appointment, true);
         return summarize(appointment);
     }
 

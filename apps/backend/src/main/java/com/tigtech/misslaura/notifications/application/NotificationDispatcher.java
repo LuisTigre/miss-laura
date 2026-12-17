@@ -1,0 +1,118 @@
+package com.tigtech.misslaura.notifications.application;
+
+import com.tigtech.misslaura.notifications.domain.BusinessInfo;
+import com.tigtech.misslaura.notifications.domain.DeliveryException;
+import com.tigtech.misslaura.notifications.domain.EmailComposer;
+import com.tigtech.misslaura.notifications.domain.EmailSender;
+import com.tigtech.misslaura.notifications.domain.NotificationKind;
+import com.tigtech.misslaura.notifications.domain.NotificationPolicy;
+import com.tigtech.misslaura.notifications.domain.NotificationSettings;
+import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
+import com.tigtech.misslaura.notifications.infrastructure.NotificationProperties;
+import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
+import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
+import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
+import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
+
+/**
+ * Sends queued messages that are due. A failed message is tried again with a growing pause, then marked failed.
+ * Not transactional on purpose: no database connection is held while waiting for the email provider.
+ */
+@Service
+public class NotificationDispatcher {
+
+    static final int MAX_ATTEMPTS = 5;
+    private static final int BATCH = 25;
+    private static final Logger log = LoggerFactory.getLogger(NotificationDispatcher.class);
+
+    private final NotificationRepository notifications;
+    private final NotificationSettingsService settingsService;
+    private final BusinessSettingsService businessSettings;
+    private final NotificationProperties properties;
+    private final EmailSender emailSender;
+    private final Clock clock;
+
+    public NotificationDispatcher(NotificationRepository notifications, NotificationSettingsService settingsService,
+                                  BusinessSettingsService businessSettings, NotificationProperties properties,
+                                  EmailSender emailSender, Clock clock) {
+        this.notifications = notifications;
+        this.settingsService = settingsService;
+        this.businessSettings = businessSettings;
+        this.properties = properties;
+        this.emailSender = emailSender;
+        this.clock = clock;
+    }
+
+    /** Sends everything that is due. Returns how many messages were handled. */
+    public int dispatchDue() {
+        List<NotificationEntity> due = notifications.findByStatusAndSendAtLessThanEqualOrderBySendAtAsc(
+                NotificationStatus.PENDING, clock.instant(), PageRequest.of(0, BATCH));
+        for (NotificationEntity n : due) {
+            try {
+                process(n);
+            } catch (RuntimeException e) {
+                log.warn("Notification {} could not be processed: {}", n.getId(), e.toString());
+            }
+        }
+        return due.size();
+    }
+
+    /** Tries one message now, whatever its schedule. */
+    public NotificationEntity process(NotificationEntity n) {
+        NotificationSettings settings = settingsService.get();
+        Instant now = clock.instant();
+        if (n.getRecipient() == null || n.getRecipient().isBlank()) {
+            return finish(n, NotificationStatus.SKIPPED, "No recipient address.");
+        }
+        if (!NotificationPolicy.allowed(n.getKind(), settings)) {
+            return finish(n, NotificationStatus.SKIPPED, "Turned off in notification settings.");
+        }
+        if (n.getKind().isReminder() && !n.getStartAt().isAfter(now)) {
+            return finish(n, NotificationStatus.SKIPPED, "The appointment has already started.");
+        }
+        if (!emailSender.configured()) {
+            return finish(n, NotificationStatus.SKIPPED, "Email is not set up (RESEND_API_KEY is missing).");
+        }
+        try {
+            emailSender.send(EmailComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+        } catch (DeliveryException e) {
+            n.setAttempts(n.getAttempts() + 1);
+            if (e.permanent() || n.getAttempts() >= MAX_ATTEMPTS) {
+                return finish(n, NotificationStatus.FAILED, e.getMessage());
+            }
+            n.setLastError(truncate(e.getMessage()));
+            n.setSendAt(now.plus(Duration.ofMinutes(1L << n.getAttempts())));
+            return notifications.save(n);
+        }
+        n.setAttempts(n.getAttempts() + 1);
+        n.setSentAt(now);
+        return finish(n, NotificationStatus.SENT, null);
+    }
+
+    private NotificationEntity finish(NotificationEntity n, NotificationStatus status, String error) {
+        n.setStatus(status);
+        n.setLastError(error == null ? null : truncate(error));
+        return notifications.save(n);
+    }
+
+    private BusinessInfo businessInfo() {
+        BusinessSettings b = businessSettings.get();
+        NotificationSettings settings = settingsService.get();
+        return new BusinessInfo(b.businessName(), b.contactPhone(), b.instagramHandle(), ZoneId.of(b.timeZone()),
+                properties.publicUrl(), settingsService.effectiveOwnerEmail(settings));
+    }
+
+    private static String truncate(String s) {
+        return s.length() > 480 ? s.substring(0, 480) : s;
+    }
+}

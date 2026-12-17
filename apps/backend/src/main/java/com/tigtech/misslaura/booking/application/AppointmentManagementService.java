@@ -31,16 +31,18 @@ public class AppointmentManagementService {
     private final ClientService clients;
     private final CatalogService catalog;
     private final AvailabilityService availability;
+    private final AppointmentEvents events;
     private final Clock clock;
 
     public AppointmentManagementService(AppointmentRepository appointments, ClientRepository clientRepository,
                                         ClientService clients, CatalogService catalog, AvailabilityService availability,
-                                        Clock clock) {
+                                        AppointmentEvents events, Clock clock) {
         this.appointments = appointments;
         this.clientRepository = clientRepository;
         this.clients = clients;
         this.catalog = catalog;
         this.availability = availability;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -86,7 +88,9 @@ public class AppointmentManagementService {
         appointment.setOwnerNotes(BookingService.blankToNull(command.ownerNotes()));
         appointment.setSource(AppointmentSource.OWNER);
         appointment.setCancelToken(BookingService.newCancelToken());
-        return saveChecked(appointment).toView();
+        AppointmentEntity saved = saveChecked(appointment);
+        events.confirmed(saved);
+        return saved.toView();
     }
 
     @Transactional
@@ -102,8 +106,11 @@ public class AppointmentManagementService {
         if (!availability.isSlotFree((int) length.toMinutes(), newStart, true, id)) {
             throw ApplicationException.conflict("That time is not free.");
         }
+        Instant previousStart = appointment.getStartAt();
         appointment.place(newStart, newStart.plus(length), availability.buffer());
-        return saveChecked(appointment).toView();
+        AppointmentEntity saved = saveChecked(appointment);
+        events.rescheduled(saved, previousStart);
+        return saved.toView();
     }
 
     @Transactional
@@ -143,7 +150,13 @@ public class AppointmentManagementService {
         }
         appointment.setStatus(target);
         appointment.setCancelledAt(target == AppointmentStatus.CANCELLED ? clock.instant() : null);
-        return saveChecked(appointment).toView();
+        AppointmentEntity saved = saveChecked(appointment);
+        if (target == AppointmentStatus.CANCELLED) {
+            events.cancelled(saved, false);
+        } else if (target == AppointmentStatus.COMPLETED) {
+            events.completed(saved);
+        }
+        return saved.toView();
     }
 
     @Transactional

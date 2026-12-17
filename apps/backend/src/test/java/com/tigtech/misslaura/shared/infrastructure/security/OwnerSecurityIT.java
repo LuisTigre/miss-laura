@@ -52,7 +52,12 @@ class OwnerSecurityIT {
                 get("/api/owner/clients"),
                 get("/api/owner/clients/" + id),
                 get("/api/owner/settings"),
-                put("/api/owner/settings"));
+                put("/api/owner/settings"),
+                get("/api/owner/notifications/settings"),
+                put("/api/owner/notifications/settings"),
+                get("/api/owner/notifications/log"),
+                post("/api/owner/notifications/test-email"),
+                post("/api/owner/notifications/" + id + "/retry"));
     }
 
     @Test

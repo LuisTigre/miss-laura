@@ -15,3 +15,5 @@ spring:
 app:
   supabase:
     url: http://127.0.0.1:54321
+  notifications:
+    dispatcher-enabled: false

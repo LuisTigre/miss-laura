@@ -45,7 +45,7 @@ class BookingServiceTest {
         when(clients.findOrCreate(any(), any(), any(), any())).thenReturn(new ClientEntity());
         when(appointments.saveAndFlush(any(AppointmentEntity.class))).thenThrow(new DataIntegrityViolationException("exclusion"));
         var booking = new BookingService(catalog, availability, mock(BusinessSettingsService.class), clients, appointments,
-                Clock.fixed(START.minusSeconds(86400), ZoneOffset.UTC));
+                mock(AppointmentEvents.class), Clock.fixed(START.minusSeconds(86400), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> booking.bookPublic(new PublicBookingCommand(
                 "braids", START, "Anna", "600100200", null, null, null)))
@@ -59,7 +59,7 @@ class BookingServiceTest {
         ClientService clients = mock(ClientService.class);
         CatalogService catalog = mock(CatalogService.class);
         var booking = new BookingService(catalog, mock(AvailabilityService.class), mock(BusinessSettingsService.class),
-                clients, appointments, Clock.fixed(START, ZoneOffset.UTC));
+                clients, appointments, mock(AppointmentEvents.class), Clock.fixed(START, ZoneOffset.UTC));
 
         var summary = booking.bookPublic(new PublicBookingCommand("braids", START, "Bot", null, null, null, "http://spam"));
 
