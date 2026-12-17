@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.booking.infrastructure;
 
 import com.tigtech.misslaura.booking.domain.ClientView;
+import com.tigtech.misslaura.booking.domain.ConsentSource;
 import com.tigtech.misslaura.catalog.domain.RuleSet;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import jakarta.persistence.Column;
@@ -91,6 +92,16 @@ public class ClientEntity {
     @Column(name = "payment_modes")
     private String[] paymentModes;
 
+    @Column(name = "marketing_consent", nullable = false)
+    private boolean marketingConsent;
+
+    @Column(name = "marketing_consent_at")
+    private Instant marketingConsentAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "marketing_consent_source", length = 16)
+    private ConsentSource marketingConsentSource;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -122,7 +133,24 @@ public class ClientEntity {
         paymentModes = RuleColumns.toNames(rules.paymentModes());
     }
 
+    /** Records consent given now; a client who already agreed keeps her original date and source. */
+    public void grantMarketingConsent(ConsentSource source, Instant now) {
+        if (marketingConsent) {
+            return;
+        }
+        marketingConsent = true;
+        marketingConsentAt = now;
+        marketingConsentSource = source;
+    }
+
+    public void withdrawMarketingConsent() {
+        marketingConsent = false;
+        marketingConsentAt = null;
+        marketingConsentSource = null;
+    }
+
     public ClientView toView() {
-        return new ClientView(id, fullName, phone, email, instagram, notes, createdAt, groupId, bookingBlocked, ruleSet());
+        return new ClientView(id, fullName, phone, email, instagram, notes, createdAt, groupId, bookingBlocked, ruleSet(),
+                marketingConsent, marketingConsentAt, marketingConsentSource);
     }
 }

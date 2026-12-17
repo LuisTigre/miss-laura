@@ -17,12 +17,13 @@ public record PublicBookingCommand(
         String website,
         Integer agreedPriceCents,
         Map<String, Object> answers,
-        PaymentMode paymentMode
+        PaymentMode paymentMode,
+        Boolean marketingConsent
 ) {
 
-    /** A booking with no agreed price, survey answers or payment choice (the form did not ask for them). */
+    /** A booking with no agreed price, survey answers, payment choice or marketing consent. */
     public PublicBookingCommand(String linkSlug, UUID serviceId, Instant startAt, String fullName, String phone, String email,
                                 String notes, String website) {
-        this(linkSlug, serviceId, startAt, fullName, phone, email, notes, website, null, null, null);
+        this(linkSlug, serviceId, startAt, fullName, phone, email, notes, website, null, null, null, null);
     }
 }

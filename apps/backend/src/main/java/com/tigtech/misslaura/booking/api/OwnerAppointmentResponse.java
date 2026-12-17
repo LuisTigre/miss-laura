@@ -38,11 +38,16 @@ public record OwnerAppointmentResponse(
         Integer agreedPriceCents,
         int totalCents,
         PaymentMode paymentMode,
-        List<Answer> answers
+        List<Answer> answers,
+        List<ServiceDoneBody> servicesDone
 ) {
 
     /** One survey answer as it was given, with the question's label as it was at booking time. */
     public record Answer(UUID questionId, String label, String type, Object answer) {
+    }
+
+    /** A service recorded as done: its name and duration as they were when attached, and the price (editable). */
+    public record ServiceDoneBody(UUID id, UUID serviceId, String name, int priceCents, int durationMinutes, Instant createdAt) {
     }
 
     static OwnerAppointmentResponse from(AppointmentView a) {
@@ -50,7 +55,9 @@ public record OwnerAppointmentResponse(
                 a.clientPhone(), a.clientEmail(), a.startAt(), a.endAt(), a.status(), a.priceCents(), a.clientNotes(),
                 a.ownerNotes(), a.cancelToken(), a.source(), a.cancelledAt(), a.createdAt(),
                 a.depositCents(), a.paidCents(), a.paymentExpiresAt(), a.groupId(), a.calendarId(), a.bookingLinkId(),
-                a.agreedPriceCents(), a.totalCents(), a.paymentMode(), answers(a));
+                a.agreedPriceCents(), a.totalCents(), a.paymentMode(), answers(a),
+                a.servicesDone().stream().map(d -> new ServiceDoneBody(d.id(), d.serviceId(), d.serviceName(), d.priceCents(),
+                        d.durationMinutes(), d.createdAt())).toList());
     }
 
     private static List<Answer> answers(AppointmentView a) {

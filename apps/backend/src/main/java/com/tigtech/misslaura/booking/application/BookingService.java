@@ -5,6 +5,7 @@ import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
 import com.tigtech.misslaura.booking.domain.CancellationPolicy;
 import com.tigtech.misslaura.booking.domain.ClientIdentity;
+import com.tigtech.misslaura.booking.domain.ConsentSource;
 import com.tigtech.misslaura.booking.domain.ContactDetails;
 import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import com.tigtech.misslaura.booking.domain.SurveyAnswerValidator;
@@ -125,6 +126,9 @@ public class BookingService {
         OfferedService offered = clientPrices.apply(selection.service(), resolved.client(), ClientIdentity.PERSONAL_LINK);
         ClientEntity client = resolved.client().map(c -> clients.complete(c, phone, email, group.id()))
                 .orElseGet(() -> clients.findOrCreate(fullName, phone, email, null, group.id()));
+        if (Boolean.TRUE.equals(command.marketingConsent())) {
+            clients.grantConsent(client, ConsentSource.BOOKING_FORM);
+        }
         int deposit = offered == null ? 0 : offered.depositCents();
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setServiceId(offered == null ? null : offered.service().id());
@@ -221,7 +225,7 @@ public class BookingService {
         AppointmentView view = new AppointmentView(null, null, service == null ? "Appointment" : service.name(), null,
                 command.fullName(), command.phone(), command.email(), start, start.plus(Duration.ofMinutes(minutes)),
                 AppointmentStatus.CONFIRMED, service == null ? 0 : service.priceCents(), command.notes(), null,
-                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null, null, Map.of(), null);
+                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null, null, Map.of(), null, List.of());
         return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null, true);
     }
 

@@ -2,7 +2,11 @@ package com.tigtech.misslaura.booking.api;
 
 import com.tigtech.misslaura.booking.application.ClientPriceService;
 import com.tigtech.misslaura.booking.application.ClientService;
+import com.tigtech.misslaura.booking.application.ClientDirectoryService;
 import com.tigtech.misslaura.booking.domain.ClientView;
+import com.tigtech.misslaura.booking.domain.ConsentSource;
+import com.tigtech.misslaura.booking.domain.SegmentFilter;
+import com.tigtech.misslaura.booking.domain.ServiceMatch;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
 import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.catalog.domain.RuleSet;
@@ -16,6 +20,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -25,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -36,10 +43,12 @@ public class OwnerClientController {
 
     private final ClientService clients;
     private final ClientPriceService clientPrices;
+    private final ClientDirectoryService directory;
 
-    public OwnerClientController(ClientService clients, ClientPriceService clientPrices) {
+    public OwnerClientController(ClientService clients, ClientPriceService clientPrices, ClientDirectoryService directory) {
         this.clients = clients;
         this.clientPrices = clientPrices;
+        this.directory = directory;
     }
 
     /** The client-level rules; a null field means "inherit". */
@@ -83,12 +92,17 @@ public class OwnerClientController {
     }
 
     public record ClientResponse(UUID id, String fullName, String phone, String email, String instagram, String notes,
-                                 Instant createdAt, UUID groupId, boolean bookingBlocked, ClientRulesBody rules) {
+                                 Instant createdAt, UUID groupId, boolean bookingBlocked, ClientRulesBody rules,
+                                 boolean marketingConsent, Instant marketingConsentAt, ConsentSource marketingConsentSource) {
 
         static ClientResponse from(ClientView c) {
             return new ClientResponse(c.id(), c.fullName(), c.phone(), c.email(), c.instagram(), c.notes(), c.createdAt(),
-                    c.groupId(), c.bookingBlocked(), ClientRulesBody.of(c.rules()));
+                    c.groupId(), c.bookingBlocked(), ClientRulesBody.of(c.rules()), c.marketingConsent(), c.marketingConsentAt(),
+                    c.marketingConsentSource());
         }
+    }
+
+    public record ConsentRequest(boolean consent) {
     }
 
     public record ClientDetailResponse(ClientResponse client, List<OwnerAppointmentResponse> appointments,
@@ -116,6 +130,47 @@ public class OwnerClientController {
         return clients.search(q).stream().map(ClientResponse::from).toList();
     }
 
+    @GetMapping("/directory")
+    @Operation(summary = "The Clients page: clients with group, services done, visits and last visit, narrowed by filters",
+            description = "Every filter is optional. serviceMatch ANY (default) or ALL applies to services. "
+                    + "A visit is a booking that took place (confirmed or completed, already started).")
+    public List<ClientRowResponse> directory(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Set<UUID> services,
+            @RequestParam(required = false) ServiceMatch serviceMatch,
+            @RequestParam(required = false) UUID group,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lastVisitBefore,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lastVisitAfter,
+            @RequestParam(required = false) Integer notSeenForMonths,
+            @RequestParam(required = false) Integer minVisits,
+            @RequestParam(required = false) Integer maxVisits,
+            @RequestParam(required = false) Boolean marketingConsent) {
+        SegmentFilter filter = new SegmentFilter(services, serviceMatch, group, lastVisitBefore, lastVisitAfter, notSeenForMonths,
+                minVisits, maxVisits, marketingConsent);
+        return directory.find(filter, q).stream().map(ClientRowResponse::from).toList();
+    }
+
+    @GetMapping("/export.csv")
+    @Operation(summary = "Download the filtered list as CSV: name, phone, email, Instagram, group, services, last visit",
+            description = "purpose=RECORDS (default) is for her own records: everyone in the list, and the file name says it is not for "
+                    + "marketing. purpose=CAMPAIGN contains only clients who agreed to hear from the owner, whatever the filters say.")
+    public ResponseEntity<byte[]> export(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Set<UUID> services,
+            @RequestParam(required = false) ServiceMatch serviceMatch,
+            @RequestParam(required = false) UUID group,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lastVisitBefore,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lastVisitAfter,
+            @RequestParam(required = false) Integer notSeenForMonths,
+            @RequestParam(required = false) Integer minVisits,
+            @RequestParam(required = false) Integer maxVisits,
+            @RequestParam(required = false) Boolean marketingConsent,
+            @RequestParam(defaultValue = "RECORDS") ClientDirectoryService.ExportPurpose purpose) {
+        SegmentFilter filter = new SegmentFilter(services, serviceMatch, group, lastVisitBefore, lastVisitAfter, notSeenForMonths,
+                minVisits, maxVisits, marketingConsent);
+        return CsvResponses.of(directory.export(filter, purpose, q, "clients"));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "A client with their booking history, newest first")
     public ClientDetailResponse get(@PathVariable UUID id) {
@@ -137,6 +192,13 @@ public class OwnerClientController {
     @Operation(summary = "Put a client in a group (or take her out)")
     public ClientResponse assignGroup(@PathVariable UUID id, @RequestBody GroupRequest request) {
         return ClientResponse.from(clients.assignGroup(id, request.groupId()));
+    }
+
+    @PutMapping("/{id}/marketing-consent")
+    @Operation(summary = "Record that the client agreed (or no longer agrees) to hear about offers and news",
+            description = "For consent given in person; consent ticked on the booking form is recorded automatically.")
+    public ClientResponse setMarketingConsent(@PathVariable UUID id, @RequestBody ConsentRequest request) {
+        return ClientResponse.from(clients.setMarketingConsent(id, request.consent()));
     }
 
     @PutMapping("/{id}/booking-blocked")

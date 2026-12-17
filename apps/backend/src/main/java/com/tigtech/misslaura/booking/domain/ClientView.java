@@ -15,6 +15,9 @@ public record ClientView(
         Instant createdAt,
         UUID groupId,
         boolean bookingBlocked,
-        RuleSet rules
+        RuleSet rules,
+        boolean marketingConsent,
+        Instant marketingConsentAt,
+        ConsentSource marketingConsentSource
 ) {
 }

@@ -62,6 +62,13 @@ public class BookingFixture {
         return group;
     }
 
+    /** The slug of the PRESET link for this service, created if it was missing. */
+    @Transactional
+    public String syncedLinkSlug(ServiceView service) {
+        syncServices(group());
+        return service.slug();
+    }
+
     /** Puts every service into the group and gives each active one its PRESET link named after the service slug. */
     @Transactional
     public void syncServices(ClientGroupView group) {

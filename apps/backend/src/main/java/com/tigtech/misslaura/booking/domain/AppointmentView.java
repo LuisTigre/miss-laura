@@ -3,6 +3,7 @@ package com.tigtech.misslaura.booking.domain;
 import com.tigtech.misslaura.catalog.domain.PaymentMode;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -33,11 +34,12 @@ public record AppointmentView(
         UUID bookingLinkId,
         Integer agreedPriceCents,
         Map<String, StoredAnswer> answers,
-        PaymentMode paymentMode
+        PaymentMode paymentMode,
+        List<ServiceDone> servicesDone
 ) {
 
-    /** The agreed price when there is one, else the price of what was booked. */
+    /** The agreed price when there is one, else the sum of the services done, else the price of what was booked. */
     public int totalCents() {
-        return agreedPriceCents != null ? agreedPriceCents : priceCents;
+        return ServiceAttachmentRules.total(agreedPriceCents, priceCents, servicesDone);
     }
 }

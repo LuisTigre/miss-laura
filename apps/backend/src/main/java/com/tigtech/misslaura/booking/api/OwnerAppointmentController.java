@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.booking.api;
 
 import com.tigtech.misslaura.booking.application.AppointmentManagementService;
+import com.tigtech.misslaura.booking.application.AppointmentServicesService;
 import com.tigtech.misslaura.booking.application.OwnerBookingCommand;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.catalog.domain.PaymentMode;
@@ -15,6 +16,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,9 +38,11 @@ import java.util.UUID;
 public class OwnerAppointmentController {
 
     private final AppointmentManagementService appointments;
+    private final AppointmentServicesService servicesDone;
 
-    public OwnerAppointmentController(AppointmentManagementService appointments) {
+    public OwnerAppointmentController(AppointmentManagementService appointments, AppointmentServicesService servicesDone) {
         this.appointments = appointments;
+        this.servicesDone = servicesDone;
     }
 
     public record CreateRequest(
@@ -69,6 +73,30 @@ public class OwnerAppointmentController {
     }
 
     public record AgreedPriceRequest(@Min(0) Integer agreedPriceCents) {
+    }
+
+    public record AttachServiceRequest(@NotNull UUID serviceId,
+                                       @Schema(description = "Defaults to what this client pays for the service (hers, the group's, the catalog's)") @Min(0) Integer priceCents) {
+    }
+
+    public record ServicePriceRequest(@Min(0) int priceCents) {
+    }
+
+    @Schema(description = "The new length of an appointment that has not happened yet; it is applied only by apply-length")
+    public record LengthOfferBody(int durationMinutes, Instant endAt,
+                                  @Schema(description = "false when it would run into another booking or time off") boolean fits,
+                                  List<OwnerAppointmentResponse> overlaps) {
+    }
+
+    public record ServicesChangeResponse(OwnerAppointmentResponse appointment,
+                                         @Schema(description = "Present only for an appointment that has not happened yet whose length would change") LengthOfferBody lengthOffer) {
+
+        static ServicesChangeResponse from(AppointmentServicesService.Change change) {
+            var offer = change.lengthOffer();
+            return new ServicesChangeResponse(OwnerAppointmentResponse.from(change.appointment()), offer == null ? null
+                    : new LengthOfferBody(offer.durationMinutes(), offer.endAt(), offer.fits(),
+                    offer.overlaps().stream().map(OwnerAppointmentResponse::from).toList()));
+        }
     }
 
     @GetMapping
@@ -142,5 +170,35 @@ public class OwnerAppointmentController {
     @Operation(summary = "Edit the owner's private notes")
     public OwnerAppointmentResponse notes(@PathVariable UUID id, @RequestBody NotesRequest request) {
         return OwnerAppointmentResponse.from(appointments.editOwnerNotes(id, request.ownerNotes()));
+    }
+
+    @PostMapping("/{id}/services")
+    @Operation(summary = "Record a service as done on an appointment (any time, also after it is completed)",
+            description = "The price is copied from what this client pays for it unless given. Never moves the calendar: for an appointment "
+                    + "that has not happened yet the response carries a lengthOffer, applied only by POST .../services/apply-length. "
+                    + "409 for a cancelled appointment or a service already on it.")
+    public ServicesChangeResponse attachService(@PathVariable UUID id, @Valid @RequestBody AttachServiceRequest request) {
+        return ServicesChangeResponse.from(servicesDone.attach(id, request.serviceId(), request.priceCents()));
+    }
+
+    @PutMapping("/{id}/services/{rowId}")
+    @Operation(summary = "Edit the price of a service done")
+    public ServicesChangeResponse editServicePrice(@PathVariable UUID id, @PathVariable UUID rowId,
+                                                   @Valid @RequestBody ServicePriceRequest request) {
+        return ServicesChangeResponse.from(servicesDone.updatePrice(id, rowId, request.priceCents()));
+    }
+
+    @DeleteMapping("/{id}/services/{rowId}")
+    @Operation(summary = "Remove a service from an appointment")
+    public ServicesChangeResponse removeService(@PathVariable UUID id, @PathVariable UUID rowId) {
+        return ServicesChangeResponse.from(servicesDone.remove(id, rowId));
+    }
+
+    @PostMapping("/{id}/services/apply-length")
+    @Operation(summary = "Resize a future appointment to the sum of its services' durations (after the owner confirmed)",
+            description = "409 when the longer appointment would overlap another booking or time off, or when the appointment is past, "
+                    + "completed or cancelled: those never touch the calendar.")
+    public OwnerAppointmentResponse applyServiceLength(@PathVariable UUID id) {
+        return OwnerAppointmentResponse.from(servicesDone.applyLength(id));
     }
 }
