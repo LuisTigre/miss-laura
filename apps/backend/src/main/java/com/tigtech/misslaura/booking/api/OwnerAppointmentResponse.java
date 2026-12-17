@@ -24,12 +24,16 @@ public record OwnerAppointmentResponse(
         String cancelToken,
         AppointmentSource source,
         Instant cancelledAt,
-        Instant createdAt
+        Instant createdAt,
+        int depositCents,
+        int paidCents,
+        Instant paymentExpiresAt
 ) {
 
     static OwnerAppointmentResponse from(AppointmentView a) {
         return new OwnerAppointmentResponse(a.id(), a.serviceId(), a.serviceName(), a.clientId(), a.clientName(),
                 a.clientPhone(), a.clientEmail(), a.startAt(), a.endAt(), a.status(), a.priceCents(), a.clientNotes(),
-                a.ownerNotes(), a.cancelToken(), a.source(), a.cancelledAt(), a.createdAt());
+                a.ownerNotes(), a.cancelToken(), a.source(), a.cancelledAt(), a.createdAt(),
+                a.depositCents(), a.paidCents(), a.paymentExpiresAt());
     }
 }

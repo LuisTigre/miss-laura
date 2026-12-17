@@ -44,7 +44,7 @@ public class NotificationLogService {
             throw ApplicationException.badRequest("Add your email address first.");
         }
         Instant now = clock.instant();
-        AppointmentSnapshot sample = new AppointmentSnapshot(UUID.randomUUID(), "Sample service", now, now, 0, "PLN",
+        AppointmentSnapshot sample = new AppointmentSnapshot(UUID.randomUUID(), "Sample service", now, now, 0, 0, 0, "PLN",
                 "Sample client", null, null, null, "test", false);
         NotificationEntity test = notifications.save(NotificationEntity.queue(NotificationKind.OWNER_TEST, to, sample, now, now));
         return dispatcher.process(test);

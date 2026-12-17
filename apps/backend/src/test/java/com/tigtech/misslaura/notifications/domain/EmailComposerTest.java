@@ -15,8 +15,12 @@ class EmailComposerTest {
             ZoneId.of("Europe/Warsaw"), "https://laura.example", "laura@example.com");
 
     private static AppointmentSnapshot snapshot(String clientName, String notes) {
+        return snapshot(clientName, notes, 0, 0);
+    }
+
+    private static AppointmentSnapshot snapshot(String clientName, String notes, int deposit, int paid) {
         return new AppointmentSnapshot(UUID.randomUUID(), "Braids", Instant.parse("2027-01-05T08:00:00Z"),
-                Instant.parse("2027-01-05T10:00:00Z"), 30000, "PLN", clientName, "+48 600 100 200", "anna@example.com",
+                Instant.parse("2027-01-05T10:00:00Z"), 30000, deposit, paid, "PLN", clientName, "+48 600 100 200", "anna@example.com",
                 notes, "token123", false);
     }
 
@@ -64,6 +68,27 @@ class EmailComposerTest {
             assertThat(mail.subject()).isNotBlank();
             assertThat(mail.html()).contains("Miss Laura");
         }
+    }
+
+    @Test
+    void aPaidDepositIsShownWithWhatIsLeftToPay() {
+        EmailMessage mail = EmailComposer.compose(NotificationKind.CLIENT_CONFIRMATION, snapshot("Anna Kowalska", null, 10000, 10000), BUSINESS, "anna@example.com");
+
+        assertThat(mail.text()).contains("Deposit paid: 100 zł").contains("To pay at the visit: 200 zł");
+    }
+
+    @Test
+    void anUnpaidDepositIsAskedForDirectly() {
+        EmailMessage mail = EmailComposer.compose(NotificationKind.CLIENT_CONFIRMATION, snapshot("Anna Kowalska", null, 10000, 0), BUSINESS, "anna@example.com");
+
+        assertThat(mail.text()).contains("Deposit due: 100 zł");
+    }
+
+    @Test
+    void theOwnerIsToldToRefundAPaidDepositWhenTheClientCancels() {
+        EmailMessage mail = EmailComposer.compose(NotificationKind.OWNER_CANCELLED, snapshot("Anna Kowalska", null, 10000, 10000), BUSINESS, "laura@example.com");
+
+        assertThat(mail.text()).contains("A deposit of 100 zł was paid online").contains("Refund it");
     }
 
     @Test

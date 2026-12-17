@@ -75,6 +75,12 @@ public class NotificationEntity {
     @Column(name = "price_cents", nullable = false)
     private int priceCents;
 
+    @Column(name = "deposit_cents", nullable = false)
+    private int depositCents;
+
+    @Column(name = "paid_cents", nullable = false)
+    private int paidCents;
+
     @Column(nullable = false, length = 3)
     private String currency;
 
@@ -108,6 +114,8 @@ public class NotificationEntity {
         n.startAt = a.startAt();
         n.endAt = a.endAt();
         n.priceCents = a.priceCents();
+        n.depositCents = a.depositCents();
+        n.paidCents = a.paidCents();
         n.currency = a.currency();
         n.clientName = a.clientName();
         n.clientPhone = a.clientPhone();
@@ -119,7 +127,7 @@ public class NotificationEntity {
     }
 
     public AppointmentSnapshot snapshot() {
-        return new AppointmentSnapshot(appointmentId, serviceName, startAt, endAt, priceCents, currency, clientName,
+        return new AppointmentSnapshot(appointmentId, serviceName, startAt, endAt, priceCents, depositCents, paidCents, currency, clientName,
                 clientPhone, clientEmail, clientNotes, cancelToken, bookedByOwner);
     }
 }

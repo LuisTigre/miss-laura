@@ -16,12 +16,17 @@ public record PublicAppointmentResponse(
         String currency,
         String fullName,
         boolean cancellable,
-        String cancellationMessage
+        String cancellationMessage,
+        int depositCents,
+        int paidCents,
+        String paymentUrl,
+        Instant paymentExpiresAt
 ) {
 
     static PublicAppointmentResponse from(AppointmentSummary summary) {
         AppointmentView a = summary.appointment();
         return new PublicAppointmentResponse(a.cancelToken(), a.serviceName(), a.startAt(), a.endAt(), a.status(),
-                a.priceCents(), summary.currency(), a.clientName(), summary.cancellable(), summary.cancellationMessage());
+                a.priceCents(), summary.currency(), a.clientName(), summary.cancellable(), summary.cancellationMessage(),
+                a.depositCents(), a.paidCents(), summary.paymentUrl(), a.paymentExpiresAt());
     }
 }

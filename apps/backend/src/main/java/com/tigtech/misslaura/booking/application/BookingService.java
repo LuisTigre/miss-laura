@@ -38,16 +38,19 @@ public class BookingService {
     private final ClientService clients;
     private final AppointmentRepository appointments;
     private final AppointmentEvents events;
+    private final PaymentService payments;
     private final Clock clock;
 
     public BookingService(CatalogService catalog, AvailabilityService availability, BusinessSettingsService settings,
-                          ClientService clients, AppointmentRepository appointments, AppointmentEvents events, Clock clock) {
+                          ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
+                          Clock clock) {
         this.catalog = catalog;
         this.availability = availability;
         this.settings = settings;
         this.clients = clients;
         this.appointments = appointments;
         this.events = events;
+        this.payments = payments;
         this.clock = clock;
     }
 
@@ -81,7 +84,12 @@ public class BookingService {
         appointment.setServiceId(service.id());
         appointment.setClient(client);
         appointment.place(command.startAt(), command.startAt().plus(Duration.ofMinutes(service.durationMinutes())), availability.buffer());
-        appointment.setStatus(AppointmentStatus.CONFIRMED);
+        boolean needsOnlineDeposit = service.depositCents() > 0 && payments.onlineEnabled();
+        appointment.setStatus(needsOnlineDeposit ? AppointmentStatus.AWAITING_PAYMENT : AppointmentStatus.CONFIRMED);
+        appointment.setDepositCents(service.depositCents());
+        if (needsOnlineDeposit) {
+            appointment.setPaymentExpiresAt(clock.instant().plus(payments.hold()));
+        }
         appointment.setPriceCents(service.priceCents());
         appointment.setServiceName(service.name());
         appointment.setClientNotes(blankToNull(command.notes()));
@@ -92,13 +100,19 @@ public class BookingService {
         } catch (DataIntegrityViolationException e) {
             throw ApplicationException.conflict(SLOT_TAKEN);
         }
-        events.confirmed(appointment);
+        if (needsOnlineDeposit) {
+            payments.startCheckout(appointment, service.currency());
+        } else {
+            events.confirmed(appointment);
+        }
         return summarize(appointment);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AppointmentSummary findByToken(String token) {
-        return summarize(byToken(token));
+        AppointmentEntity appointment = byToken(token);
+        payments.catchUp(appointment);
+        return summarize(appointment);
     }
 
     @Transactional
@@ -107,6 +121,10 @@ public class BookingService {
         Optional<String> blocked = blockedReason(appointment);
         if (blocked.isPresent()) {
             throw ApplicationException.conflict(blocked.get());
+        }
+        if (appointment.getStatus() == AppointmentStatus.AWAITING_PAYMENT) {
+            payments.release(appointment);
+            return summarize(appointment);
         }
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment.setCancelledAt(clock.instant());
@@ -122,15 +140,16 @@ public class BookingService {
         AppointmentView view = new AppointmentView(null, null, service == null ? "Appointment" : service.name(), null,
                 command.fullName(), command.phone(), command.email(), start, start.plus(Duration.ofMinutes(minutes)),
                 AppointmentStatus.CONFIRMED, service == null ? 0 : service.priceCents(), command.notes(), null,
-                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant());
-        return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null);
+                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null);
+        return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null);
     }
 
     AppointmentSummary summarize(AppointmentEntity appointment) {
         AppointmentView view = appointment.toView();
         String currency = catalog.findById(view.serviceId()).map(ServiceView::currency).orElse("PLN");
         Optional<String> blocked = blockedReason(appointment);
-        return new AppointmentSummary(view, currency, blocked.isEmpty(), blocked.orElse(null));
+        return new AppointmentSummary(view, currency, blocked.isEmpty(), blocked.orElse(null),
+                payments.openCheckoutUrl(appointment).orElse(null));
     }
 
     private Optional<String> blockedReason(AppointmentEntity appointment) {

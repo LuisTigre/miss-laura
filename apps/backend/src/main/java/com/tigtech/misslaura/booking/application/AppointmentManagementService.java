@@ -32,17 +32,19 @@ public class AppointmentManagementService {
     private final CatalogService catalog;
     private final AvailabilityService availability;
     private final AppointmentEvents events;
+    private final PaymentService payments;
     private final Clock clock;
 
     public AppointmentManagementService(AppointmentRepository appointments, ClientRepository clientRepository,
                                         ClientService clients, CatalogService catalog, AvailabilityService availability,
-                                        AppointmentEvents events, Clock clock) {
+                                        AppointmentEvents events, PaymentService payments, Clock clock) {
         this.appointments = appointments;
         this.clientRepository = clientRepository;
         this.clients = clients;
         this.catalog = catalog;
         this.availability = availability;
         this.events = events;
+        this.payments = payments;
         this.clock = clock;
     }
 
@@ -119,7 +121,7 @@ public class AppointmentManagementService {
     }
 
     /**
-     * Allowed moves: confirmed to completed, no-show or cancelled; completed and no-show can swap or go back to
+     * Allowed moves: waiting for deposit to confirmed or cancelled; confirmed to completed, no-show or cancelled; completed and no-show can swap or go back to
      * confirmed (when the time is still free of other confirmed appointments). A cancelled booking stays cancelled:
      * book a new one instead.
      */
@@ -134,8 +136,10 @@ public class AppointmentManagementService {
             return appointment.toView();
         }
         boolean allowed = switch (current) {
-            case CONFIRMED -> true;
-            case COMPLETED, NO_SHOW -> target != AppointmentStatus.CANCELLED;
+            case AWAITING_PAYMENT -> target == AppointmentStatus.CONFIRMED || target == AppointmentStatus.CANCELLED;
+            case CONFIRMED -> target != AppointmentStatus.AWAITING_PAYMENT;
+            case COMPLETED, NO_SHOW -> target == AppointmentStatus.CONFIRMED || target == AppointmentStatus.COMPLETED
+                    || target == AppointmentStatus.NO_SHOW;
             case CANCELLED -> false;
         };
         if (!allowed) {
@@ -144,19 +148,32 @@ public class AppointmentManagementService {
                     : "This status change is not allowed.");
         }
         if (target == AppointmentStatus.CONFIRMED && !appointments
-                .findOverlappingExcluding(appointment.getStartAt(), appointment.getEndAt(), AppointmentStatus.CONFIRMED, id)
+                .findOverlappingExcluding(appointment.getStartAt(), appointment.getEndAt(), AppointmentStatus.HOLDING_SLOT, id)
                 .isEmpty()) {
             throw ApplicationException.conflict("Another appointment is booked at that time.");
+        }
+        if (current == AppointmentStatus.AWAITING_PAYMENT) {
+            payments.closeOpenCheckouts(id);
+            appointment.setPaymentExpiresAt(null);
         }
         appointment.setStatus(target);
         appointment.setCancelledAt(target == AppointmentStatus.CANCELLED ? clock.instant() : null);
         AppointmentEntity saved = saveChecked(appointment);
         if (target == AppointmentStatus.CANCELLED) {
-            events.cancelled(saved, false);
+            if (current != AppointmentStatus.AWAITING_PAYMENT) {
+                events.cancelled(saved, false);
+            }
+        } else if (current == AppointmentStatus.AWAITING_PAYMENT) {
+            events.confirmed(saved);
         } else if (target == AppointmentStatus.COMPLETED) {
             events.completed(saved);
         }
         return saved.toView();
+    }
+
+    @Transactional
+    public AppointmentView markDepositPaid(UUID id) {
+        return payments.markPaidByOwner(id).toView();
     }
 
     @Transactional

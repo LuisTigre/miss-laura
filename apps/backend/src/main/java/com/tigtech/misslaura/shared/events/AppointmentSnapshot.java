@@ -13,6 +13,8 @@ public record AppointmentSnapshot(
         Instant startAt,
         Instant endAt,
         int priceCents,
+        int depositCents,
+        int paidCents,
         String currency,
         String clientName,
         String clientPhone,

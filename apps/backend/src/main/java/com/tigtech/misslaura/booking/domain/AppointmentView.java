@@ -21,6 +21,9 @@ public record AppointmentView(
         String cancelToken,
         AppointmentSource source,
         Instant cancelledAt,
-        Instant createdAt
+        Instant createdAt,
+        int depositCents,
+        int paidCents,
+        Instant paymentExpiresAt
 ) {
 }

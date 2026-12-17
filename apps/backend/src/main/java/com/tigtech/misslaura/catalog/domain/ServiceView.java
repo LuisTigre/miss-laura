@@ -10,6 +10,7 @@ public record ServiceView(
         String description,
         int durationMinutes,
         int priceCents,
+        int depositCents,
         String currency,
         String color,
         boolean active,

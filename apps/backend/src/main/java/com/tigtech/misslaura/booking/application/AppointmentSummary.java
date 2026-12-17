@@ -7,6 +7,7 @@ public record AppointmentSummary(
         AppointmentView appointment,
         String currency,
         boolean cancellable,
-        String cancellationMessage
+        String cancellationMessage,
+        String paymentUrl
 ) {
 }

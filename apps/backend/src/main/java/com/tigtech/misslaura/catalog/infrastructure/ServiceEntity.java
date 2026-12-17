@@ -41,6 +41,9 @@ public class ServiceEntity {
     @Column(name = "price_cents", nullable = false)
     private int priceCents;
 
+    @Column(name = "deposit_cents", nullable = false)
+    private int depositCents;
+
     @Column(nullable = false, length = 3)
     private String currency = "PLN";
 
@@ -64,6 +67,6 @@ public class ServiceEntity {
     }
 
     public ServiceView toView() {
-        return new ServiceView(id, name, slug, description, durationMinutes, priceCents, currency, color, active, sortOrder);
+        return new ServiceView(id, name, slug, description, durationMinutes, priceCents, depositCents, currency, color, active, sortOrder);
     }
 }

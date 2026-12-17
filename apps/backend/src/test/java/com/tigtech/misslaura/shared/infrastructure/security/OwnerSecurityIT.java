@@ -49,6 +49,7 @@ class OwnerSecurityIT {
                 post("/api/owner/appointments/" + id + "/reschedule"),
                 post("/api/owner/appointments/" + id + "/cancel"),
                 post("/api/owner/appointments/" + id + "/status"),
+                post("/api/owner/appointments/" + id + "/deposit-paid"),
                 get("/api/owner/clients"),
                 get("/api/owner/clients/" + id),
                 get("/api/owner/settings"),

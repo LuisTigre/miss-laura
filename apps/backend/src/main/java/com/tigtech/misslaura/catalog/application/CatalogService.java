@@ -100,6 +100,9 @@ public class CatalogService {
         if (command.priceCents() < 0) {
             throw ApplicationException.badRequest("Price cannot be negative.");
         }
+        if (command.depositCents() < 0 || command.depositCents() > command.priceCents()) {
+            throw ApplicationException.badRequest("The deposit must be between 0 and the price.");
+        }
         String color = command.color() == null || command.color().isBlank() ? "#c2410c" : command.color().trim();
         if (!COLOR.matcher(color).matches()) {
             throw ApplicationException.badRequest("Color must look like #c2410c.");
@@ -121,6 +124,7 @@ public class CatalogService {
         entity.setDescription(command.description() == null || command.description().isBlank() ? null : command.description().trim());
         entity.setDurationMinutes(command.durationMinutes());
         entity.setPriceCents(command.priceCents());
+        entity.setDepositCents(command.depositCents());
         entity.setCurrency(currency);
         entity.setColor(color);
         entity.setActive(command.active());

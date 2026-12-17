@@ -74,6 +74,15 @@ public class AppointmentEntity {
     @Column(nullable = false, length = 16)
     private AppointmentSource source = AppointmentSource.PUBLIC;
 
+    @Column(name = "deposit_cents", nullable = false)
+    private int depositCents;
+
+    @Column(name = "paid_cents", nullable = false)
+    private int paidCents;
+
+    @Column(name = "payment_expires_at")
+    private Instant paymentExpiresAt;
+
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
@@ -97,6 +106,6 @@ public class AppointmentEntity {
     public AppointmentView toView() {
         return new AppointmentView(id, serviceId, serviceName, client.getId(), client.getFullName(), client.getPhone(),
                 client.getEmail(), startAt, endAt, status, priceCents, clientNotes, ownerNotes, cancelToken, source,
-                cancelledAt, createdAt);
+                cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt);
     }
 }

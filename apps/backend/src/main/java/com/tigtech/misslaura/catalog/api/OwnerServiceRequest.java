@@ -12,12 +12,13 @@ public record OwnerServiceRequest(
         String description,
         @Min(1) @Max(1440) int durationMinutes,
         @Min(0) int priceCents,
+        @Min(0) Integer depositCents,
         @Size(max = 3) String currency,
         @Size(max = 7) String color,
         boolean active
 ) {
 
     ServiceCommand toCommand() {
-        return new ServiceCommand(name, slug, description, durationMinutes, priceCents, currency, color, active);
+        return new ServiceCommand(name, slug, description, durationMinutes, priceCents, depositCents == null ? 0 : depositCents, currency, color, active);
     }
 }

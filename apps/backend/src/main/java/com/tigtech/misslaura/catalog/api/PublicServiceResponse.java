@@ -8,12 +8,13 @@ public record PublicServiceResponse(
         String description,
         int durationMinutes,
         int priceCents,
+        int depositCents,
         String currency,
         String color
 ) {
 
     static PublicServiceResponse from(ServiceView service) {
         return new PublicServiceResponse(service.slug(), service.name(), service.description(),
-                service.durationMinutes(), service.priceCents(), service.currency(), service.color());
+                service.durationMinutes(), service.priceCents(), service.depositCents(), service.currency(), service.color());
     }
 }

@@ -82,6 +82,24 @@ class OwnerCatalogIT {
     }
 
     @Test
+    void aServiceCanAskForADepositUpToItsPrice() throws Exception {
+        String body = """
+                {"name": "Braids", "slug": "braids", "description": "d", "durationMinutes": 120, "priceCents": 30000,
+                 "depositCents": %d, "currency": "PLN", "color": "#7c3aed", "active": true}""";
+
+        mvc.perform(post("/api/owner/services").with(Users.owner()).contentType(MediaType.APPLICATION_JSON).content(body.formatted(10000)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.depositCents").value(10000));
+        mvc.perform(get("/api/public/services/braids")).andExpect(jsonPath("$.depositCents").value(10000));
+        mvc.perform(post("/api/owner/services").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(30001).replace("braids", "braids-2")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/owner/services").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(-1).replace("braids", "braids-3")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void servicesCanBeReordered() throws Exception {
         String a = createService("Aaa", "aaa");
         String b = createService("Bbb", "bbb");

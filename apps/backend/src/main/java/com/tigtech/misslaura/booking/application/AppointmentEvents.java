@@ -45,7 +45,7 @@ class AppointmentEvents {
     AppointmentSnapshot snapshot(AppointmentEntity a) {
         String currency = catalog.findById(a.getServiceId()).map(ServiceView::currency).orElse("PLN");
         return new AppointmentSnapshot(a.getId(), a.getServiceName(), a.getStartAt(), a.getEndAt(), a.getPriceCents(),
-                currency, a.getClient().getFullName(), a.getClient().getPhone(), a.getClient().getEmail(),
+                a.getDepositCents(), a.getPaidCents(), currency, a.getClient().getFullName(), a.getClient().getPhone(), a.getClient().getEmail(),
                 a.getClientNotes(), a.getCancelToken(), a.getSource() == AppointmentSource.OWNER);
     }
 }

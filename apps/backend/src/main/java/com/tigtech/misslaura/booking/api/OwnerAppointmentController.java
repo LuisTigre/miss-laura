@@ -105,6 +105,12 @@ public class OwnerAppointmentController {
         return OwnerAppointmentResponse.from(appointments.changeStatus(id, request.status()));
     }
 
+    @PostMapping("/{id}/deposit-paid")
+    @Operation(summary = "Record that the deposit was received outside the app (and confirm a booking waiting for it)")
+    public OwnerAppointmentResponse depositPaid(@PathVariable UUID id) {
+        return OwnerAppointmentResponse.from(appointments.markDepositPaid(id));
+    }
+
     @PatchMapping("/{id}/notes")
     @Operation(summary = "Edit the owner's private notes")
     public OwnerAppointmentResponse notes(@PathVariable UUID id, @RequestBody NotesRequest request) {

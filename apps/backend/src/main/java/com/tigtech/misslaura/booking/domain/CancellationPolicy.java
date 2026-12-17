@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
-/** When may a client cancel on their own? Until {@code noticeHours} before the start, and only while confirmed. */
+/** When may a client cancel on their own? Until {@code noticeHours} before the start, and only while confirmed. A booking still waiting for its deposit can always be dropped. */
 public final class CancellationPolicy {
 
     private CancellationPolicy() {
@@ -14,6 +14,9 @@ public final class CancellationPolicy {
     public static Optional<String> blockedReason(AppointmentStatus status, Instant start, Instant now, int noticeHours) {
         if (status == AppointmentStatus.CANCELLED) {
             return Optional.of("This booking is already cancelled.");
+        }
+        if (status == AppointmentStatus.AWAITING_PAYMENT) {
+            return Optional.empty();
         }
         if (status != AppointmentStatus.CONFIRMED) {
             return Optional.of("This booking can no longer be cancelled.");

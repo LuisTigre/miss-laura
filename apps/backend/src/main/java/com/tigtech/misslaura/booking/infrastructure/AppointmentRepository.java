@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,17 +21,17 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
 
     @Query("""
             select a from AppointmentEntity a
-            where a.status = :status and a.startAt < :to and a.endAt > :from
+            where a.status in :statuses and a.startAt < :to and a.endAt > :from
             """)
     List<AppointmentEntity> findOverlapping(@Param("from") Instant from, @Param("to") Instant to,
-                                            @Param("status") AppointmentStatus status);
+                                            @Param("statuses") Collection<AppointmentStatus> statuses);
 
     @Query("""
             select a from AppointmentEntity a
-            where a.status = :status and a.startAt < :to and a.endAt > :from and a.id <> :excluded
+            where a.status in :statuses and a.startAt < :to and a.endAt > :from and a.id <> :excluded
             """)
     List<AppointmentEntity> findOverlappingExcluding(@Param("from") Instant from, @Param("to") Instant to,
-                                                     @Param("status") AppointmentStatus status,
+                                                     @Param("statuses") Collection<AppointmentStatus> statuses,
                                                      @Param("excluded") UUID excluded);
 
     @Query("""
@@ -39,6 +40,12 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
             order by a.startAt
             """)
     List<AppointmentEntity> findInRange(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("""
+            select a from AppointmentEntity a join fetch a.client
+            where a.status = com.tigtech.misslaura.booking.domain.AppointmentStatus.AWAITING_PAYMENT and a.paymentExpiresAt <= :now
+            """)
+    List<AppointmentEntity> findPaymentHoldsExpiredBy(@Param("now") Instant now);
 
     @Query("select a from AppointmentEntity a join fetch a.client where a.client.id = :clientId order by a.startAt desc")
     List<AppointmentEntity> findByClient(@Param("clientId") UUID clientId);

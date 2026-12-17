@@ -11,6 +11,7 @@ public record OwnerServiceResponse(
         String description,
         int durationMinutes,
         int priceCents,
+        int depositCents,
         String currency,
         String color,
         boolean active,
@@ -19,6 +20,6 @@ public record OwnerServiceResponse(
 
     static OwnerServiceResponse from(ServiceView s) {
         return new OwnerServiceResponse(s.id(), s.name(), s.slug(), s.description(), s.durationMinutes(),
-                s.priceCents(), s.currency(), s.color(), s.active(), s.sortOrder());
+                s.priceCents(), s.depositCents(), s.currency(), s.color(), s.active(), s.sortOrder());
     }
 }

@@ -22,6 +22,10 @@ public class ApplicationException extends RuntimeException {
         return new ApplicationException(404, message);
     }
 
+    public static ApplicationException unavailable(String message) {
+        return new ApplicationException(503, message);
+    }
+
     public static ApplicationException conflict(String message) {
         return new ApplicationException(409, message);
     }

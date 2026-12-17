@@ -82,6 +82,14 @@ public final class EmailComposer {
             row(text, rows, "Service", a.serviceName());
             row(text, rows, "When", when);
             row(text, rows, "Price", price);
+            if (a.paidCents() > 0) {
+                row(text, rows, "Deposit paid", money(a, a.paidCents()));
+                if (a.priceCents() > a.paidCents()) {
+                    row(text, rows, "To pay at the visit", money(a, a.priceCents() - a.paidCents()));
+                }
+            } else if (a.depositCents() > 0) {
+                row(text, rows, "Deposit due", money(a, a.depositCents()));
+            }
             if (ownerMail) {
                 row(text, rows, "Client", a.clientName());
                 if (notBlank(a.clientPhone())) {
@@ -100,6 +108,11 @@ public final class EmailComposer {
             text.append("\nNeed to cancel? ").append(cancelLink).append("\n");
             extra.append("<p style=\"margin:20px 0 0\">Need to cancel? <a style=\"color:").append(BRAND)
                     .append("\" href=\"").append(esc(cancelLink)).append("\">Open your booking</a></p>");
+        }
+        if (kind == NotificationKind.OWNER_CANCELLED && a.paidCents() > 0) {
+            String refund = "A deposit of " + money(a, a.paidCents()) + " was paid online. Refund it from your payment dashboard if it is due.";
+            text.append("\n").append(refund).append("\n");
+            extra.append("<p style=\"margin:20px 0 0\">").append(esc(refund)).append("</p>");
         }
         if (closing != null) {
             text.append("\n").append(closing).append("\n");
@@ -147,14 +160,18 @@ public final class EmailComposer {
     }
 
     private static String price(AppointmentSnapshot a) {
+        return money(a, a.priceCents());
+    }
+
+    private static String money(AppointmentSnapshot a, int cents) {
         NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("pl", "PL"));
         try {
             format.setCurrency(Currency.getInstance(a.currency()));
         } catch (IllegalArgumentException e) {
-            return a.priceCents() / 100 + " " + a.currency();
+            return cents / 100 + " " + a.currency();
         }
-        format.setMinimumFractionDigits(a.priceCents() % 100 == 0 ? 0 : 2);
-        return format.format(a.priceCents() / 100.0).replace('\u00a0', ' ');
+        format.setMinimumFractionDigits(cents % 100 == 0 ? 0 : 2);
+        return format.format(cents / 100.0).replace('\u00a0', ' ');
     }
 
     private static String firstName(String full) {
