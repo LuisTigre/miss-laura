@@ -17,7 +17,6 @@ import com.tigtech.misslaura.catalog.domain.SchedulingMode;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
-import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -46,7 +45,7 @@ class BookingServiceTest {
     private static BookingService service(PublicLinkService publicLinks, AvailabilityService availability, ClientService clients,
                                           AppointmentRepository appointments, Clock clock) {
         return new BookingService(mock(CatalogService.class), publicLinks, mock(BookingLinkService.class), mock(ClientGroupService.class),
-                mock(RulesResolver.class), availability, mock(BusinessSettingsService.class), clients, appointments,
+                mock(RulesResolver.class), availability, clients, appointments,
                 mock(AppointmentEvents.class), mock(PaymentService.class), clock);
     }
 

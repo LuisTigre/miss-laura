@@ -111,7 +111,7 @@ public class OwnerGroupController {
     @PutMapping("/{id}")
     @Operation(summary = "Edit a group, its calendar and its rules",
             description = "Rule fields set to null inherit from the business settings. To move a group to another calendar, "
-                    + "check /api/owner/calendars/{id}/move-check first.")
+                    + "check /api/owner/groups/{id}/calendar-move-check first.")
     public GroupResponse update(@PathVariable UUID id, @Valid @RequestBody GroupRequest request) {
         return respond(groups.update(id, request.toCommand()));
     }

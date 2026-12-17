@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getAvailability, getService } from '../../api/public';
-import type { PublicAppointment, PublicService } from '../../api/types';
+import { getAvailability, getLinkPage } from '../../api/public';
+import type { PublicAppointment, PublicLinkPage, PublicService } from '../../api/types';
 import BookingForm from '../../components/public/BookingForm';
 import BookingSummary from '../../components/public/BookingSummary';
 import MonthCalendar from '../../components/public/MonthCalendar';
@@ -27,70 +27,138 @@ import {
   type DayKey,
 } from '../../lib/time';
 
-export default function ServiceBooking() {
-  const { serviceSlug = '' } = useParams();
-  const business = usePublicBusiness();
-  const service = useAsync(async () => {
+export const LINK_GONE_MESSAGE = 'This booking link is no longer active. Please contact Miss Laura.';
+
+export default function LinkBooking() {
+  const { linkSlug = '' } = useParams();
+  const page = useAsync(async () => {
     try {
-      return await getService(serviceSlug);
+      return await getLinkPage(linkSlug);
     } catch (err) {
       if (errorStatus(err) === 404) return null;
       throw err;
     }
-  }, `service:${serviceSlug}`);
+  }, `link:${linkSlug}`);
   const [confirmed, setConfirmed] = useState<PublicAppointment | null>(null);
 
   if (confirmed) return <Confirmation booking={confirmed} />;
 
-  if (service.loading && service.data === undefined) return <Spinner />;
-  if (service.error) {
-    return (
-      <>
-        <ErrorNotice message={service.error} onRetry={service.reload} />
-        <BackLink />
-      </>
-    );
+  if (page.loading && page.data === undefined) return <Spinner />;
+  if (page.error) {
+    return <ErrorNotice message={page.error} onRetry={page.reload} />;
   }
-  if (!service.data) return <NotAvailable />;
+  if (!page.data) return <InactiveLink />;
 
-  return <Picker key={service.data.slug} business={business} service={service.data} onBooked={setConfirmed} />;
+  return <Flow key={page.data.slug} link={page.data} onBooked={setConfirmed} />;
 }
 
-function BackLink() {
+function InactiveLink() {
+  const business = usePublicBusiness();
   return (
-    <Link to="/book" className="mb-3 inline-flex items-center gap-1 text-[13px] font-semibold text-text-dimmed hover:text-text-main">
-      <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-      All services
-    </Link>
+    <div className="text-center">
+      <EmptyState icon="link_off" title="This link is not active">
+        {LINK_GONE_MESSAGE}
+      </EmptyState>
+      {(business.contactPhone || business.instagramHandle) && (
+        <div className="mt-2 text-[13px] text-text-dimmed">
+          <ContactLine business={business} />
+        </div>
+      )}
+    </div>
   );
 }
 
-function NotAvailable() {
-  return (
-    <>
-      <EmptyState icon="event_busy" title="This service is not available">
-        It may have been removed. Please pick another one.
+/** The steps before the calendar: choosing a service, when the link lets the client choose and offers more than one. */
+function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAppointment) => void }) {
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const picks = link.serviceSelection === 'CLIENT_CHOOSES';
+  const single = link.services.length === 1 ? link.services[0] : null;
+  const service: PublicService | null = picks
+    ? (single ?? link.services.find((s) => s.id === chosenId) ?? null)
+    : (link.services[0] ?? null);
+
+  if (picks && link.services.length === 0) {
+    return (
+      <EmptyState icon="event_busy" title="Nothing to book here yet">
+        This link has no services at the moment. Please contact Miss Laura.
       </EmptyState>
-      <div className="text-center">
-        <Link to="/book" className="font-semibold text-brand">
-          See all services
-        </Link>
-      </div>
-    </>
+    );
+  }
+  if (picks && !service) {
+    return <ServiceStep link={link} onPick={(s) => setChosenId(s.id)} />;
+  }
+  return <Picker link={link} service={service} onChangeService={picks && !single ? () => setChosenId(null) : undefined} onBooked={onBooked} />;
+}
+
+function ServiceStep({ link, onPick }: { link: PublicLinkPage; onPick: (s: PublicService) => void }) {
+  return (
+    <div>
+      <LinkHeader link={link} />
+      <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Choose a service</h2>
+      <ul className="space-y-3">
+        {link.services.map((service) => (
+          <li key={service.id}>
+            <button
+              type="button"
+              onClick={() => onPick(service)}
+              className="flex w-full items-center gap-3.5 rounded-2xl border border-hud-border bg-card-bg p-4 text-left transition-colors hover:border-brand/60 active:bg-hover"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-[16px] font-bold leading-tight">{service.name}</span>
+                {service.description && <span className="mt-0.5 line-clamp-2 block text-[13px] text-text-dimmed">{service.description}</span>}
+                <ServiceFacts service={service} />
+              </span>
+              <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ServiceFacts({ service }: { service: PublicService }) {
+  return (
+    <span className="mt-1.5 block text-[13px] font-semibold text-text-main">
+      {formatDuration(service.durationMinutes)}
+      {service.priceCents !== null && (
+        <>
+          {' '}
+          <span className="text-text-dimmed">·</span> {formatMoney(service.priceCents, service.currency)}
+        </>
+      )}
+      {service.depositCents !== null && service.depositCents > 0 && (
+        <span className="font-normal text-text-dimmed"> · {formatMoney(service.depositCents, service.currency)} deposit</span>
+      )}
+    </span>
+  );
+}
+
+function LinkHeader({ link }: { link: PublicLinkPage }) {
+  return (
+    <div className="mb-5">
+      {link.personal && link.prefill?.fullName && (
+        <p className="mb-2 text-[14px] text-text-dimmed">Hi {link.prefill.fullName.split(' ')[0]}, this link was made for you.</p>
+      )}
+      {link.bookingIntro && <p className="mb-3 whitespace-pre-line text-[15px] leading-relaxed text-text-dimmed">{link.bookingIntro}</p>}
+      {link.description && <p className="whitespace-pre-line text-[14px] text-text-dimmed">{link.description}</p>}
+    </div>
   );
 }
 
 function Picker({
-  business,
+  link,
   service,
+  onChangeService,
   onBooked,
 }: {
-  business: ReturnType<typeof usePublicBusiness>;
-  service: PublicService;
+  link: PublicLinkPage;
+  service: PublicService | null;
+  onChangeService?: () => void;
   onBooked: (b: PublicAppointment) => void;
 }) {
   const today = todayKey();
-  const lastBookable = addDays(today, business.maxAdvanceDays);
+  const lastBookable = addDays(today, link.maxAdvanceDays);
   const [month, setMonth] = useState<DayKey>(monthStart(today));
   const [day, setDay] = useState<DayKey | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
@@ -98,7 +166,7 @@ function Picker({
 
   const from = month > today ? month : today;
   const to = monthEnd(month) < lastBookable ? monthEnd(month) : lastBookable;
-  const availability = useAsync(() => getAvailability(service.slug, from, to), `${service.slug}:${from}:${to}`);
+  const availability = useAsync(() => getAvailability(link.slug, service?.id, from, to), `${link.slug}:${service?.id ?? ''}:${from}:${to}`);
 
   const days = availability.data?.days;
   const freeDays = useMemo(() => new Set(Object.entries(days ?? {}).filter(([, times]) => times.length > 0).map(([d]) => d)), [days]);
@@ -116,22 +184,24 @@ function Picker({
 
   return (
     <div>
-      <BackLink />
+      <LinkHeader link={link} />
       <div className="mb-5 flex items-center gap-3.5 rounded-2xl border border-hud-border bg-card-bg p-4">
-        <span className="h-11 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: service.color }} aria-hidden />
-        <div className="min-w-0">
-          <h2 className="font-display text-[18px] font-bold leading-tight">{service.name}</h2>
-          {service.description && <p className="mt-0.5 text-[13px] text-text-dimmed">{service.description}</p>}
-          <p className="mt-1 text-[13px] font-semibold">
-            {formatDuration(service.durationMinutes)} <span className="text-text-dimmed">·</span> {formatMoney(service.priceCents, service.currency)}
-            {service.depositCents > 0 && (
-              <>
-                {' '}
-                <span className="text-text-dimmed">·</span> <span className="text-text-dimmed">{formatMoney(service.depositCents, service.currency)} deposit</span>
-              </>
-            )}
-          </p>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-[18px] font-bold leading-tight">{service ? service.name : link.name}</h2>
+          {service?.description && <p className="mt-0.5 text-[13px] text-text-dimmed">{service.description}</p>}
+          {service ? (
+            <ServiceFacts service={service} />
+          ) : (
+            link.timeOnlyDurationMinutes && (
+              <p className="mt-1 text-[13px] font-semibold">{formatDuration(link.timeOnlyDurationMinutes)}</p>
+            )
+          )}
         </div>
+        {onChangeService && (
+          <button type="button" onClick={onChangeService} className="shrink-0 text-[13px] font-semibold text-brand">
+            Change
+          </button>
+        )}
       </div>
 
       {notice && (
@@ -185,7 +255,10 @@ function Picker({
 
       {slot && (
         <BookingForm
+          linkSlug={link.slug}
           service={service}
+          fallbackTitle={link.name}
+          prefill={link.prefill}
           startAt={slot}
           onClose={() => setSlot(null)}
           onBooked={onBooked}
@@ -235,7 +308,7 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
         </div>
       )}
       <Link to="/book" className="mt-6 inline-block text-[14px] font-semibold text-brand">
-        Book another service
+        Back to the start
       </Link>
     </div>
   );

@@ -14,10 +14,10 @@ import com.tigtech.misslaura.catalog.application.ClientGroupService;
 import com.tigtech.misslaura.catalog.application.RulesResolver;
 import com.tigtech.misslaura.catalog.domain.BookingLinkView;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
+import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
 import com.tigtech.misslaura.catalog.domain.OfferedService;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
-import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -45,7 +45,6 @@ public class BookingService {
     private final ClientGroupService groups;
     private final RulesResolver rules;
     private final AvailabilityService availability;
-    private final BusinessSettingsService settings;
     private final ClientService clients;
     private final AppointmentRepository appointments;
     private final AppointmentEvents events;
@@ -53,7 +52,7 @@ public class BookingService {
     private final Clock clock;
 
     public BookingService(CatalogService catalog, PublicLinkService publicLinks, BookingLinkService links, ClientGroupService groups,
-                          RulesResolver rules, AvailabilityService availability, BusinessSettingsService settings,
+                          RulesResolver rules, AvailabilityService availability,
                           ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
                           Clock clock) {
         this.catalog = catalog;
@@ -62,7 +61,6 @@ public class BookingService {
         this.groups = groups;
         this.rules = rules;
         this.availability = availability;
-        this.settings = settings;
         this.clients = clients;
         this.appointments = appointments;
         this.events = events;
@@ -171,7 +169,7 @@ public class BookingService {
                 command.fullName(), command.phone(), command.email(), start, start.plus(Duration.ofMinutes(minutes)),
                 AppointmentStatus.CONFIRMED, service == null ? 0 : service.priceCents(), command.notes(), null,
                 newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null);
-        return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null);
+        return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null, true);
     }
 
     AppointmentSummary summarize(AppointmentEntity appointment) {
@@ -179,7 +177,7 @@ public class BookingService {
         String currency = catalog.findById(view.serviceId()).map(ServiceView::currency).orElse("PLN");
         Optional<String> blocked = blockedReason(appointment);
         return new AppointmentSummary(view, currency, blocked.isEmpty(), blocked.orElse(null),
-                payments.openCheckoutUrl(appointment).orElse(null));
+                payments.openCheckoutUrl(appointment).orElse(null), rulesOf(appointment).showPrices());
     }
 
     private Optional<String> blockedReason(AppointmentEntity appointment) {
@@ -189,12 +187,17 @@ public class BookingService {
 
     /** The notice she asked for: the group's, link's and client's rules in force, falling back to the business default. */
     int cancellationNoticeHours(AppointmentEntity appointment) {
+        return rulesOf(appointment).cancellationNoticeHours();
+    }
+
+    /** The rules in force for an appointment: its group, the link it came through and the client's own, over the business defaults. */
+    private EffectiveBookingRules rulesOf(AppointmentEntity appointment) {
         ClientGroupView group = appointment.getGroupId() == null ? null : groups.find(appointment.getGroupId()).orElse(null);
         if (group == null) {
-            return settings.get().cancellationNoticeHours();
+            return rules.inheritedByGroup();
         }
         BookingLinkView link = appointment.getBookingLinkId() == null ? null : links.find(appointment.getBookingLinkId()).orElse(null);
-        return rules.forLink(group, link, appointment.getClient().ruleSet()).cancellationNoticeHours();
+        return rules.forLink(group, link, appointment.getClient().ruleSet());
     }
 
     private AppointmentEntity byToken(String token) {

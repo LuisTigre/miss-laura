@@ -14,13 +14,14 @@ function Row({ icon, label, children }: { icon: string; label: string; children:
   );
 }
 
-/** What was booked: service, day, time, price. Times are Poland time. */
+/** What was booked: service, day, time, and the price unless the link hides prices. Times are Poland time. */
 export default function BookingSummary({
   booking,
 }: {
-  booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> & Partial<Pick<PublicAppointment, 'status' | 'depositCents' | 'paidCents'>>;
+  booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> & Partial<Pick<PublicAppointment, 'status' | 'depositCents' | 'paidCents' | 'showPrices'>>;
 }) {
   const deposit = booking.depositCents ?? 0;
+  const showPrice = booking.showPrices !== false && booking.priceCents > 0;
   const paid = (booking.paidCents ?? 0) >= deposit;
   return (
     <div className="divide-y divide-hud-border rounded-2xl border border-hud-border bg-card-bg px-4">
@@ -33,9 +34,11 @@ export default function BookingSummary({
       <Row icon="schedule" label="Time (Poland)">
         {formatTime(booking.startAt)} – {formatTime(booking.endAt)}
       </Row>
-      <Row icon="payments" label="Price">
-        {formatMoney(booking.priceCents, booking.currency)}
-      </Row>
+      {showPrice && (
+        <Row icon="payments" label="Price">
+          {formatMoney(booking.priceCents, booking.currency)}
+        </Row>
+      )}
       {deposit > 0 && (
         <Row icon="verified_user" label="Deposit">
           {formatMoney(deposit, booking.currency)}{' '}

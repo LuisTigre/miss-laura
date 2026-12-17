@@ -8,13 +8,14 @@ import { HeaderActionsProvider } from './contexts/HeaderActionsContext';
 import CalendarPage from './pages/owner/CalendarPage';
 import AppointmentsPage from './pages/owner/AppointmentsPage';
 import ServicesPage from './pages/owner/ServicesPage';
+import GroupsPage from './pages/owner/GroupsPage';
 import AvailabilityPage from './pages/owner/AvailabilityPage';
 import ClientsPage from './pages/owner/ClientsPage';
 import ReviewsPage from './pages/owner/ReviewsPage';
 import SettingsPage from './pages/owner/SettingsPage';
 import PublicLayout from './components/public/PublicLayout';
 import BookingHome from './pages/public/BookingHome';
-import ServiceBooking from './pages/public/ServiceBooking';
+import LinkBooking from './pages/public/LinkBooking';
 import CancelBooking from './pages/public/CancelBooking';
 import ReviewPage from './pages/public/ReviewPage';
 
@@ -29,6 +30,7 @@ function OwnerPanel() {
                 <Route path="/" element={<CalendarPage />} />
                 <Route path="/appointments" element={<AppointmentsPage />} />
                 <Route path="/services" element={<ServicesPage />} />
+                <Route path="/groups" element={<GroupsPage />} />
                 <Route path="/availability" element={<AvailabilityPage />} />
                 <Route path="/clients" element={<ClientsPage />} />
                 <Route path="/reviews" element={<ReviewsPage />} />
@@ -50,7 +52,7 @@ export default function App() {
         <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/book" element={<BookingHome />} />
-            <Route path="/book/:serviceSlug" element={<ServiceBooking />} />
+            <Route path="/book/:linkSlug" element={<LinkBooking />} />
             <Route path="/cancel/:token" element={<CancelBooking />} />
             <Route path="/booking/:token" element={<CancelBooking />} />
             <Route path="/review/:token" element={<ReviewPage />} />

@@ -71,6 +71,8 @@ public class PublicLinkController {
             String timeZone,
             ServiceSelection serviceSelection,
             boolean showPrices,
+            @Schema(description = "How far ahead this link can be booked, under its rules") int maxAdvanceDays,
+            int cancellationNoticeHours,
             @Schema(description = "CLIENT_CHOOSES: the services to pick from. PRESET: the one service that will be booked. TIME_ONLY: empty.")
             List<PublicService> services,
             @Schema(description = "Length of a time-only booking; null otherwise") Integer timeOnlyDurationMinutes,
@@ -101,7 +103,7 @@ public class PublicLinkController {
         List<PublicService> services = page.services().stream().map(o -> service(o, rules.showPrices())).toList();
         Prefill prefill = resolved.client().map(c -> new Prefill(c.getFullName(), c.getPhone(), c.getEmail())).orElse(null);
         return new LinkPageResponse(link.slug(), link.name(), link.description(), settingsView.businessName(), settingsView.bookingIntro(),
-                settingsView.timeZone(), rules.serviceSelection(), rules.showPrices(), services,
+                settingsView.timeZone(), rules.serviceSelection(), rules.showPrices(), rules.maxAdvanceDays(), rules.cancellationNoticeHours(), services,
                 rules.serviceSelection() == ServiceSelection.TIME_ONLY ? rules.timeOnlyDurationMinutes() : null, prefill, link.isPersonal());
     }
 

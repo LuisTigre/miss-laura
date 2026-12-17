@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { createTimeBlock } from '../../api/owner';
+import { createTimeBlock, listCalendars } from '../../api/owner';
+import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { dayEnd, dayKeyOf, dayStart, instantAt, minutesToTime, minutesOfDay, todayKey } from '../../lib/time';
 import StackSheet from '../Shared/StackSheet';
@@ -13,11 +14,14 @@ type Mode = 'day' | 'range' | 'hours';
 /** "Add time off": a whole day, several days or a few hours. Blocked time cannot be booked. */
 export default function BlockSheet({
   initialStart,
+  initialCalendarId = null,
   level = 0,
   onClose,
   onCreated,
 }: {
   initialStart?: string;
+  /** The calendar the time off starts on; null means every calendar. */
+  initialCalendarId?: string | null;
   level?: number;
   onClose: () => void;
   onCreated: () => void;
@@ -30,6 +34,8 @@ export default function BlockSheet({
   const [startTime, setStartTime] = useState(minutesToTime(startMinutes));
   const [endTime, setEndTime] = useState(minutesToTime(Math.min(startMinutes + 60, 23 * 60 + 45)));
   const [reason, setReason] = useState('');
+  const [calendarId, setCalendarId] = useState<string>(initialCalendarId ?? '');
+  const calendars = useAsync(listCalendars, 'owner-calendars');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +57,7 @@ export default function BlockSheet({
     setBusy(true);
     setError(null);
     try {
-      await createTimeBlock(startAt, endAt, reason.trim());
+      await createTimeBlock(startAt, endAt, reason.trim(), calendarId || null);
       onCreated();
     } catch (err) {
       setError(errorMessage(err));
@@ -100,6 +106,18 @@ export default function BlockSheet({
             </Field>
           </div>
         )}
+        <Field label="Applies to" hint="Time off blocks one calendar, or all of them.">
+          <select className={inputClass} value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
+            <option value="">All calendars</option>
+            {(calendars.data ?? [])
+              .filter((c) => c.active)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+          </select>
+        </Field>
         <Field label="Reason (optional)">
           <input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="Holiday, dentist, ..." />
         </Field>

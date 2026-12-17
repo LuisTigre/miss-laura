@@ -1,5 +1,5 @@
 import type { AsyncState } from '../../hooks/useAsync';
-import { formatTime, sameInstant, todayKey, type DayKey } from '../../lib/time';
+import { formatTime, instantAt, sameInstant, todayKey, type DayKey } from '../../lib/time';
 import ErrorNotice from '../ui/ErrorNotice';
 import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
@@ -13,10 +13,12 @@ interface SlotPickerProps {
   /** Selected start, ISO instant. */
   value: string | null;
   onChange: (startAt: string) => void;
+  /** Also offer a free time field: the owner can book any time, not only the offered ones. */
+  allowCustom?: boolean;
 }
 
 /** Pick a day, then one of its free start times. The owner's list ignores the minimum-notice rule. */
-export default function SlotPicker({ slots: availability, day, onDayChange, value, onChange }: SlotPickerProps) {
+export default function SlotPicker({ slots: availability, day, onDayChange, value, onChange, allowCustom = false }: SlotPickerProps) {
   const times = availability.data ?? [];
 
   return (
@@ -50,6 +52,17 @@ export default function SlotPicker({ slots: availability, day, onDayChange, valu
           </button>
         ))}
       </div>
+      {allowCustom && (
+        <Field label="Or any other time" hint="Booked even outside the usual times, as long as the calendar is free.">
+          <input
+            type="time"
+            step={300}
+            className={inputClass}
+            value={value ? formatTime(value) : ''}
+            onChange={(e) => e.target.value && onChange(instantAt(day, e.target.value))}
+          />
+        </Field>
+      )}
     </div>
   );
 }

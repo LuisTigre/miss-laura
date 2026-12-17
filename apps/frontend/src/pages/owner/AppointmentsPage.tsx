@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { listAppointments, listServices } from '../../api/owner';
+import { listAppointments, listGroups } from '../../api/owner';
 import type { AppointmentStatus, OwnerAppointment } from '../../api/types';
 import AppointmentRow from '../../components/owner/AppointmentRow';
 import AppointmentSheet from '../../components/owner/AppointmentSheet';
@@ -33,15 +33,15 @@ export default function AppointmentsPage() {
     const defaultTo = when === 'upcoming' ? dayStart(addDays(today, 366)) : dayStart(today);
     const from = fromDay ? dayStart(fromDay) : defaultFrom;
     const to = toDay ? dayStart(addDays(toDay, 1)) : defaultTo;
-    const [appointments, services] = await Promise.all([
+    const [appointments, ownerGroups] = await Promise.all([
       listAppointments(from, to, status === 'ALL' ? undefined : status),
-      listServices(),
+      listGroups(),
     ]);
     const sorted = [...appointments].sort((a, b) => a.startAt.localeCompare(b.startAt));
-    return { appointments: when === 'past' ? sorted.reverse() : sorted, services };
+    return { appointments: when === 'past' ? sorted.reverse() : sorted, ownerGroups };
   }, `appointments:${when}:${status}:${fromDay}:${toDay}`);
 
-  const colors = useMemo(() => new Map((data.data?.services ?? []).map((s) => [s.id, s.color])), [data.data]);
+  const groupOf = useMemo(() => new Map((data.data?.ownerGroups ?? []).map((g) => [g.id, g])), [data.data]);
   const groups = useMemo(() => {
     const map = new Map<string, OwnerAppointment[]>();
     for (const a of data.data?.appointments ?? []) {
@@ -97,7 +97,7 @@ export default function AppointmentsPage() {
         <section key={day}>
           <DateHeader label={formatDateLong(dayStart(day))} />
           {list.map((a) => (
-            <AppointmentRow key={a.id} appointment={a} color={colors.get(a.serviceId)} onClick={() => setSelected(a)} />
+            <AppointmentRow key={a.id} appointment={a} color={a.groupId ? groupOf.get(a.groupId)?.color : undefined} groupName={a.groupId ? groupOf.get(a.groupId)?.name : undefined} onClick={() => setSelected(a)} />
           ))}
         </section>
       ))}

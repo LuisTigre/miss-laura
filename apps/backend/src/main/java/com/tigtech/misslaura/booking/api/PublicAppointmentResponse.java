@@ -20,13 +20,14 @@ public record PublicAppointmentResponse(
         int depositCents,
         int paidCents,
         String paymentUrl,
-        Instant paymentExpiresAt
+        Instant paymentExpiresAt,
+        boolean showPrices
 ) {
 
     static PublicAppointmentResponse from(AppointmentSummary summary) {
         AppointmentView a = summary.appointment();
         return new PublicAppointmentResponse(a.cancelToken(), a.serviceName(), a.startAt(), a.endAt(), a.status(),
                 a.priceCents(), summary.currency(), a.clientName(), summary.cancellable(), summary.cancellationMessage(),
-                a.depositCents(), a.paidCents(), summary.paymentUrl(), a.paymentExpiresAt());
+                a.depositCents(), a.paidCents(), summary.paymentUrl(), a.paymentExpiresAt(), summary.showPrices());
     }
 }

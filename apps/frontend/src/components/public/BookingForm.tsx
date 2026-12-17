@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { bookAppointment, getPaymentConfig } from '../../api/public';
-import type { PublicAppointment, PublicService } from '../../api/types';
+import type { Prefill, PublicAppointment, PublicService } from '../../api/types';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
@@ -11,7 +11,12 @@ import { formatMoney } from '../../lib/money';
 import { formatDateLong, formatTime } from '../../lib/time';
 
 interface BookingFormProps {
-  service: PublicService;
+  linkSlug: string;
+  /** Null for a time-only booking. */
+  service: PublicService | null;
+  /** What the sheet names the visit, when there is no service. */
+  fallbackTitle: string;
+  prefill: Prefill | null;
   startAt: string;
   onClose: () => void;
   onBooked: (booking: PublicAppointment) => void;
@@ -20,17 +25,18 @@ interface BookingFormProps {
 }
 
 /** Last step: name and contact details for the chosen time. */
-export default function BookingForm({ service, startAt, onClose, onBooked, onTaken }: BookingFormProps) {
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+export default function BookingForm({ linkSlug, service, fallbackTitle, prefill, startAt, onClose, onBooked, onTaken }: BookingFormProps) {
+  const [fullName, setFullName] = useState(prefill?.fullName ?? '');
+  const [phone, setPhone] = useState(prefill?.phone ?? '');
+  const [email, setEmail] = useState(prefill?.email ?? '');
   const [notes, setNotes] = useState('');
   const [website, setWebsite] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const payments = useAsync(getPaymentConfig, 'payment-config');
   const online = payments.data?.onlinePayments === true;
-  const hasDeposit = service.depositCents > 0;
+  const deposit = service?.depositCents ?? 0;
+  const hasDeposit = deposit > 0;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +47,8 @@ export default function BookingForm({ service, startAt, onClose, onBooked, onTak
     setError(null);
     try {
       const booking = await bookAppointment({
-        serviceSlug: service.slug,
+        linkSlug,
+        serviceId: service?.id,
         startAt,
         fullName: fullName.trim(),
         phone: phone.trim(),
@@ -65,7 +72,7 @@ export default function BookingForm({ service, startAt, onClose, onBooked, onTak
   };
 
   return (
-    <StackSheet title="Your details" subtitle={`${service.name} · ${formatDateLong(startAt)}, ${formatTime(startAt)}`} onClose={onClose}>
+    <StackSheet title="Your details" subtitle={`${service?.name ?? fallbackTitle} · ${formatDateLong(startAt)}, ${formatTime(startAt)}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4 px-4 pt-4" noValidate>
         <Field label="Full name">
           <input className={inputClass} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" autoFocus required />
@@ -92,7 +99,7 @@ export default function BookingForm({ service, startAt, onClose, onBooked, onTak
           <div className="flex items-start gap-3 rounded-xl border border-hud-border bg-sunken px-3.5 py-3 text-[13px]">
             <span className="material-symbols-outlined mt-0.5 text-[20px] text-brand">verified_user</span>
             <p>
-              <span className="font-semibold">A deposit of {formatMoney(service.depositCents, service.currency)} holds your time.</span>{' '}
+              <span className="font-semibold">A deposit of {formatMoney(deposit, service?.currency ?? 'PLN')} holds your time.</span>{' '}
               <span className="text-text-dimmed">
                 {online
                   ? 'Next you will pay it securely online. The rest is paid at your visit.'

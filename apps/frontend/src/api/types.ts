@@ -10,19 +10,52 @@ export interface PublicBusiness {
   cancellationNoticeHours: number;
 }
 
-export interface PublicService {
+export type SchedulingMode = 'FIXED_SLOTS' | 'FLEXIBLE';
+export type ServiceSelection = 'CLIENT_CHOOSES' | 'PRESET' | 'TIME_ONLY';
+
+export interface PublicLinkSummary {
   slug: string;
   name: string;
   description: string | null;
+}
+
+export interface PublicService {
+  id: string;
+  name: string;
+  description: string | null;
   durationMinutes: number;
-  priceCents: number;
-  depositCents: number;
+  /** Null when prices are hidden for this link. */
+  priceCents: number | null;
+  depositCents: number | null;
   currency: string;
-  color: string;
+}
+
+export interface Prefill {
+  fullName: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface PublicLinkPage {
+  slug: string;
+  name: string;
+  description: string | null;
+  businessName: string;
+  bookingIntro: string | null;
+  timeZone: string;
+  serviceSelection: ServiceSelection;
+  showPrices: boolean;
+  maxAdvanceDays: number;
+  cancellationNoticeHours: number;
+  /** CLIENT_CHOOSES: the services to pick from. PRESET: the one that will be booked. TIME_ONLY: empty. */
+  services: PublicService[];
+  timeOnlyDurationMinutes: number | null;
+  prefill: Prefill | null;
+  personal: boolean;
 }
 
 export interface Availability {
-  serviceSlug: string | null;
+  linkSlug: string | null;
   timeZone: string;
   durationMinutes: number;
   /** "yyyy-MM-dd" -> free start times as ISO UTC strings. */
@@ -30,7 +63,8 @@ export interface Availability {
 }
 
 export interface BookingRequest {
-  serviceSlug: string;
+  linkSlug: string;
+  serviceId?: string;
   startAt: string;
   fullName: string;
   phone: string;
@@ -55,11 +89,20 @@ export interface PublicAppointment {
   /** Where to pay the deposit, while the booking waits for it. */
   paymentUrl: string | null;
   paymentExpiresAt: string | null;
+  /** False when the link hides prices: the confirmation must not show them either. */
+  showPrices: boolean;
 }
 
 export interface PaymentConfig {
   onlinePayments: boolean;
   holdMinutes: number;
+}
+
+export interface GroupUsage {
+  groupId: string;
+  groupName: string;
+  priceCents: number;
+  priceOverridden: boolean;
 }
 
 export interface OwnerService {
@@ -72,8 +115,10 @@ export interface OwnerService {
   depositCents: number;
   currency: string;
   color: string;
+  schedulingMode: SchedulingMode;
   active: boolean;
   sortOrder: number;
+  usedBy: GroupUsage[];
 }
 
 export interface ServiceInput {
@@ -86,6 +131,7 @@ export interface ServiceInput {
   currency: string;
   color: string;
   active: boolean;
+  schedulingMode: SchedulingMode;
 }
 
 export interface HoursRange {
@@ -95,17 +141,178 @@ export interface HoursRange {
   endTime: string;
 }
 
+export interface SlotTime {
+  /** 1 = Monday ... 7 = Sunday */
+  dayOfWeek: number;
+  startTime: string;
+}
+
+export interface SlotOverride {
+  id: string;
+  date: string;
+  /** Null: applies to every group. */
+  groupId: string | null;
+  closed: boolean;
+  startTimes: string[];
+}
+
 export interface TimeBlock {
   id: string;
   startAt: string;
   endAt: string;
   reason: string | null;
+  /** Null: the whole business is off. */
+  calendarId: string | null;
+}
+
+export interface ServedGroup {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface Calendar {
+  id: string;
+  name: string;
+  color: string;
+  active: boolean;
+  sortOrder: number;
+  groups: ServedGroup[];
+}
+
+/** The booking rules of one level. A null field inherits from the level above. */
+export interface RuleSet {
+  showPrices: boolean | null;
+  minNoticeMinutes: number | null;
+  maxAdvanceDays: number | null;
+  cancellationNoticeHours: number | null;
+  bufferMinutes: number | null;
+  serviceSelection: ServiceSelection | null;
+  defaultServiceId: string | null;
+  timeOnlyDurationMinutes: number | null;
+}
+
+export interface EffectiveRules {
+  showPrices: boolean;
+  minNoticeMinutes: number;
+  maxAdvanceDays: number;
+  cancellationNoticeHours: number;
+  bufferMinutes: number;
+  serviceSelection: ServiceSelection;
+  defaultServiceId: string | null;
+  timeOnlyDurationMinutes: number;
+}
+
+export const EMPTY_RULES: RuleSet = {
+  showPrices: null,
+  minNoticeMinutes: null,
+  maxAdvanceDays: null,
+  cancellationNoticeHours: null,
+  bufferMinutes: null,
+  serviceSelection: null,
+  defaultServiceId: null,
+  timeOnlyDurationMinutes: null,
+};
+
+export interface GroupServiceRow {
+  serviceId: string;
+  /** Null: the catalog price. */
+  priceCents: number | null;
+  depositCents: number | null;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  slug: string;
+  color: string;
+  description: string | null;
+  priority: number;
+  active: boolean;
+  sortOrder: number;
+  calendarId: string;
+  rules: RuleSet;
+  inherited: EffectiveRules;
+  services: GroupServiceRow[];
+  createdAt: string;
+}
+
+export interface GroupInput {
+  name: string;
+  slug?: string;
+  color: string;
+  description: string;
+  priority: number;
+  active: boolean;
+  calendarId: string;
+  rules: RuleSet;
+}
+
+export type LinkStatus = 'ACTIVE' | 'INACTIVE' | 'REVOKED' | 'EXPIRED' | 'USED_UP';
+
+export interface BookingLink {
+  id: string;
+  groupId: string;
+  name: string;
+  slug: string;
+  readableSlug: string;
+  description: string | null;
+  listed: boolean;
+  active: boolean;
+  sortOrder: number;
+  rules: RuleSet;
+  inherited: EffectiveRules;
+  serviceIds: string[];
+  expiresAt: string | null;
+  maxBookings: number | null;
+  bookingsCount: number;
+  revokedAt: string | null;
+  status: LinkStatus;
+  clientId: string | null;
+  replacedByLinkId: string | null;
+  note: string | null;
+  startTimes: Record<string, string[]>;
+  createdAt: string;
+}
+
+export interface LinkInput {
+  groupId: string;
+  name: string;
+  slug?: string;
+  description: string;
+  listed: boolean;
+  active: boolean;
+  rules: RuleSet;
+  serviceIds: string[];
+  note: string;
+}
+
+export interface PersonalLinkInput {
+  groupId: string;
+  clientId: string;
+  name?: string;
+  expiresInHours?: number;
+  maxBookings?: number;
+  serviceIds?: string[];
+  note?: string;
+  startTimes?: Record<string, string[]>;
+}
+
+export interface MoveOverlap {
+  moving: OwnerAppointment;
+  existing: OwnerAppointment;
+}
+
+export interface MoveCheck {
+  upcomingCount: number;
+  overlaps: MoveOverlap[];
 }
 
 export interface OwnerAppointment {
   id: string;
-  serviceId: string;
-  serviceName: string;
+  /** Null for a time-only booking. */
+  serviceId: string | null;
+  serviceName: string | null;
   clientId: string;
   clientName: string;
   clientPhone: string | null;
@@ -123,10 +330,16 @@ export interface OwnerAppointment {
   depositCents: number;
   paidCents: number;
   paymentExpiresAt: string | null;
+  groupId: string | null;
+  calendarId: string;
+  bookingLinkId: string | null;
 }
 
 export interface NewAppointment {
-  serviceId: string;
+  groupId?: string;
+  calendarId?: string;
+  serviceId?: string;
+  durationMinutes?: number;
   startAt: string;
   clientId?: string;
   fullName?: string;
@@ -145,11 +358,24 @@ export interface Client {
   instagram: string | null;
   notes: string | null;
   createdAt: string;
+  groupId: string | null;
+  bookingBlocked: boolean;
+  rules: ClientRules;
+}
+
+export interface ClientRules {
+  showPrices: boolean | null;
+  minNoticeMinutes: number | null;
+  maxAdvanceDays: number | null;
+  cancellationNoticeHours: number | null;
+  serviceSelection: ServiceSelection | null;
+  defaultServiceId: string | null;
 }
 
 export interface ClientDetail {
   client: Client;
   appointments: OwnerAppointment[];
+  inheritedRules: ClientRules;
 }
 
 export interface Settings {
@@ -163,6 +389,10 @@ export interface Settings {
   bookingIntro: string | null;
   contactPhone: string | null;
   instagramHandle: string | null;
+  showPrices: boolean;
+  serviceSelection: ServiceSelection;
+  defaultServiceId: string | null;
+  timeOnlyDurationMinutes: number;
 }
 
 export interface Me {
