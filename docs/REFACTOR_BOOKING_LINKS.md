@@ -1,4 +1,4 @@
-# Refactor: booking links with fixed time slots
+# Refactor: client groups, booking links and fixed time slots
 
 This brief changes how availability works. Read it together with `docs/PRODUCT_SPEC.md`: everything
 there still applies (stack, modules, Docker checks, Personal Finance design references, light and
@@ -6,132 +6,183 @@ dark parity, English UI) **except** where this document replaces it.
 
 ## Why
 
-Miss Laura does not sell a menu of services with durations. She works the way her current Acuity
-setup works:
+Miss Laura does not sell a menu of services with durations. She works like her current Acuity setup:
 
-- **Separate booking links per client group** (today: one for African clients, one for American
-  clients). Each link has its own calendar color, its own prices display, its own form, its own
-  payment options and its own days and times.
+- She serves **different groups of clients** (today: African clients and American clients). Each
+  group gets its own booking link, calendar color, prices display, form, payment options, days and
+  times. The American group is privileged: it gets more availability (for example weekends).
 - **Fixed time slots, not computed times.** A day has a few fixed start times, for example
   **10:00 and 16:30**, Monday to Friday. Each slot takes one client.
-- **She is one person.** A slot booked through any link is taken on every link.
-  The database already guarantees this: the `appointment_no_double_booking` exclusion constraint
-  covers all appointments, whatever link they came from. Keep it.
+- **She is one person.** A slot booked by any group is taken for every group. The database already
+  guarantees this: the `appointment_no_double_booking` exclusion constraint covers all appointments.
+  Keep it.
 
 Reference: the public page today shows "Afro Braids with Miss Laura", a month calendar where only the
 open weekdays are active, "TIME ZONE: WARSAW (GMT+01:00)", and two buttons, 10:00 and 16:30.
 
-## 1. Booking links (the `service` concept becomes "booking link")
+## 0. Design principle: groups are data, never code
 
-Keep the `booking.service` table and the `catalog` module (renaming tables is not worth the risk),
-but in the API and **all UI text** call it a **booking link**. Add with a new migration (`V9__...`):
+**Nothing about "African" or "American" may appear in the code, migrations or tests as a special
+case.** Groups are rows the owner creates, edits, duplicates and archives in the panel. A third group
+tomorrow (students, VIP, a partner salon) must need **zero code changes**.
 
-- `listed` boolean, default false: shown on the `/book` index page. Group links are usually unlisted:
+Settings resolve through one inheritance chain, most specific wins:
+
+```
+Business settings  ->  Client group  ->  Booking link  ->  Date override
+   (defaults)          (group rules)     (link tweaks)     (one day)
+```
+
+Every rule field on a group or a link is nullable: `null` means "inherit from the level above".
+Put this resolution in one place (a small pure class in the domain, for example
+`EffectiveBookingRules.resolve(business, group, link)`) and unit-test it. Never re-implement the
+fallback logic in controllers or the frontend; the API returns already-resolved values for public
+pages, and both the raw and the resolved values for the owner editor (so the UI can show
+"Inherited from group: 24 h").
+
+"Privileged" is not a flag with hidden behaviour: a privileged group simply has more slots, more days,
+shorter notice or other rules, all configured. An optional `priority` integer exists only to order
+groups in the panel and to decide which group's color wins where a choice is needed.
+
+## 1. Data model (new migration `V9__client_groups_and_slots.sql`)
+
+Never edit old migrations. Do not delete existing data in this migration.
+
+### `client_group` (new, in the `catalog` module)
+
+- `id`, `name`, `slug` (unique), `color` (hex, used on the owner calendar), `description` (internal
+  note), `priority` int, `active`, `sort_order`, `created_at`.
+- Rules, all nullable = inherit from business settings:
+  - `show_prices` boolean: false hides every price on that group's public pages (variable or
+    pre-negotiated prices).
+  - `price_table` jsonb: rows `{ "label": "...", "priceCents": 0 }` shown when prices are shown.
+  - `ask_agreed_price` boolean: adds a required "Agreed price (PLN)" field to the form.
+  - `questions` jsonb: custom form questions,
+    `{ "id": "...", "label": "...", "type": "TEXT|LONG_TEXT|CHOICE|CHECKBOX", "required": true, "options": [] }`.
+  - `payment_modes` text[]: any of `ONLINE` (Stripe, already built) and `MANUAL` (cash or bank
+    transfer; the owner marks it paid). If both, the client chooses.
+  - `deposit_cents`, `min_notice_minutes`, `max_advance_days`, `cancellation_notice_hours`,
+    `buffer_minutes`.
+- Add the same rule columns to `business_settings` where missing, as non-null defaults
+  (`show_prices` true, `payment_modes` `{MANUAL}`, `min_notice_minutes` 1440, etc.), plus
+  `manual_payment_instructions` text.
+
+### Booking links: the existing `service` table
+
+Keep the table and the `catalog` module (renaming is not worth the risk) but call it a
+**booking link** in the API and in all UI text. Add:
+
+- `group_id` uuid not null references `client_group` (every link belongs to exactly one group; a
+  group may have several links, for example one per hairstyle, if she ever wants that).
+- `listed` boolean default false: shown on the `/book` index page. Group links are usually unlisted:
   she shares each link only with its group.
-- `show_prices` boolean, default true: when false, no price appears anywhere on the public pages of
-  that link (variable or pre-negotiated prices).
-- `price_table` jsonb, default `[]`: rows of `{ "label": "...", "priceCents": 0 }`, shown on the
-  public page when `show_prices` is true (for example "Knotless medium: 450 PLN").
-- `ask_agreed_price` boolean, default false: adds a required "Agreed price (PLN)" field to the form;
-  the client types the price agreed beforehand.
-- `questions` jsonb, default `[]`: custom form questions,
-  `{ "id": "...", "label": "...", "type": "TEXT|LONG_TEXT|CHOICE|CHECKBOX", "required": true, "options": [] }`.
-- `payment_modes` text[] default `{MANUAL}`: any of `ONLINE` (Stripe, already built) and `MANUAL`
-  (cash or bank transfer, the owner marks it paid). If both, the client chooses.
-- `min_notice_minutes`, `max_advance_days`, `cancellation_notice_hours`: nullable per-link overrides
-  of the business settings (null = use the business setting). Default min notice for new links: 24 h.
-- Keep `name`, `slug`, `description`, `color`, `active`, `sort_order`, `price_cents`, `deposit_cents`.
-- `duration_minutes` stays but its meaning changes: **how long an appointment occupies the calendar**
-  (used to draw it on the owner calendar and for the overlap guard). It no longer generates times.
+- The same nullable rule columns as the group (`show_prices`, `price_table`, `ask_agreed_price`,
+  `questions`, `payment_modes`, `deposit_cents`, notice and advance), so a single link can make an
+  exception without creating a new group. Usually all null.
+- `duration_minutes` stays, with a new meaning: how long an appointment occupies the calendar (to
+  draw it and for the overlap guard). It no longer generates times.
 
-On `appointment` add: `agreed_price_cents` (nullable), `answers` jsonb (question id to answer, with
-the question label copied so history survives edits), `payment_mode` (`ONLINE` or `MANUAL`).
+### Slots
 
-## 2. Fixed slots replace working hours
+- `slot_template`: `group_id`, `day_of_week` (1 = Monday … 7 = Sunday), `start_time`. One row per
+  slot. Slots belong to the **group**, so all links of a group share its week.
+- `slot_override`: `date`, `group_id` (nullable: null = every group), `closed` boolean,
+  `start_times` time[] (when not closed, they replace that day's template slots for that group).
+  Lets her close one day, open a Saturday for one group, or move 16:30 to 15:00 on one date.
+- `time_block` stays: a range blocked for **every** group. The owner UI calls it "Time off".
 
-New tables (same migration):
+### Clients and appointments
 
-- `slot_template`: `service_id`, `day_of_week` (1 = Monday … 7 = Sunday), `start_time`. One row per
-  slot. Example for the African link: Monday to Friday at 10:00 and 16:30, nothing at weekends.
-  The American link can have weekend slots and the African link none: every link has its own week.
-- `slot_override`: `date`, `service_id` (nullable: null means every link), `closed` boolean, and
-  `start_times` time[] (used when not closed: the slots of that day replace the template's).
-  Lets her close one day, open a Saturday, or move 16:30 to 15:00 for one date.
-- `time_block` stays as it is: a date or time range blocked on **every** link (holidays, the
-  3 to 16 December break). The owner UI calls it "Time off".
+- `client.group_id` nullable: set from the link of the client's first booking; the owner can change
+  it. Show it on the client page and allow filtering clients by group.
+- `appointment`: add `group_id` (copied at booking time, so history survives a link moving group),
+  `agreed_price_cents` nullable, `answers` jsonb (question id to `{ label, answer }`, the label copied
+  so history survives edits), `payment_mode` (`ONLINE` or `MANUAL`).
 
-Migrate the existing data: for each active service, create `slot_template` rows at the start of each
-`weekly_hours` range (best effort), then drop the use of `weekly_hours` (keep the table until a later
-cleanup migration; do not delete data in this one).
+### Migrating existing data
 
-## 3. Availability engine (rewrite, still pure Java in `scheduling/domain`, still tested first)
+Create one group named "Default" (slug `default`, all rules null), attach every existing service to
+it, and turn each `weekly_hours` range start into a `slot_template` row for that group (best effort).
+Stop using `weekly_hours` but keep the table until a later cleanup migration. The owner then renames
+"Default" and creates the other groups from the panel.
 
-For a link and a date range, a slot (date, start time) is offered when **all** of these hold:
+## 2. Availability engine (rewrite; pure Java in `scheduling/domain`; tests first)
 
-1. Its start time comes from the day's `slot_override` for that link (or the all-links override),
-   otherwise from the link's `slot_template` for that weekday. A closed override means no slots.
-2. Its interval `[start, start + duration)` does not overlap any time block.
-3. It does not overlap any `CONFIRMED` or `AWAITING_PAYMENT` appointment **of any link**
+For a booking link (and so its group) and a date range, a slot (date, start time) is offered when
+**all** of these hold:
+
+1. Its start time comes from the day's `slot_override` for that group, else the all-groups override
+   for that day, else the group's `slot_template` for that weekday. A closed override means no slots.
+2. `[start, start + duration)` does not overlap any time block.
+3. It does not overlap any `CONFIRMED` or `AWAITING_PAYMENT` appointment **of any group**
    (including the buffer, as today).
-4. It starts at least `min_notice` after `now` and no later than `max_advance` days ahead
-   (link override, else business setting).
+4. It starts at least the effective `min_notice` after `now` and no later than the effective
+   `max_advance` days ahead.
 5. Times are wall-clock in Europe/Warsaw; DST days must still be correct (use `ZonedDateTime`).
 
-Unit tests: two fixed slots on a weekday; weekend closed on one link and open on another; a slot
-taken on link A disappears from link B; a closed-day override; a moved-time override; an all-links
-override; a time block over a date range; 24 h notice; max advance; both DST changes.
+The engine receives already-resolved rules and plain data: it knows nothing about group names.
 
-Owners still book at any custom time from the panel (no slot needed), as today.
+Unit tests: rule inheritance (business -> group -> link, null falls through, explicit false does not);
+two fixed slots on a weekday; weekend closed for one group and open for another; a slot taken by
+group A disappears for group B; a closed-day override for one group; an all-groups override; a moved
+time; time off over a date range; 24 h notice; max advance; both DST changes; and a test that creates
+a **third group** with its own slots and rules and books through it, to prove nothing is hard-coded.
 
-## 4. API changes
+Owners still book at any custom time from the panel (no slot needed), and choose the group/link.
 
-- Rename paths and DTO wording to booking links where it is cheap; keep old paths working only if a
-  test or the frontend still needs them, otherwise replace them.
-- Public: `GET /api/public/links` (listed and active only), `GET /api/public/links/{slug}` (includes
-  `showPrices`, `priceTable` only when shown, `askAgreedPrice`, `questions`, `paymentModes`),
-  `GET /api/public/availability?link={slug}&from&to`, `POST /api/public/appointments` with
-  `linkSlug`, `startAt`, contact fields, `agreedPriceCents`, `answers`, `paymentMode`.
-  Validate required questions and the agreed price server side.
-- Owner: CRUD of booking links with all the new fields; the week of slots per link
-  (get and replace); slot overrides (list for a range, upsert, delete); time off as today.
+## 3. API
 
-## 5. Frontend
+- Public: `GET /api/public/links` (listed and active only), `GET /api/public/links/{slug}` (resolved
+  rules: `showPrices`, `priceTable` only when shown, `askAgreedPrice`, `questions`, `paymentModes`,
+  `manualPaymentInstructions` when manual is allowed), `GET /api/public/availability?link={slug}&from&to`,
+  `POST /api/public/appointments` with `linkSlug`, `startAt`, contact fields, `agreedPriceCents`,
+  `answers`, `paymentMode`. Validate required questions, the agreed price and the payment mode on the
+  server against the resolved rules. Never send another group's prices or slots to a link's page.
+- Owner: CRUD of groups (with "duplicate group"), CRUD of booking links, the slot week per group
+  (get and replace), slot overrides (list for a range, upsert, delete), time off as today, and client
+  group assignment. Remove or replace old endpoints the frontend no longer uses.
+
+## 4. Frontend
 
 Public (`/book/:slug`), keeping the current look:
 
-- Title and description of the link; the price table only when `showPrices`.
+- Title and description; the price table only when shown.
 - Month calendar: only days with free slots are active (dots as today).
-- "Times shown in Poland time (Europe/Warsaw)" above the slot buttons; slot buttons like 10:00 and 16:30.
-- Form: name, phone, email, notes, then the agreed price field if asked, then the custom questions,
-  then the payment choice if the link allows more than one. Manual payment shows the owner's payment
-  instructions (a new text field in Settings) on the confirmation.
+- "Times shown in Poland time (Europe/Warsaw)" above the slot buttons, e.g. 10:00 and 16:30.
+- Form: name, phone, email, notes, the agreed price field if asked, the custom questions, and the
+  payment choice if more than one mode. Manual payment shows the payment instructions on the
+  confirmation.
 - `/book` lists only `listed` links.
 
-Owner panel:
+Owner panel (replace "Services" in the navigation with "Groups"):
 
-- **Services** becomes **Booking links**: list with color dot, link, active and listed toggles, and
-  Copy link. The editor has sections: Details, Prices (show prices toggle and the price table
-  editor), Form (agreed price toggle and the question builder), Payments (Online / Manual),
-  Rules (notice, advance, cancellation overrides).
-- **Availability**: pick a link, then a week grid where each day lists its slot times with
-  "+ Add time" and remove; a "Copy to other days" action; below it, date overrides on a small
-  calendar (close the day, change that day's times, for this link or all links); and Time off.
-- **Calendar**: appointments colored by their link color (red and green in her setup); the
-  appointment detail shows the agreed price, the answers, the payment mode and a "Mark as paid"
-  action for manual payments.
-- **Clients**: unchanged (history already includes cancellations).
+- **Groups**: list with color, number of links and clients, active toggle, "New group" and
+  "Duplicate". The group editor has sections: Details (name, color, priority), Booking links (the
+  group's links with Copy link, listed and active toggles), Prices, Form (agreed price and the
+  question builder), Payments, Rules. Every rule shows "Inherited: <value>" until she overrides it,
+  with a "Reset to inherited" action.
+- **Availability**: pick a group (color chips), then a week grid where each day lists its slot times
+  with "+ Add time", remove, and "Copy to other days"; below it, date overrides on a small calendar
+  (close the day or change its times, for this group or all groups); and Time off.
+- **Calendar**: appointments in their group's color; a legend of groups; filter by group. The detail
+  shows group, agreed price, answers, payment mode and "Mark as paid" for manual payments.
+- **Clients**: group badge, filter by group, change a client's group.
+- **Settings**: the business-level defaults that groups inherit, and the manual payment instructions.
 
-## 6. Seed for the real setup (owner can change everything later)
+## 5. Her real setup (created in the panel, never in code or migrations)
 
-Create through the owner UI, not a migration: link "Afro Braids with Miss Laura" (slug `african`,
-red, unlisted, prices hidden, agreed price asked, manual payment) and an American link (slug
-`american`, green, prices shown, online and manual), both Monday to Friday 10:00 and 16:30.
-Add a short section to the README explaining how to do this.
+Add a README section explaining how to set this up from the panel:
 
-## 7. Done when
+- Group "African" (red): prices hidden, agreed price asked, manual payment, Monday to Friday 10:00 and
+  16:30, one unlisted link "Afro Braids with Miss Laura".
+- Group "American" (green, higher priority): price table shown, online and manual payment, Monday to
+  Friday 10:00 and 16:30 plus weekend slots, one unlisted link.
+
+## 6. Done when
 
 - Both Docker checks pass (`ModuleArchitectureTest` included) and the tests above exist.
-- Booking 10:00 on Monday through the African link removes Monday 10:00 from the American link.
-- The African page shows no prices and asks for the agreed price; the American page shows the table.
+- `grep -ri "african\|american" apps/` finds nothing outside the README and test display names.
+- Booking 10:00 on Monday through one group's link removes Monday 10:00 from every other group.
+- A third group can be created, given slots and rules, and booked, without touching code.
 - Every changed screen works in light and dark mode, at 390 px and 1280 px.
 - No secrets committed, no stack change. Commit in small steps.
