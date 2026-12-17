@@ -25,4 +25,10 @@ public interface ClientRepository extends JpaRepository<ClientEntity, UUID> {
     List<ClientEntity> search(@Param("q") String query);
 
     List<ClientEntity> findAllByOrderByFullNameAsc();
+
+    boolean existsByBookingBlockedTrueAndPhone(String phone);
+
+    boolean existsByBookingBlockedTrueAndEmailIgnoreCase(String email);
+
+    List<ClientEntity> findByGroupIdOrderByFullNameAsc(UUID groupId);
 }

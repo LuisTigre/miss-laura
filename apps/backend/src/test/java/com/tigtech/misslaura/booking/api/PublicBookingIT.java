@@ -6,7 +6,7 @@ import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.application.ServiceCommand;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.scheduling.application.TimeBlockService;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.MutableClock;
@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(TestClockConfig.class)
+@Import({TestClockConfig.class, BookingFixture.class})
 @Transactional
 class PublicBookingIT {
 
@@ -59,7 +59,7 @@ class PublicBookingIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     TimeBlockService blocks;
     @Autowired
@@ -80,12 +80,12 @@ class PublicBookingIT {
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)) {
             week.add(new WeeklyRange(day, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
     }
 
     private static String json(String slug, String startAt, String name, String phone, String email, String website) {
         return """
-                {"serviceSlug": %s, "startAt": %s, "fullName": %s, "phone": %s, "email": %s, "notes": "Shoulder length", "website": %s}
+                {"linkSlug": %s, "startAt": %s, "fullName": %s, "phone": %s, "email": %s, "notes": "Shoulder length", "website": %s}
                 """.formatted(q(slug), q(startAt), q(name), q(phone), q(email), q(website));
     }
 
@@ -131,7 +131,7 @@ class PublicBookingIT {
         book(TUESDAY_10, "Anna", "600100200", null).andExpect(status().isCreated());
 
         // 10:00-12:00 Warsaw is taken: 09:00 would end at 11:00, 12:00 is fine.
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-05"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-05&to=2027-01-05"))
                 .andExpect(jsonPath("$.days['2027-01-05']", not(hasItem("2027-01-05T08:00:00Z"))))
                 .andExpect(jsonPath("$.days['2027-01-05']", not(hasItem("2027-01-05T09:00:00Z"))))
                 .andExpect(jsonPath("$.days['2027-01-05']", not(hasItem("2027-01-05T10:00:00Z"))))
@@ -174,11 +174,11 @@ class PublicBookingIT {
         // Monday 09:00 Warsaw is only 1 hour after "now" (12 hours of notice needed).
         book("2027-01-04T08:00:00Z", "Anna", "600100200", null).andExpect(status().isConflict());
         // Far ahead, beyond the 60 day limit (a Monday, 2027-03-08).
-        weeklyHours.replaceWeek(List.of(new WeeklyRange(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
+        fixture.openWeek(List.of(new WeeklyRange(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
         book("2027-03-08T08:00:00Z", "Anna", "600100200", null).andExpect(status().isConflict());
         book("2027-03-01T08:00:00Z", "Anna", "600100200", null).andExpect(status().isCreated());
         // Blocked time.
-        blocks.create(Instant.parse("2027-01-11T07:00:00Z"), Instant.parse("2027-01-11T16:00:00Z"), "Holiday");
+        blocks.create(Instant.parse("2027-01-11T07:00:00Z"), Instant.parse("2027-01-11T16:00:00Z"), "Holiday", null);
         book("2027-01-11T09:00:00Z", "Beata", "600100300", null).andExpect(status().isConflict());
         // Past.
         book("2026-12-01T08:00:00Z", "Anna", "600100200", null).andExpect(status().isConflict());
@@ -188,7 +188,8 @@ class PublicBookingIT {
     void bufferBetweenAppointmentsIsEnforcedOnBooking() throws Exception {
         BusinessSettings current = settings.get();
         settings.update(new BusinessSettings(current.businessName(), current.timeZone(), 15, 720, 60, 30,
-                24, null, null, null));
+                24, null, null, null, current.showPrices(), current.serviceSelection(), current.defaultServiceId(),
+                current.timeOnlyDurationMinutes()));
         book(TUESDAY_9, "Anna", "600100200", null).andExpect(status().isCreated());
 
         // 09:00-11:00 plus 30 minutes of buffer: 11:00 and 11:15 Warsaw are refused, 11:30 is fine.
@@ -252,7 +253,7 @@ class PublicBookingIT {
         mvc.perform(post("/api/public/appointments/" + token + "/cancel"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(containsString("already cancelled")));
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-05"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-05&to=2027-01-05"))
                 .andExpect(jsonPath("$.days['2027-01-05']", hasItem(TUESDAY_9)));
         book(TUESDAY_9, "Beata", "600100300", null).andExpect(status().isCreated());
     }

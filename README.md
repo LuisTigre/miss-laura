@@ -18,13 +18,39 @@ identity  <-  catalog  <-  scheduling  <-  booking  <-  notifications
 ```
 
 - `identity`: the signed-in owner, read from the Supabase token
-- `catalog`: services (duration, price, deposit)
-- `scheduling`: working hours, blocked times, availability engine
-- `booking`: appointments, public booking flow, deposits and online payments (Stripe), reviews
+- `catalog`: services (duration, price, deposit), client groups with their own services and prices, booking links and their access, the booking rules (business, group, link, client)
+- `scheduling`: calendars, fixed start times, open windows, date changes, time off, availability engine
+- `booking`: appointments, public booking flow through a link, personal links, deposits and online payments (Stripe), reviews
 - `notifications`: everything the app sends or syncs on its own: emails, text reminders, Google Calendar
 - `shared`: cross-cutting infrastructure, used by every module
 
 Each module has `api / application / domain / infrastructure`. `ModuleArchitectureTest` (ArchUnit) enforces the dependency direction.
+
+## How the booking setup works
+
+Nothing about a particular group of clients is in the code: groups, calendars, services, start times and links are all data that the owner creates in the panel.
+
+- **Calendar**: one diary. Appointments on one calendar can never overlap, whichever group or link they came from (the database refuses it too). Time off can apply to one calendar or to all of them. Settings > Calendars.
+- **Group** (Groups screen): a set of clients with its own calendar, services, prices and rules. Clients never see the group, only the links.
+- **Service**: lives once in the catalog with its duration, price and deposit. A group offers it and may override the price. A service is either on fixed start times or flexible (placed anywhere inside the group's open windows).
+- **Booking link**: the address a client opens (`/book/<readable-name>-<random-tail>`). A link belongs to one group, can be unlisted, can expire, can stop after a number of bookings, can be revoked or regenerated, and can narrow the group's services. Every inactive link gives the same "no longer active" message. A **personal link** is made for one client from her client sheet: her details are filled in, and it can offer extra start times on single dates.
+- **Rules** follow one chain: business, then group, then link, then client. An empty field inherits; `0` and "hidden" are real values. A client's own rules apply only when she books through her personal link or the owner books her. A client blocked from online booking is refused on every link.
+- **What the client does** is a rule too: pick a service, a preset service, or only pick a time (no service is attached to the booking).
+
+### Setting up Miss Laura's real setup
+
+Do this in the panel; no code or migration is involved.
+
+1. **Services**: add "Afro Braids" with its real duration and price, scheduling "Fixed start times".
+2. **Settings > Calendars**: keep the calendar "Miss Laura". Both groups use it, so the two groups share one agenda.
+3. **Settings > Business > Defaults for every group**: "Clients only pick a time", with the length of the appointment (360 minutes). Both groups inherit it.
+4. **Groups**: create two groups on the calendar "Miss Laura".
+   - "African" (red): offers Afro Braids, prices hidden (Rules tab), fixed start times Monday to Friday 10:00 and 16:30 (Availability screen).
+   - "American" (green): offers Afro Braids, prices shown, the same weekday times plus the weekend times she wants.
+5. **Links** (Links tab of each group): one link per group named "Afro Braids with Miss Laura", unlisted. Send each group its own link; the random tail keeps it unguessable. To stop sharing one, revoke it or regenerate it for a fresh address.
+6. Her agreed price, manual payment and the other group-specific rules come with the next parts of the refactor (`docs/REFACTOR_BOOKING_LINKS.md`).
+
+Booking 10:00 on Monday through one group's link removes Monday 10:00 for the other group too, because they share the calendar. To let them book in parallel, give one group its own calendar (Groups > Details > Calendar); the app checks that no upcoming appointments would overlap before it moves them.
 
 ## Integrations
 
@@ -60,7 +86,7 @@ The first start downloads the dependencies and takes a few minutes. After a Java
 
 Without Docker, with Java 17 and Node 22 installed: `./pf.sh` (Linux, macOS) or `pf.bat` (Windows).
 
-- Frontend: http://localhost:5175 (owner panel), http://localhost:5175/book (public booking page)
+- Frontend: http://localhost:5175 (owner panel), http://localhost:5175/book (public booking page: lists the links marked as listed; every link also has its own address)
 - Backend: http://localhost:8081/swagger-ui.html
 
 ## Tests

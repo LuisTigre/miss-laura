@@ -30,14 +30,15 @@ public class PublicAppointmentController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Book a time slot without an account",
-            description = "Re-checks the slot inside the transaction. Phone or email is required.")
+            description = "Re-checks the link, the service and the slot inside the transaction. Phone or email is required.")
     @ApiResponse(responseCode = "201", description = "Booked")
     @ApiResponse(responseCode = "400", description = "Missing or invalid name, contact details or time")
-    @ApiResponse(responseCode = "404", description = "Unknown or inactive service")
+    @ApiResponse(responseCode = "404", description = "Inactive, revoked, expired or used-up link (always the same message), or a service the link does not offer")
+    @ApiResponse(responseCode = "403", description = "This client may not book online")
     @ApiResponse(responseCode = "409", description = "The slot was just taken or is no longer bookable")
     public PublicAppointmentResponse book(@RequestBody PublicBookingRequest request) {
         return PublicAppointmentResponse.from(booking.bookPublic(new PublicBookingCommand(
-                request.serviceSlug(), request.startAt(), request.fullName(), request.phone(),
+                request.linkSlug(), request.serviceId(), request.startAt(), request.fullName(), request.phone(),
                 request.email(), request.notes(), request.website())));
     }
 

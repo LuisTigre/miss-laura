@@ -37,9 +37,35 @@ class OwnerSecurityIT {
                 put("/api/owner/services/" + id),
                 delete("/api/owner/services/" + id),
                 put("/api/owner/services/order"),
-                get("/api/owner/availability?durationMinutes=60&from=2027-01-04&to=2027-01-05"),
-                get("/api/owner/weekly-hours"),
-                put("/api/owner/weekly-hours"),
+                get("/api/owner/availability?groupId=" + id + "&durationMinutes=60&from=2027-01-04&to=2027-01-05"),
+                get("/api/owner/calendars"),
+                post("/api/owner/calendars"),
+                put("/api/owner/calendars/" + id),
+                get("/api/owner/groups"),
+                get("/api/owner/groups/" + id),
+                post("/api/owner/groups"),
+                put("/api/owner/groups/" + id),
+                post("/api/owner/groups/" + id + "/duplicate"),
+                put("/api/owner/groups/" + id + "/services"),
+                get("/api/owner/groups/" + id + "/slots"),
+                put("/api/owner/groups/" + id + "/slots"),
+                get("/api/owner/groups/" + id + "/open-windows"),
+                put("/api/owner/groups/" + id + "/open-windows"),
+                get("/api/owner/groups/" + id + "/calendar-move-check?calendarId=" + id),
+                get("/api/owner/slot-overrides?from=2027-01-01&to=2027-01-31"),
+                put("/api/owner/slot-overrides"),
+                delete("/api/owner/slot-overrides/" + id),
+                get("/api/owner/booking-links"),
+                get("/api/owner/booking-links/" + id),
+                post("/api/owner/booking-links"),
+                put("/api/owner/booking-links/" + id),
+                post("/api/owner/booking-links/" + id + "/revoke"),
+                post("/api/owner/booking-links/" + id + "/regenerate"),
+                put("/api/owner/booking-links/" + id + "/access"),
+                post("/api/owner/booking-links/personal"),
+                put("/api/owner/clients/" + id + "/group"),
+                put("/api/owner/clients/" + id + "/booking-blocked"),
+                put("/api/owner/clients/" + id + "/rules"),
                 get("/api/owner/time-blocks" + RANGE),
                 post("/api/owner/time-blocks"),
                 delete("/api/owner/time-blocks/" + id),
@@ -96,6 +122,6 @@ class OwnerSecurityIT {
     @Test
     void publicEndpointsStayOpen() throws Exception {
         mvc.perform(get("/api/public/business")).andExpect(status().isOk());
-        mvc.perform(get("/api/public/services")).andExpect(status().isOk());
+        mvc.perform(get("/api/public/links")).andExpect(status().isOk());
     }
 }

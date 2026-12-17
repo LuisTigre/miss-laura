@@ -7,19 +7,20 @@ import type {
   PublicBusiness,
   PublicReview,
   PublicReviewList,
-  PublicService,
+  PublicLinkPage,
+  PublicLinkSummary,
   ReviewInvitation,
 } from './types';
 
 export const getBusiness = () => publicApi.get<PublicBusiness>('/api/public/business').then((r) => r.data);
 
-export const getServices = () => publicApi.get<PublicService[]>('/api/public/services').then((r) => r.data);
+export const getLinks = () => publicApi.get<PublicLinkSummary[]>('/api/public/links').then((r) => r.data);
 
-export const getService = (slug: string) =>
-  publicApi.get<PublicService>(`/api/public/services/${encodeURIComponent(slug)}`).then((r) => r.data);
+export const getLinkPage = (slug: string) =>
+  publicApi.get<PublicLinkPage>(`/api/public/links/${encodeURIComponent(slug)}`).then((r) => r.data);
 
-export const getAvailability = (service: string, from: string, to: string) =>
-  publicApi.get<Availability>('/api/public/availability', { params: { service, from, to } }).then((r) => r.data);
+export const getAvailability = (link: string, service: string | undefined, from: string, to: string) =>
+  publicApi.get<Availability>('/api/public/availability', { params: { link, service, from, to } }).then((r) => r.data);
 
 export const bookAppointment = (request: BookingRequest) =>
   publicApi.post<PublicAppointment>('/api/public/appointments', request).then((r) => r.data);

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 public record AvailabilityResponse(
-        String serviceSlug,
+        String linkSlug,
         String timeZone,
         int durationMinutes,
         @Schema(description = "Every requested date in the business time zone, with its free start times as UTC instants (empty when none)")

@@ -26,7 +26,10 @@ export default function RescheduleSheet({
   const [error, setError] = useState<string | null>(null);
   const duration = Math.round((new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000);
 
-  const slots = useSlots(duration, day, appointment.id);
+  const query = appointment.groupId
+    ? { groupId: appointment.groupId, ...(appointment.serviceId ? { serviceId: appointment.serviceId } : { durationMinutes: duration }) }
+    : null;
+  const slots = useSlots(query, day, appointment.id);
 
   const save = async () => {
     if (!slot) return;
@@ -57,6 +60,7 @@ export default function RescheduleSheet({
           }}
           value={slot}
           onChange={setSlot}
+          allowCustom
         />
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">

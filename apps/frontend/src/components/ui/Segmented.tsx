@@ -16,7 +16,7 @@ export default function Segmented<T extends string>({ value, options, onChange, 
           role="tab"
           aria-selected={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+          className={`whitespace-nowrap rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition-colors ${
             option.value === value ? 'bg-brand text-on-brand' : 'text-text-dimmed hover:text-text-main'
           }`}
         >

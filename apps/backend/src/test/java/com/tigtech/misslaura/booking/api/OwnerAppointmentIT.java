@@ -4,7 +4,7 @@ import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.application.ServiceCommand;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.TimeBlockService;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.MutableClock;
 import com.tigtech.misslaura.support.TestClockConfig;
@@ -40,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(TestClockConfig.class)
+@Import({TestClockConfig.class, BookingFixture.class})
 @Transactional
 class OwnerAppointmentIT {
 
@@ -53,7 +53,7 @@ class OwnerAppointmentIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     TimeBlockService blocks;
     @Autowired
@@ -69,7 +69,7 @@ class OwnerAppointmentIT {
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)) {
             week.add(new WeeklyRange(day, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
     }
 
     private ResultActions createRaw(String startAt, String clientPart) throws Exception {
@@ -110,13 +110,14 @@ class OwnerAppointmentIT {
     }
 
     @Test
-    void bookingStillRespectsHoursBlocksAndOtherAppointments() throws Exception {
+    void theOwnerMayBookAnyCustomTimeButNotOverOtherAppointmentsOrTimeOff() throws Exception {
         createAndGetId(TUESDAY_9, "Anna", "600100200");
 
         create("2027-01-05T09:00:00Z", "Beata", "600100300").andExpect(status().isConflict());
-        create("2027-01-05T06:00:00Z", "Beata", "600100300").andExpect(status().isConflict());
-        create("2027-01-07T08:00:00Z", "Beata", "600100300").andExpect(status().isConflict());
-        blocks.create(Instant.parse("2027-01-05T11:00:00Z"), Instant.parse("2027-01-05T12:00:00Z"), "Lunch");
+        // Outside every open window (07:00 Warsaw, and a Thursday): the owner is not held to the group's hours.
+        create("2027-01-05T06:00:00Z", "Beata", "600100300").andExpect(status().isCreated());
+        create("2027-01-07T08:00:00Z", "Carla", "600100400").andExpect(status().isCreated());
+        blocks.create(Instant.parse("2027-01-05T11:00:00Z"), Instant.parse("2027-01-05T12:00:00Z"), "Lunch", null);
         create("2027-01-05T11:30:00Z", "Beata", "600100300").andExpect(status().isConflict());
         create(TUESDAY_13, "Beata", "600100300").andExpect(status().isCreated());
     }
@@ -178,7 +179,7 @@ class OwnerAppointmentIT {
                 .andExpect(jsonPath("$.endAt").value("2027-01-05T14:00:00Z"));
 
         // The old time is free again.
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-05"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-05&to=2027-01-05"))
                 .andExpect(jsonPath("$.days['2027-01-05']", hasItem(TUESDAY_9)))
                 .andExpect(jsonPath("$.days['2027-01-05']", not(hasItem(TUESDAY_13))));
     }
@@ -213,7 +214,7 @@ class OwnerAppointmentIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"))
                 .andExpect(jsonPath("$.cancelledAt").isNotEmpty());
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-05"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-05&to=2027-01-05"))
                 .andExpect(jsonPath("$.days['2027-01-05']", hasItem(TUESDAY_9)));
 
         mvc.perform(post("/api/owner/appointments/" + id + "/reschedule").with(Users.owner())
@@ -307,18 +308,18 @@ class OwnerAppointmentIT {
         String id = createAndGetId(TUESDAY_9, "Anna", "600100200");
 
         // Monday 10:00 Warsaw is two hours from "now": not for the public, but fine for the owner.
-        mvc.perform(get("/api/owner/availability?durationMinutes=120&from=2027-01-04&to=2027-01-05").with(Users.owner()))
+        mvc.perform(get("/api/owner/availability?groupId=" + fixture.group().id() + "&durationMinutes=120&from=2027-01-04&to=2027-01-05").with(Users.owner()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days['2027-01-04']", hasItem(MONDAY_10)))
                 .andExpect(jsonPath("$.days['2027-01-05']", not(hasItem(TUESDAY_9))));
-        mvc.perform(get("/api/owner/availability?durationMinutes=120&from=2027-01-05&to=2027-01-05&excludeAppointmentId=" + id)
+        mvc.perform(get("/api/owner/availability?groupId=" + fixture.group().id() + "&durationMinutes=120&from=2027-01-05&to=2027-01-05&excludeAppointmentId=" + id)
                         .with(Users.owner()))
                 .andExpect(jsonPath("$.days['2027-01-05']", hasItem(TUESDAY_9)));
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-04&to=2027-01-04"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-04&to=2027-01-04"))
                 .andExpect(jsonPath("$.days['2027-01-04']", not(hasItem(MONDAY_10))));
-        mvc.perform(get("/api/owner/availability?durationMinutes=0&from=2027-01-04&to=2027-01-05").with(Users.owner()))
+        mvc.perform(get("/api/owner/availability?groupId=" + fixture.group().id() + "&durationMinutes=0&from=2027-01-04&to=2027-01-05").with(Users.owner()))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/owner/availability?durationMinutes=60&from=2027-01-04&to=2027-01-05"))
+        mvc.perform(get("/api/owner/availability?groupId=" + fixture.group().id() + "&durationMinutes=60&from=2027-01-04&to=2027-01-05"))
                 .andExpect(status().isUnauthorized());
     }
 }

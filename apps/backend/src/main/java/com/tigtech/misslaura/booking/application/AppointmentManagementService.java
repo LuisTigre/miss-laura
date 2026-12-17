@@ -9,6 +9,13 @@ import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
 import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
 import com.tigtech.misslaura.booking.infrastructure.ClientRepository;
 import com.tigtech.misslaura.catalog.application.CatalogService;
+import com.tigtech.misslaura.catalog.application.ClientGroupService;
+import com.tigtech.misslaura.catalog.application.RulesResolver;
+import com.tigtech.misslaura.catalog.domain.CalendarDirectory;
+import com.tigtech.misslaura.catalog.domain.ClientGroupView;
+import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
+import com.tigtech.misslaura.catalog.domain.OfferedService;
+import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
@@ -20,6 +27,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** What the owner can do with appointments: see them, book for a client, move, cancel and mark them. */
@@ -30,18 +38,27 @@ public class AppointmentManagementService {
     private final ClientRepository clientRepository;
     private final ClientService clients;
     private final CatalogService catalog;
+    private final ClientGroupService groups;
+    private final RulesResolver rules;
+    private final CalendarDirectory calendars;
+    private final BusinessSettingsService settings;
     private final AvailabilityService availability;
     private final AppointmentEvents events;
     private final PaymentService payments;
     private final Clock clock;
 
     public AppointmentManagementService(AppointmentRepository appointments, ClientRepository clientRepository,
-                                        ClientService clients, CatalogService catalog, AvailabilityService availability,
+                                        ClientService clients, CatalogService catalog, ClientGroupService groups, RulesResolver rules,
+                                        CalendarDirectory calendars, BusinessSettingsService settings, AvailabilityService availability,
                                         AppointmentEvents events, PaymentService payments, Clock clock) {
         this.appointments = appointments;
         this.clientRepository = clientRepository;
         this.clients = clients;
         this.catalog = catalog;
+        this.groups = groups;
+        this.rules = rules;
+        this.calendars = calendars;
+        this.settings = settings;
         this.availability = availability;
         this.events = events;
         this.payments = payments;
@@ -62,30 +79,50 @@ public class AppointmentManagementService {
         return load(id).toView();
     }
 
-    /** The owner may book at short notice: the minimum notice is ignored, everything else still applies. */
+    /**
+     * The owner may book any time that is free on the calendar: she is not limited to the group's slots or windows,
+     * and the minimum notice is ignored. Only a time that is already taken is refused.
+     */
     @Transactional
     public AppointmentView create(OwnerBookingCommand command) {
         if (command.startAt() == null) {
             throw ApplicationException.badRequest("Please choose a time.");
         }
-        ServiceView service = catalog.findById(command.serviceId())
+        ServiceView service = command.serviceId() == null ? null : catalog.findById(command.serviceId())
                 .orElseThrow(() -> ApplicationException.notFound("Service not found."));
         ClientEntity client = resolveClient(command);
-        Instant start = command.startAt();
-        if (!availability.isSlotFree(service.durationMinutes(), start, true, null)) {
-            throw ApplicationException.conflict("That time is not free.");
+        ClientGroupView group = resolveGroup(command, client);
+        EffectiveBookingRules effective = rules.forLink(group, null, client.ruleSet());
+        int minutes = service != null ? service.durationMinutes()
+                : command.durationMinutes() != null ? command.durationMinutes() : effective.timeOnlyDurationMinutes();
+        if (minutes < 1 || minutes > 24 * 60) {
+            throw ApplicationException.badRequest("The appointment length must be between 1 minute and 24 hours.");
         }
         if (command.priceCents() != null && command.priceCents() < 0) {
             throw ApplicationException.badRequest("Price cannot be negative.");
         }
+        UUID calendarId = command.calendarId() == null ? group.calendarId() : command.calendarId();
+        if (!calendars.exists(calendarId)) {
+            throw ApplicationException.notFound("Calendar not found.");
+        }
+        Instant start = command.startAt();
+        Instant end = start.plus(Duration.ofMinutes(minutes));
+        Duration buffer = Duration.ofMinutes(effective.bufferMinutes());
+        if (!availability.isCalendarFree(calendarId, start, end, effective.bufferMinutes(), null)) {
+            throw ApplicationException.conflict("That time is not free.");
+        }
 
+        int price = service == null ? 0 : groups.offered(group.id()).stream()
+                .filter(o -> o.service().id().equals(service.id())).findFirst().map(OfferedService::priceCents).orElse(service.priceCents());
         AppointmentEntity appointment = new AppointmentEntity();
-        appointment.setServiceId(service.id());
+        appointment.setServiceId(service == null ? null : service.id());
+        appointment.setServiceName(service == null ? group.name() : service.name());
+        appointment.setCalendarId(calendarId);
+        appointment.setGroupId(group.id());
         appointment.setClient(client);
-        appointment.place(start, start.plus(Duration.ofMinutes(service.durationMinutes())), availability.buffer());
+        appointment.place(start, end, buffer);
         appointment.setStatus(AppointmentStatus.CONFIRMED);
-        appointment.setPriceCents(command.priceCents() == null ? service.priceCents() : command.priceCents());
-        appointment.setServiceName(service.name());
+        appointment.setPriceCents(command.priceCents() == null ? price : command.priceCents());
         appointment.setClientNotes(BookingService.blankToNull(command.notes()));
         appointment.setOwnerNotes(BookingService.blankToNull(command.ownerNotes()));
         appointment.setSource(AppointmentSource.OWNER);
@@ -95,6 +132,7 @@ public class AppointmentManagementService {
         return saved.toView();
     }
 
+    /** Moves an appointment to any time that is free on its calendar. */
     @Transactional
     public AppointmentView reschedule(UUID id, Instant newStart) {
         AppointmentEntity appointment = load(id);
@@ -105,11 +143,12 @@ public class AppointmentManagementService {
             throw ApplicationException.badRequest("Please choose a time.");
         }
         Duration length = Duration.between(appointment.getStartAt(), appointment.getEndAt());
-        if (!availability.isSlotFree((int) length.toMinutes(), newStart, true, id)) {
+        int bufferMinutes = bufferOf(appointment);
+        if (!availability.isCalendarFree(appointment.getCalendarId(), newStart, newStart.plus(length), bufferMinutes, id)) {
             throw ApplicationException.conflict("That time is not free.");
         }
         Instant previousStart = appointment.getStartAt();
-        appointment.place(newStart, newStart.plus(length), availability.buffer());
+        appointment.place(newStart, newStart.plus(length), Duration.ofMinutes(bufferMinutes));
         AppointmentEntity saved = saveChecked(appointment);
         events.rescheduled(saved, previousStart);
         return saved.toView();
@@ -148,7 +187,8 @@ public class AppointmentManagementService {
                     : "This status change is not allowed.");
         }
         if (target == AppointmentStatus.CONFIRMED && !appointments
-                .findOverlappingExcluding(appointment.getStartAt(), appointment.getEndAt(), AppointmentStatus.HOLDING_SLOT, id)
+                .findOverlappingOnCalendarExcluding(appointment.getCalendarId(), appointment.getStartAt(), appointment.getEndAt(),
+                        AppointmentStatus.HOLDING_SLOT, id)
                 .isEmpty()) {
             throw ApplicationException.conflict("Another appointment is booked at that time.");
         }
@@ -181,6 +221,31 @@ public class AppointmentManagementService {
         AppointmentEntity appointment = load(id);
         appointment.setOwnerNotes(BookingService.blankToNull(ownerNotes));
         return appointments.save(appointment).toView();
+    }
+
+    private int bufferOf(AppointmentEntity appointment) {
+        ClientGroupView group = appointment.getGroupId() == null ? null : groups.find(appointment.getGroupId()).orElse(null);
+        return group == null ? settings.get().bufferMinutes() : rules.forLink(group, null, null).bufferMinutes();
+    }
+
+    private ClientGroupView resolveGroup(OwnerBookingCommand command, ClientEntity client) {
+        if (command.groupId() != null) {
+            return groups.get(command.groupId());
+        }
+        if (client.getGroupId() != null) {
+            Optional<ClientGroupView> own = groups.find(client.getGroupId()).filter(ClientGroupView::active);
+            if (own.isPresent()) {
+                return own.get();
+            }
+        }
+        if (command.serviceId() != null) {
+            Optional<ClientGroupView> offering = groups.defaultGroupFor(command.serviceId());
+            if (offering.isPresent()) {
+                return offering.get();
+            }
+        }
+        return groups.list().stream().filter(ClientGroupView::active).findFirst()
+                .orElseThrow(() -> ApplicationException.conflict("Create a client group first."));
     }
 
     private ClientEntity resolveClient(OwnerBookingCommand command) {

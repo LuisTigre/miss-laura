@@ -13,6 +13,7 @@ public record ServiceView(
         int depositCents,
         String currency,
         String color,
+        SchedulingMode schedulingMode,
         boolean active,
         int sortOrder
 ) {

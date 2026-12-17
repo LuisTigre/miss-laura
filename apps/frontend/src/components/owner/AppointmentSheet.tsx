@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { cancelAppointment, markDepositPaid, saveOwnerNotes, setAppointmentStatus } from '../../api/owner';
+import { cancelAppointment, listCalendars, listGroups, markDepositPaid, saveOwnerNotes, setAppointmentStatus } from '../../api/owner';
 import type { AppointmentStatus, OwnerAppointment } from '../../api/types';
+import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
 import { STATUS_LABEL } from '../../lib/status';
@@ -39,6 +40,10 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rescheduling, setRescheduling] = useState(false);
+  const groups = useAsync(listGroups, 'owner-groups');
+  const calendars = useAsync(listCalendars, 'owner-calendars');
+  const groupName = groups.data?.find((g) => g.id === appointment.groupId)?.name;
+  const calendarName = calendars.data?.find((c) => c.id === appointment.calendarId)?.name;
 
   const run = async (action: () => Promise<OwnerAppointment>) => {
     setBusy(true);
@@ -72,7 +77,7 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
 
   return (
     <>
-      <StackSheet level={level} title={appointment.clientName} subtitle={appointment.serviceName} actions={<StatusPill status={appointment.status} />} onClose={onClose}>
+      <StackSheet level={level} title={appointment.clientName} subtitle={appointment.serviceName ?? 'Time only, no service yet'} actions={<StatusPill status={appointment.status} />} onClose={onClose}>
         <div className="px-4 pt-3">
           <div className="divide-y divide-hud-border">
             <Line icon="event">
@@ -81,6 +86,12 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
                 {formatTime(appointment.startAt)} – {formatTime(appointment.endAt)} · {formatDuration(duration)}
               </div>
             </Line>
+            {(groupName || calendarName) && (
+              <Line icon="diversity_3">
+                <div className="font-semibold">{groupName ?? 'Group'}</div>
+                {calendarName && <div className="text-[13px] text-text-dimmed">Calendar {calendarName}</div>}
+              </Line>
+            )}
             <Line icon="payments">
               <span className="font-semibold">{formatMoney(appointment.priceCents)}</span>
               {appointment.depositCents > 0 && (

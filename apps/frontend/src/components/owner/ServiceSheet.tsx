@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { createService, updateService } from '../../api/owner';
-import type { OwnerService } from '../../api/types';
-import { bookingLink } from '../../lib/links';
-import { centsFromInput, inputFromCents } from '../../lib/money';
+import type { OwnerService, SchedulingMode } from '../../api/types';
+import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
-import CopyButton from '../ui/CopyButton';
+import SectionLabel from '../ui/SectionLabel';
+import Segmented from '../ui/Segmented';
 import Field from '../ui/Field';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
@@ -30,6 +30,7 @@ export default function ServiceSheet({
   const [deposit, setDeposit] = useState(service && service.depositCents > 0 ? inputFromCents(service.depositCents) : '');
   const [color, setColor] = useState(service?.color ?? COLORS[0]);
   const [active, setActive] = useState(service?.active ?? true);
+  const [mode, setMode] = useState<SchedulingMode>(service?.schedulingMode ?? 'FLEXIBLE');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +52,7 @@ export default function ServiceSheet({
         currency: service?.currency ?? 'PLN',
         color,
         active,
+        schedulingMode: mode,
       };
       if (service) await updateService(service.id, input);
       else await createService(input);
@@ -122,10 +124,42 @@ export default function ServiceSheet({
           <Toggle checked={active} onChange={setActive} label="Bookable online" />
         </div>
 
+        <div>
+          <SectionLabel className="mb-2">How it is scheduled</SectionLabel>
+          <Segmented
+            label="Scheduling mode"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'FLEXIBLE', label: 'Open windows' },
+              { value: 'FIXED_SLOTS', label: 'Fixed start times' },
+            ]}
+          />
+          <p className="mt-1.5 text-[12px] text-text-dimmed">
+            {mode === 'FIXED_SLOTS'
+              ? 'Clients can only start at the times you list for each group, for example 09:00 and 14:00.'
+              : 'Clients can start at any time inside the open windows of the group, as long as the service fits.'}
+          </p>
+        </div>
+
         {service && (
-          <div className="flex items-center justify-between gap-3 text-[12px] text-text-dimmed">
-            <span className="min-w-0 truncate">{bookingLink(service.slug)}</span>
-            <CopyButton text={bookingLink(service.slug)} label="Copy booking link" />
+          <div>
+            <SectionLabel className="mb-2">Offered in groups</SectionLabel>
+            {service.usedBy.length === 0 ? (
+              <p className="text-[13px] text-text-dimmed">No group offers this service yet. Add it to a group on the Groups screen.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {service.usedBy.map((g) => (
+                  <li key={g.groupId} className="flex items-center justify-between gap-2 text-[14px]">
+                    <span className="font-semibold">{g.groupName}</span>
+                    <span className="text-text-dimmed">
+                      {formatMoney(g.priceCents, service.currency)}
+                      {g.priceOverridden && ' (group price)'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getWeeklyHours, listAppointments, listServices, listTimeBlocks } from '../../api/owner';
+import { listAppointments, listCalendars, listGroups, listTimeBlocks } from '../../api/owner';
 import type { OwnerAppointment, TimeBlock } from '../../api/types';
 import AppointmentSheet from '../../components/owner/AppointmentSheet';
 import BlockSheet from '../../components/owner/BlockSheet';
@@ -9,6 +9,7 @@ import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
 import TimeGrid from '../../components/owner/TimeGrid';
 import StackSheet from '../../components/Shared/StackSheet';
 import ErrorNotice from '../../components/ui/ErrorNotice';
+import Chips from '../../components/ui/Chips';
 import Segmented from '../../components/ui/Segmented';
 import Spinner from '../../components/ui/Spinner';
 import { useHeaderAction } from '../../contexts/HeaderActionsContext';
@@ -56,6 +57,8 @@ export default function CalendarPage() {
   const [view, setView] = useState<View>(() => (window.matchMedia('(min-width: 768px)').matches ? 'week' : 'day'));
   const [anchor, setAnchor] = useState<DayKey>(todayKey());
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [calendarFilter, setCalendarFilter] = useState('all');
+  const [groupFilter, setGroupFilter] = useState('all');
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -67,16 +70,30 @@ export default function CalendarPage() {
   const data = useAsync(async () => {
     const from = dayStart(first);
     const to = dayStart(addDays(last, 1));
-    const [appointments, blocks, hours, services] = await Promise.all([
+    const [appointments, blocks, groups, calendars] = await Promise.all([
       listAppointments(from, to),
       listTimeBlocks(from, to),
-      getWeeklyHours(),
-      listServices(),
+      listGroups(),
+      listCalendars(),
     ]);
-    return { appointments: appointments.filter((a) => a.status !== 'CANCELLED'), blocks, hours, services };
+    return { appointments: appointments.filter((a) => a.status !== 'CANCELLED'), blocks, groups, calendars };
   }, `calendar:${first}:${last}`);
 
   useHeaderAction('New appointment', () => setSheet({ kind: 'new' }));
+
+  const groups = useMemo(() => data.data?.groups ?? [], [data.data]);
+  const calendars = (data.data?.calendars ?? []).filter((c) => c.active);
+  const colorOf = useMemo(() => {
+    const byGroup = new Map(groups.map((g) => [g.id, g.color]));
+    return (a: OwnerAppointment) => (a.groupId ? byGroup.get(a.groupId) : undefined) ?? 'var(--brand)';
+  }, [groups]);
+  const visible = useMemo(() => {
+    const appointments = (data.data?.appointments ?? []).filter(
+      (a) => (calendarFilter === 'all' || a.calendarId === calendarFilter) && (groupFilter === 'all' || a.groupId === groupFilter),
+    );
+    const blocks = (data.data?.blocks ?? []).filter((b) => calendarFilter === 'all' || b.calendarId === null || b.calendarId === calendarFilter);
+    return { appointments, blocks };
+  }, [data.data, calendarFilter, groupFilter]);
 
   const step = (direction: 1 | -1) => {
     if (view === 'day') setAnchor(addDays(anchor, direction));
@@ -139,6 +156,32 @@ export default function CalendarPage() {
             ]}
           />
         </div>
+        {calendars.length > 1 && (
+          <div className="mt-2">
+            <Chips
+              label="Calendar"
+              value={calendarFilter}
+              onChange={(next) => {
+                setCalendarFilter(next);
+                setGroupFilter('all');
+              }}
+              options={[{ value: 'all', label: 'All calendars' }, ...calendars.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
+            />
+          </div>
+        )}
+        {groups.length > 1 && (
+          <div className="mt-2">
+            <Chips
+              label="Group"
+              value={groupFilter}
+              onChange={setGroupFilter}
+              options={[
+                { value: 'all', label: 'All groups' },
+                ...groups.filter((g) => calendarFilter === 'all' || g.calendarId === calendarFilter).map((g) => ({ value: g.id, label: g.name, color: g.color })),
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       {data.error && <ErrorNotice message={data.error} onRetry={data.reload} />}
@@ -147,10 +190,9 @@ export default function CalendarPage() {
       {data.data && view !== 'month' && (
         <TimeGrid
           days={days}
-          appointments={data.data.appointments}
-          blocks={data.data.blocks}
-          hours={data.data.hours}
-          services={data.data.services}
+          appointments={visible.appointments}
+          blocks={visible.blocks}
+          colorOf={colorOf}
           now={now}
           showDayHeaders={view === 'week'}
           onTapDay={openDay}
@@ -160,12 +202,12 @@ export default function CalendarPage() {
         />
       )}
       {data.data && view === 'month' && (
-        <MonthView month={anchor} appointments={data.data.appointments} blocks={data.data.blocks} services={data.data.services} now={now} onTapDay={openDay} />
+        <MonthView month={anchor} appointments={visible.appointments} blocks={visible.blocks} colorOf={colorOf} now={now} onTapDay={openDay} />
       )}
 
       {sheet?.kind === 'appointment' && <AppointmentSheet appointment={sheet.appointment} onClose={close} onChanged={changed} />}
       {sheet?.kind === 'new' && <NewAppointmentSheet initialStart={sheet.start} onClose={close} onCreated={afterCreate} />}
-      {sheet?.kind === 'block' && <BlockSheet initialStart={sheet.start} onClose={close} onCreated={afterCreate} />}
+      {sheet?.kind === 'block' && <BlockSheet initialStart={sheet.start} initialCalendarId={calendarFilter === 'all' ? null : calendarFilter} onClose={close} onCreated={afterCreate} />}
       {sheet?.kind === 'blockView' && <TimeBlockSheet block={sheet.block} onClose={close} onDeleted={afterCreate} />}
       {sheet?.kind === 'choose' && (
         <StackSheet

@@ -34,8 +34,19 @@ public class AppointmentEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "service_id", nullable = false)
+    /** Null for a time-only booking until the owner attaches a service. */
+    @Column(name = "service_id")
     private UUID serviceId;
+
+    /** The calendar this appointment occupies, copied from the group at booking time. */
+    @Column(name = "calendar_id", nullable = false)
+    private UUID calendarId;
+
+    @Column(name = "group_id")
+    private UUID groupId;
+
+    @Column(name = "booking_link_id")
+    private UUID bookingLinkId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "client_id", nullable = false)
@@ -58,7 +69,7 @@ public class AppointmentEntity {
     @Column(name = "price_cents", nullable = false)
     private int priceCents;
 
-    @Column(name = "service_name", nullable = false, length = 120)
+    @Column(name = "service_name", length = 120)
     private String serviceName;
 
     @Column(name = "client_notes", columnDefinition = "text")
@@ -106,6 +117,6 @@ public class AppointmentEntity {
     public AppointmentView toView() {
         return new AppointmentView(id, serviceId, serviceName, client.getId(), client.getFullName(), client.getPhone(),
                 client.getEmail(), startAt, endAt, status, priceCents, clientNotes, ownerNotes, cancelToken, source,
-                cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt);
+                cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt, calendarId, groupId, bookingLinkId);
     }
 }

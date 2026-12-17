@@ -2,7 +2,10 @@ package com.tigtech.misslaura.scheduling.infrastructure;
 
 import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import jakarta.persistence.Column;
+import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -59,6 +62,19 @@ public class BusinessSettingsEntity {
     @Column(name = "instagram_handle", length = 80)
     private String instagramHandle;
 
+    @Column(name = "show_prices", nullable = false)
+    private boolean showPrices = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "service_selection", nullable = false, length = 16)
+    private ServiceSelection serviceSelection = ServiceSelection.TIME_ONLY;
+
+    @Column(name = "default_service_id")
+    private UUID defaultServiceId;
+
+    @Column(name = "time_only_duration_minutes", nullable = false)
+    private int timeOnlyDurationMinutes = 360;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -71,7 +87,8 @@ public class BusinessSettingsEntity {
 
     public BusinessSettings toDomain() {
         return new BusinessSettings(businessName, timeZone, slotIntervalMinutes, minNoticeMinutes, maxAdvanceDays,
-                bufferMinutes, cancellationNoticeHours, bookingIntro, contactPhone, instagramHandle);
+                bufferMinutes, cancellationNoticeHours, bookingIntro, contactPhone, instagramHandle, showPrices, serviceSelection,
+                defaultServiceId, timeOnlyDurationMinutes);
     }
 
     public void apply(BusinessSettings settings) {
@@ -85,5 +102,9 @@ public class BusinessSettingsEntity {
         bookingIntro = settings.bookingIntro();
         contactPhone = settings.contactPhone();
         instagramHandle = settings.instagramHandle();
+        showPrices = settings.showPrices();
+        serviceSelection = settings.serviceSelection();
+        defaultServiceId = settings.defaultServiceId();
+        timeOnlyDurationMinutes = settings.timeOnlyDurationMinutes();
     }
 }

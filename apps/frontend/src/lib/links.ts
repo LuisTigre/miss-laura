@@ -1,4 +1,27 @@
-/** The public booking link, for the whole page or for one service. */
-export function bookingLink(slug?: string): string {
-  return `${window.location.origin}/book${slug ? `/${slug}` : ''}`;
+import type { LinkStatus } from '../api/types';
+
+/** The public booking index (listed links only). */
+export function bookingIndexLink(): string {
+  return `${window.location.origin}/book`;
 }
+
+/** The address of one booking link. The slug already carries its random tail. */
+export function linkUrl(slug: string): string {
+  return `${window.location.origin}/book/${slug}`;
+}
+
+export const LINK_STATUS_LABEL: Record<LinkStatus, string> = {
+  ACTIVE: 'Active',
+  INACTIVE: 'Switched off',
+  REVOKED: 'Revoked',
+  EXPIRED: 'Expired',
+  USED_UP: 'Used up',
+};
+
+export const LINK_STATUS_CLASS: Record<LinkStatus, string> = {
+  ACTIVE: 'bg-success/15 text-success',
+  INACTIVE: 'bg-hover text-text-dimmed',
+  REVOKED: 'bg-danger/10 text-danger',
+  EXPIRED: 'bg-warning/15 text-warning',
+  USED_UP: 'bg-warning/15 text-warning',
+};

@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { listServices, reorderServices } from '../../api/owner';
 import type { OwnerService } from '../../api/types';
 import ServiceSheet from '../../components/owner/ServiceSheet';
-import { bookingLink } from '../../lib/links';
-import CopyButton from '../../components/ui/CopyButton';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import Spinner from '../../components/ui/Spinner';
@@ -42,14 +40,6 @@ export default function ServicesPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <div className="flex items-center justify-between gap-3 border-b border-hud-border px-4 py-3">
-        <div className="min-w-0">
-          <div className="text-[14px] font-bold">Your booking link</div>
-          <div className="truncate text-[12px] text-text-dimmed">{bookingLink()}</div>
-        </div>
-        <CopyButton text={bookingLink()} label="Copy" />
-      </div>
-
       {data.error && <ErrorNotice message={data.error} onRetry={data.reload} />}
       {error && <ErrorNotice message={error} />}
       {data.loading && !data.data && <Spinner />}
@@ -69,6 +59,7 @@ export default function ServicesPage() {
                 <span className="block text-[12px] text-text-dimmed">
                   {formatDuration(service.durationMinutes)} · {formatMoney(service.priceCents, service.currency)}
                   {service.depositCents > 0 && ` · ${formatMoney(service.depositCents, service.currency)} deposit`}
+                  {` · ${service.schedulingMode === 'FIXED_SLOTS' ? 'Fixed times' : 'Open windows'}`}
                   {!service.active && ' · Hidden'}
                 </span>
               </span>

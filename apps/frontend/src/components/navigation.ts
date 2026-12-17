@@ -12,6 +12,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Calendar', short: 'Calendar', icon: 'calendar_month', end: true },
   { to: '/appointments', label: 'Appointments', short: 'Bookings', icon: 'event_available' },
   { to: '/services', label: 'Services', short: 'Services', icon: 'content_cut' },
+  { to: '/groups', label: 'Groups', short: 'Groups', icon: 'diversity_3' },
   { to: '/availability', label: 'Availability', short: 'Hours', icon: 'schedule' },
   { to: '/clients', label: 'Clients', short: 'Clients', icon: 'group' },
   { to: '/reviews', label: 'Reviews', short: 'Reviews', icon: 'star' },

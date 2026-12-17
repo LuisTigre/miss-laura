@@ -8,7 +8,7 @@ import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.application.ServiceCommand;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.notifications.application.NotificationTestConfig;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.MutableClock;
 import com.tigtech.misslaura.support.TestClockConfig;
@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestClockConfig.class, NotificationTestConfig.class})
+@Import({TestClockConfig.class, NotificationTestConfig.class, BookingFixture.class})
 @Transactional
 class ReviewIT {
 
@@ -51,7 +51,7 @@ class ReviewIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     AppointmentManagementService management;
     @Autowired
@@ -68,7 +68,7 @@ class ReviewIT {
         for (DayOfWeek d : DayOfWeek.values()) {
             week.add(new WeeklyRange(d, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
         day = 5;
     }
 

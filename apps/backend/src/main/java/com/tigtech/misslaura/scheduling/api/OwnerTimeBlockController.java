@@ -35,13 +35,14 @@ public class OwnerTimeBlockController {
         this.blocks = blocks;
     }
 
-    public record TimeBlockRequest(@NotNull Instant startAt, @NotNull Instant endAt, @Size(max = 200) String reason) {
+    public record TimeBlockRequest(@NotNull Instant startAt, @NotNull Instant endAt, @Size(max = 200) String reason,
+                                   UUID calendarId) {
     }
 
-    public record TimeBlockResponse(UUID id, Instant startAt, Instant endAt, String reason) {
+    public record TimeBlockResponse(UUID id, Instant startAt, Instant endAt, String reason, UUID calendarId) {
 
         static TimeBlockResponse from(TimeBlockView v) {
-            return new TimeBlockResponse(v.id(), v.startAt(), v.endAt(), v.reason());
+            return new TimeBlockResponse(v.id(), v.startAt(), v.endAt(), v.reason(), v.calendarId());
         }
     }
 
@@ -57,9 +58,10 @@ public class OwnerTimeBlockController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Block a time: a day off, a holiday or a few hours")
+    @Operation(summary = "Add time off: a day off, a holiday or a few hours",
+            description = "Without calendarId the whole business is closed; with one, only that calendar is off.")
     public TimeBlockResponse create(@Valid @RequestBody TimeBlockRequest request) {
-        return TimeBlockResponse.from(blocks.create(request.startAt(), request.endAt(), request.reason()));
+        return TimeBlockResponse.from(blocks.create(request.startAt(), request.endAt(), request.reason(), request.calendarId()));
     }
 
     @DeleteMapping("/{id}")

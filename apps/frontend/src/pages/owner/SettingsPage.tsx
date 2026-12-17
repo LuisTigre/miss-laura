@@ -1,12 +1,14 @@
 import { useSearchParams } from 'react-router-dom';
 import BusinessSettingsForm from '../../components/owner/BusinessSettingsForm';
+import CalendarsForm from '../../components/owner/CalendarsForm';
 import NotificationSettingsForm from '../../components/owner/NotificationSettingsForm';
 import Segmented from '../../components/ui/Segmented';
 
-type Tab = 'business' | 'notifications';
+type Tab = 'business' | 'calendars' | 'notifications';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'business', label: 'Business' },
+  { value: 'calendars', label: 'Calendars' },
   { value: 'notifications', label: 'Notifications' },
 ];
 
@@ -24,7 +26,9 @@ export default function SettingsPage() {
           onChange={(next) => setParams(next === 'business' ? {} : { tab: next }, { replace: true })}
         />
       </div>
-      {tab === 'business' ? <BusinessSettingsForm /> : <NotificationSettingsForm />}
+      {tab === 'business' && <BusinessSettingsForm />}
+      {tab === 'calendars' && <CalendarsForm />}
+      {tab === 'notifications' && <NotificationSettingsForm />}
     </>
   );
 }

@@ -12,7 +12,7 @@ import com.tigtech.misslaura.notifications.domain.NotificationSettings;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.MutableClock;
 import com.tigtech.misslaura.support.TestClockConfig;
@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestClockConfig.class, NotificationTestConfig.class})
+@Import({TestClockConfig.class, NotificationTestConfig.class, BookingFixture.class})
 @Transactional
 class NotificationFlowIT {
 
@@ -55,7 +55,7 @@ class NotificationFlowIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     AppointmentManagementService management;
     @Autowired
@@ -82,7 +82,7 @@ class NotificationFlowIT {
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)) {
             week.add(new WeeklyRange(day, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
         settings.update(new NotificationSettings("laura@example.com", true, true, true, 24));
     }
 
@@ -90,7 +90,7 @@ class NotificationFlowIT {
         String emailJson = email == null ? "null" : "\"" + email + "\"";
         String body = mvc.perform(post("/api/public/appointments").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"serviceSlug": "braids", "startAt": "%s", "fullName": "Anna Kowalska", "phone": "+48 600 100 200", "email": %s}
+                                {"linkSlug": "braids", "startAt": "%s", "fullName": "Anna Kowalska", "phone": "+48 600 100 200", "email": %s}
                                 """.formatted(startAt, emailJson)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return body.replaceAll(".*\"cancelToken\":\"([^\"]+)\".*", "$1");

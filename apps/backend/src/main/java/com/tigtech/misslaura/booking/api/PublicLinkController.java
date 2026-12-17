@@ -1,0 +1,143 @@
+package com.tigtech.misslaura.booking.api;
+
+import com.tigtech.misslaura.booking.application.PublicLinkService;
+import com.tigtech.misslaura.catalog.application.BookingLinkService;
+import com.tigtech.misslaura.catalog.domain.BookingLinkView;
+import com.tigtech.misslaura.catalog.domain.OfferedService;
+import com.tigtech.misslaura.catalog.domain.ServiceSelection;
+import com.tigtech.misslaura.catalog.domain.ServiceView;
+import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
+import com.tigtech.misslaura.scheduling.domain.Slot;
+import com.tigtech.misslaura.shared.domain.ApplicationException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** The public face of a booking link. Everything is scoped to the link: nothing of another group is ever sent. */
+@RestController
+@RequestMapping("/api/public")
+@Tag(name = "Public booking")
+@SecurityRequirements
+public class PublicLinkController {
+
+    static final int MAX_DAYS = 62;
+
+    private final BookingLinkService links;
+    private final PublicLinkService publicLinks;
+    private final BusinessSettingsService settings;
+
+    public PublicLinkController(BookingLinkService links, PublicLinkService publicLinks, BusinessSettingsService settings) {
+        this.links = links;
+        this.publicLinks = publicLinks;
+        this.settings = settings;
+    }
+
+    public record LinkSummary(String slug, String name, String description) {
+    }
+
+    public record PublicService(
+            UUID id, String name, String description, int durationMinutes,
+            @Schema(description = "Null when prices are hidden for this link") Integer priceCents,
+            @Schema(description = "Null when prices are hidden for this link") Integer depositCents,
+            String currency
+    ) {
+    }
+
+    public record Prefill(String fullName, String phone, String email) {
+    }
+
+    public record LinkPageResponse(
+            String slug,
+            String name,
+            String description,
+            String businessName,
+            String bookingIntro,
+            String timeZone,
+            ServiceSelection serviceSelection,
+            boolean showPrices,
+            @Schema(description = "How far ahead this link can be booked, under its rules") int maxAdvanceDays,
+            int cancellationNoticeHours,
+            @Schema(description = "CLIENT_CHOOSES: the services to pick from. PRESET: the one service that will be booked. TIME_ONLY: empty.")
+            List<PublicService> services,
+            @Schema(description = "Length of a time-only booking; null otherwise") Integer timeOnlyDurationMinutes,
+            @Schema(description = "Only for a personal link: her known details, to prefill the form") Prefill prefill,
+            boolean personal
+    ) {
+    }
+
+    public record PublicAvailabilityResponse(String linkSlug, String timeZone, int durationMinutes, Map<LocalDate, List<Instant>> days) {
+    }
+
+    @GetMapping("/links")
+    @Operation(summary = "The booking links listed on the public index",
+            description = "Only listed, usable, non-personal links. Unlisted links are reachable only by their address.")
+    public List<LinkSummary> list() {
+        return links.listPublic().stream().map(PublicLinkController::summary).toList();
+    }
+
+    @GetMapping("/links/{slug}")
+    @Operation(summary = "What a visitor of this link sees: its services and prices, per its rules")
+    @ApiResponse(responseCode = "404", description = "Unknown, inactive, revoked, expired or used-up link: always the same message")
+    public LinkPageResponse page(@PathVariable String slug) {
+        PublicLinkService.Page page = publicLinks.page(slug);
+        var resolved = page.resolved();
+        var rules = resolved.rules();
+        var settingsView = settings.get();
+        BookingLinkView link = resolved.context().link();
+        List<PublicService> services = page.services().stream().map(o -> service(o, rules.showPrices())).toList();
+        Prefill prefill = resolved.client().map(c -> new Prefill(c.getFullName(), c.getPhone(), c.getEmail())).orElse(null);
+        return new LinkPageResponse(link.slug(), link.name(), link.description(), settingsView.businessName(), settingsView.bookingIntro(),
+                settingsView.timeZone(), rules.serviceSelection(), rules.showPrices(), rules.maxAdvanceDays(), rules.cancellationNoticeHours(), services,
+                rules.serviceSelection() == ServiceSelection.TIME_ONLY ? rules.timeOnlyDurationMinutes() : null, prefill, link.isPersonal());
+    }
+
+    @GetMapping("/availability")
+    @Operation(summary = "Free start times for a link, per day",
+            description = "Only the times this link offers, under its rules: fixed slots or open windows, minimum notice, maximum advance and "
+                    + "the occupancy of its calendar. service is needed only when the client chooses. At most 62 days per call.")
+    @ApiResponse(responseCode = "404", description = "Inactive link (always the same message) or a service the link does not offer")
+    public PublicAvailabilityResponse availability(
+            @RequestParam String link,
+            @RequestParam(required = false) UUID service,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        if (to.isBefore(from)) {
+            throw ApplicationException.badRequest("\"to\" must not be before \"from\".");
+        }
+        if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_DAYS) {
+            throw ApplicationException.badRequest("Ask for at most " + MAX_DAYS + " days at a time.");
+        }
+        PublicLinkService.Resolved resolved = publicLinks.resolve(link);
+        PublicLinkService.Selection selection = publicLinks.select(resolved, service);
+        Map<LocalDate, List<Slot>> slots = publicLinks.freeSlots(resolved, selection, from, to);
+        Map<LocalDate, List<Instant>> days = new LinkedHashMap<>();
+        slots.forEach((date, list) -> days.put(date, list.stream().map(Slot::start).toList()));
+        return new PublicAvailabilityResponse(link, settings.get().timeZone(), selection.durationMinutes(), days);
+    }
+
+    private static LinkSummary summary(BookingLinkView link) {
+        return new LinkSummary(link.slug(), link.name(), link.description());
+    }
+
+    private static PublicService service(OfferedService offered, boolean showPrices) {
+        ServiceView s = offered.service();
+        return new PublicService(s.id(), s.name(), s.description(), s.durationMinutes(),
+                showPrices ? offered.priceCents() : null, showPrices ? offered.depositCents() : null, s.currency());
+    }
+}
