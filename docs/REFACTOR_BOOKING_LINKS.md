@@ -13,9 +13,9 @@ Miss Laura works like her current Acuity setup:
   times. The American group is privileged: it gets more availability (for example weekends).
 - **Fixed time slots.** A day has a few fixed start times, for example **10:00 and 16:30**,
   Monday to Friday. Each slot takes one client.
-- **She is one person.** Whatever is booked, by any group, blocks that time for everyone. The
-  database already guarantees this: the `appointment_no_double_booking` exclusion constraint covers
-  all appointments. Keep it.
+- **She is one person, today.** Whatever is booked, by any group, blocks that time for everyone.
+  But this must not be hard-wired: if she grows into a team, one team may serve one group and another
+  team another group, and then those groups must **not** block each other. See principle 4.
 
 Today a client does not choose a service: she books "Afro Braids with Miss Laura" at 10:00 or 16:30.
 But the business will grow: kids' braids, a quick touch-up, a consultation. A short service could use
@@ -51,6 +51,18 @@ raw and resolved values for the owner editors (so the UI can show "Inherited fro
 "Privileged" is not a flag with hidden behaviour: a privileged group simply has more slots, more days,
 lighter rules, all configured. An optional `priority` integer only orders groups in the panel.
 
+4. **Who is busy is configuration, not code: calendars.** A **calendar** is a person or team that
+   can only do one appointment at a time (today: one calendar, "Miss Laura"). Every client group is
+   served by one calendar. **Occupancy is per calendar**: an appointment blocks that time only on its
+   own calendar.
+   - Today all groups point at the same calendar, so a booking through any group blocks every group
+     (shared agenda).
+   - Later she can create a second calendar ("Team B"), move a group onto it, and from then on that
+     group's bookings and the other groups' bookings no longer block each other (independent agendas).
+   - Moving groups between calendars, merging them back onto one calendar, or splitting them again is
+     done in the panel, never in code. The panel must warn when a move would create overlaps with
+     appointments already booked on the target calendar, and list them, before saving.
+
 ## 1. Data model (new migration `V9__groups_links_and_slots.sql`)
 
 Never edit old migrations. Do not delete existing data in this migration.
@@ -66,10 +78,17 @@ What she offers, independent of who books it: `name`, `description`, `duration_m
     fits in a free gap. Short services that fill gaps.
 - Its `slug` is no longer the public link (links have their own slugs now). Keep the column.
 
+### `calendar` (new, module `scheduling`)
+
+- `id`, `name` (e.g. "Miss Laura", "Team B"), `color`, `active`, `sort_order`, `created_at`.
+- A person or team that takes one appointment at a time. Later it can get members (staff accounts);
+  not now.
+
 ### `client_group` (new, module `catalog`)
 
 - `id`, `name`, `slug` (unique), `color` (owner calendar), `description` (internal note),
   `priority` int, `active`, `sort_order`, `created_at`.
+- `calendar_id` not null: the calendar that serves this group. Several groups may share one.
 - Rules, all nullable = inherit from business settings:
   `show_prices` (false hides every price on that group's pages: prices agreed beforehand),
   `ask_agreed_price` (adds a required "Agreed price (PLN)" field),
@@ -107,19 +126,28 @@ What she offers, independent of who books it: `name`, `description`, `duration_m
   `start_times` time[] (when not closed, they replace that day's fixed slots for that group).
   Close one day, open a Saturday for one group, or move 16:30 to 15:00 on one date. A closed override
   also closes that day's open windows.
-- `time_block` stays: a range blocked for **every** group. The owner UI calls it "Time off".
+- `time_block` stays, plus `calendar_id` nullable: null = the whole business is closed (every
+  calendar); set = only that calendar is off (one team on holiday). The owner UI calls it "Time off".
 
 ### Clients and appointments
 
 - `client.group_id` nullable: set from the link of the client's first booking; the owner can change it.
-- `appointment`: add `group_id` and `booking_link_id` (copied at booking time), `agreed_price_cents`
+- `appointment`: add `calendar_id` not null (copied from the group at booking time; owner bookings
+  pick it), `group_id` and `booking_link_id` (copied at booking time), `agreed_price_cents`
   nullable, `answers` jsonb (question id to `{ label, answer }`, label copied so history survives
   edits), `payment_mode` (`ONLINE` or `MANUAL`). Keep `service_id`, `service_name` and `price_cents`
   copies as today.
 
+### The double-booking guard becomes per calendar
+
+Replace `appointment_no_double_booking` in V9 with the same exclusion constraint **plus**
+`calendar_id WITH =`: `EXCLUDE USING gist (calendar_id WITH =, tstzrange(start_at, guard_end_at) WITH &&)`
+for the same statuses as today. The application check inside the booking transaction must use the
+same rule. Two appointments at the same time are allowed only on different calendars.
+
 ### Migrating existing data
 
-Create one group "Default" (slug `default`, rules null) with every existing service in
+Create one calendar "Miss Laura" and set every existing appointment's `calendar_id` to it. Create one group "Default" (slug `default`, rules null) with every existing service in
 `group_service`; create one unlisted `booking_link` per existing service, reusing the service's slug as
 the link slug so links already shared keep working; turn each `weekly_hours` range start into a
 `slot_template` row and each range into an `open_window` row for that group (best effort). Stop using
@@ -128,8 +156,9 @@ and creates the other groups from the panel.
 
 ## 2. Availability engine (rewrite; pure Java in `scheduling/domain`; tests first)
 
-Input: one service (duration, mode), the group's slots, windows and overrides, time off, all
-`CONFIRMED` / `AWAITING_PAYMENT` appointments of **every** group, resolved rules, `now`.
+Input: one service (duration, mode), the group's slots, windows and overrides, the time off of the
+whole business and of the group's calendar, all `CONFIRMED` / `AWAITING_PAYMENT` appointments **on the
+group's calendar** (whatever group they came from), resolved rules, `now`.
 
 A candidate start time comes from:
 
@@ -140,8 +169,8 @@ A candidate start time comes from:
 
 It is offered when **all** of these hold:
 
-1. `[start, start + duration + buffer)` overlaps no time off and no existing appointment of any group
-   (including that appointment's buffer).
+1. `[start, start + duration + buffer)` overlaps no applicable time off and no existing appointment
+   on the same calendar (including that appointment's buffer).
 2. It starts at least the effective `min_notice` after `now` and no later than the effective
    `max_advance` days ahead.
 3. Times are wall-clock in Europe/Warsaw; DST days stay correct (use `ZonedDateTime`).
@@ -150,7 +179,9 @@ The engine receives resolved rules and plain data: it knows nothing about group 
 
 Unit tests: rule inheritance (null falls through, explicit false does not); effective price
 (catalog vs group override); two fixed slots on a weekday; weekend closed for one group and open for
-another; a slot taken by group A disappears for group B; a 6-hour braid at 10:00 leaves a 1-hour
+another; groups A and B on the same calendar: a slot taken by A disappears for B; groups A and B on
+**different** calendars: A's booking leaves B's slot free; moving B back onto A's calendar makes them
+block each other again; calendar-only time off vs whole-business time off; a 6-hour braid at 10:00 leaves a 1-hour
 flexible kids' service possible at 16:00 but not at 12:00; a flexible service that does not fit before
 the window ends; closed-day and all-groups overrides; a moved time; time off over a date range; 24 h
 notice; max advance; both DST changes; and a **third group** created in the test with its own
@@ -167,7 +198,8 @@ Owners still book at any custom time from the panel (no slot needed), choosing g
   `POST /api/public/appointments` with `linkSlug`, `serviceId`, `startAt`, contact fields,
   `agreedPriceCents`, `answers`, `paymentMode`. Validate everything on the server against the resolved
   rules. Never send another group's prices, services or slots to a link's page.
-- Owner: CRUD of the service catalog; CRUD of groups (with "Duplicate group") including their
+- Owner: CRUD of calendars (with the overlap check before moving a group to another calendar);
+  CRUD of the service catalog; CRUD of groups (with "Duplicate group") including their
   services and price overrides; CRUD of booking links; slot week and open windows per group (get and
   replace); slot overrides (list for a range, upsert, delete); time off; client group assignment.
   Remove or replace old endpoints the frontend no longer uses.
@@ -187,6 +219,10 @@ Public (`/book/:slug`), keeping the current look:
 
 Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availability, Clients, Settings.
 
+- **Settings > Calendars**: list of calendars (today just "Miss Laura"), add, rename, archive. Each
+  shows the groups it serves. Explain in one line: "Groups on the same calendar share one agenda: a
+  booking in one blocks the others." Groups pick their calendar in the group editor (Details).
+
 - **Services** (catalog): name, description, duration, price, deposit, color, scheduling mode
   (Fixed slots / Flexible), active. Shows which groups use each service and their prices.
 - **Groups**: list with color, links, clients, active toggle, "New group", "Duplicate". The group
@@ -198,7 +234,8 @@ Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availa
   "+ Add time", remove, "Copy to other days"); Open windows for flexible services (same grid, ranges);
   date overrides on a small calendar (close the day or change its times, for this group or all
   groups); Time off.
-- **Calendar**: appointments in their group's color, with a legend and a group filter. The detail
+- **Calendar**: appointments in their group's color, with a legend, a group filter and, when there is
+  more than one calendar, a calendar filter (or side-by-side columns per calendar in day view). The detail
   shows group, link, service, agreed price, answers, payment mode and "Mark as paid" for manual
   payments.
 - **Clients**: group badge, filter by group, change a client's group.
@@ -209,6 +246,7 @@ Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availa
 Add a README section explaining how to set this up from the panel:
 
 - Service "Afro Braids" (fixed slots, its real duration).
+- Calendar "Miss Laura" serving both groups (shared agenda).
 - Group "African" (red): prices hidden, agreed price asked, manual payment, Monday to Friday 10:00 and
   16:30; link "Afro Braids with Miss Laura", unlisted.
 - Group "American" (green, higher priority): prices shown, online and manual payment, Monday to Friday
@@ -218,7 +256,8 @@ Add a README section explaining how to set this up from the panel:
 
 - Both Docker checks pass (`ModuleArchitectureTest` included) and the tests above exist.
 - `grep -ri "african\|american" apps/` finds nothing outside the README and test display names.
-- Booking 10:00 on Monday through one group's link removes Monday 10:00 from every other group.
+- With one calendar, booking 10:00 on Monday through one group's link removes Monday 10:00 from every
+  other group. After moving a group to a second calendar, it no longer does, without code changes.
 - Changing a service's catalog price updates every group and link that does not override it.
 - A third group can be created, given services, slots and rules, and booked, without touching code.
 - Every changed screen works in light and dark mode, at 390 px and 1280 px.
