@@ -4,11 +4,13 @@ import { formatDateShort } from '../../../lib/time';
 interface ClientRowItemProps {
   row: ClientRow;
   groups: Group[];
+  /** Show the loyalty balance; only while the program is on. */
+  showPoints?: boolean;
   onOpen: () => void;
 }
 
 /** One client in the list: who, group, services done and last visit. Stacks on a phone, columns on a desktop. */
-export default function ClientRowItem({ row, groups, onOpen }: ClientRowItemProps) {
+export default function ClientRowItem({ row, groups, showPoints = false, onOpen }: ClientRowItemProps) {
   const group = groups.find((g) => g.id === row.groupId);
   const services = row.servicesDone.map((s) => s.name);
   return (
@@ -25,6 +27,11 @@ export default function ClientRowItem({ row, groups, onOpen }: ClientRowItemProp
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-[15px] font-semibold">{row.fullName}</span>
+              {showPoints && row.points > 0 && (
+                <span className="shrink-0 rounded-full bg-brand/12 px-2 py-px text-[11px] font-bold text-brand" aria-label={`${row.points} loyalty points`}>
+                  {row.points} pts
+                </span>
+              )}
               {row.marketingConsent && (
                 <span className="material-symbols-outlined shrink-0 text-[16px] text-success" title="Agreed to hear from you" aria-label="Agreed to marketing">
                   campaign

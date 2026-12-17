@@ -18,6 +18,7 @@ import { inputClass } from '../ui/classes';
 import Toggle from '../ui/Toggle';
 import AppointmentSheet from './AppointmentSheet';
 import { MarketingConsent, ServicesDoneSummary, SurveyAnswersSummary } from './ClientActivity';
+import ClientLoyalty from './ClientLoyalty';
 import LinkRow from './LinkRow';
 import LinkSheet from './LinkSheet';
 import PersonalLinkSheet from './PersonalLinkSheet';
@@ -133,6 +134,8 @@ function ClientBody({
       </Button>
 
       <MarketingConsent client={client} onChanged={onSaved} />
+
+      <ClientLoyalty client={client} appointments={appointments} onChanged={onSaved} />
 
       <BookingAccess client={client} inheritedRules={inheritedRules} onSaved={onSaved} />
 

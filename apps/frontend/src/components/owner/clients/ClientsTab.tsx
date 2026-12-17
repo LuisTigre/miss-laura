@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { exportClients, listClientRows, listGroups, listServices } from '../../../api/owner';
 import { useAsync } from '../../../hooks/useAsync';
+import { useLoyaltyEnabled } from '../../../hooks/useLoyaltyEnabled';
 import { errorMessage } from '../../../lib/errors';
 import { activeFilters, EMPTY_DRAFT, filterFromDraft, type FilterDraft } from '../../../lib/segments';
 import StackSheet from '../../Shared/StackSheet';
@@ -35,6 +36,7 @@ export default function ClientsTab() {
   const rows = useAsync(() => listClientRows(filter, debounced), `client-rows:${JSON.stringify(filter)}:${debounced}`);
   const services = useAsync(listServices, 'owner-services');
   const groups = useAsync(listGroups, 'owner-groups');
+  const loyaltyEnabled = useLoyaltyEnabled();
   const serviceList = (services.data ?? []).filter((s) => s.active);
   const groupList = groups.data ?? [];
 
@@ -110,7 +112,7 @@ export default function ClientsTab() {
       )}
       <ul>
         {rows.data?.map((row) => (
-          <ClientRowItem key={row.id} row={row} groups={groupList} onOpen={() => setSelected(row.id)} />
+          <ClientRowItem key={row.id} row={row} groups={groupList} showPoints={loyaltyEnabled} onOpen={() => setSelected(row.id)} />
         ))}
       </ul>
 
@@ -128,7 +130,7 @@ export default function ClientsTab() {
           onClose={() => setFiltering(false)}
         >
           <div className="px-4 pb-4 pt-4">
-            <ClientFilters draft={draft} onChange={setDraft} services={serviceList} groups={groupList} />
+            <ClientFilters draft={draft} onChange={setDraft} services={serviceList} groups={groupList} loyaltyEnabled={loyaltyEnabled} />
             <Button block className="mt-5" onClick={() => setFiltering(false)}>
               Show {rows.data?.length ?? ''} {rows.data?.length === 1 ? 'client' : 'clients'}
             </Button>
