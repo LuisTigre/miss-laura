@@ -124,10 +124,10 @@ All tables in schema `booking`. UUID primary keys (`gen_random_uuid()`), `create
 - `appointment`
   `service_id`, `client_id`, `start_at`, `end_at`, `status` (`CONFIRMED`, `CANCELLED`, `COMPLETED`,
   `NO_SHOW`), `price_cents` and `service_name` (copied at booking time), `client_notes`,
-  `owner_notes`, `cancel_token` (random, unique), `source` (`PUBLIC`, `OWNER`), `cancelled_at`.
+  `owner_notes`, `staff_id` (required, V12: who does the appointment), `cancel_token` (random, unique), `source` (`PUBLIC`, `OWNER`), `cancelled_at`.
   Prevent double booking in the database: enable `btree_gist` (in the `extensions` schema on
-  Supabase) and add an exclusion constraint on `tstzrange(start_at, end_at)` for rows with status
-  `CONFIRMED`. Also check in the application before inserting, inside the same transaction.
+  Supabase) and add an exclusion constraint on `staff_id` and `tstzrange(start_at, end_at)` for rows with status
+  `CONFIRMED` (a staff member cannot be double booked; two staff members can work at the same time). Also check in the application before inserting, inside the same transaction.
 
 Tests run on H2, which has no exclusion constraints: keep the H2 test profile working
 (Flyway is disabled there and JPA creates the tables).

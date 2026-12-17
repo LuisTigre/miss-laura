@@ -3,8 +3,11 @@ package com.tigtech.misslaura.booking.api;
 import com.tigtech.misslaura.booking.application.AppointmentManagementService;
 import com.tigtech.misslaura.booking.application.OwnerBookingCommand;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
+import com.tigtech.misslaura.booking.domain.AppointmentView;
+import com.tigtech.misslaura.scheduling.application.StaffService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -31,9 +35,15 @@ import java.util.UUID;
 public class OwnerAppointmentController {
 
     private final AppointmentManagementService appointments;
+    private final StaffService staff;
 
-    public OwnerAppointmentController(AppointmentManagementService appointments) {
+    public OwnerAppointmentController(AppointmentManagementService appointments, StaffService staff) {
         this.appointments = appointments;
+        this.staff = staff;
+    }
+
+    private OwnerAppointmentResponse respond(AppointmentView view) {
+        return OwnerAppointmentResponse.from(view, staff.names());
     }
 
     public record CreateRequest(
@@ -45,7 +55,8 @@ public class OwnerAppointmentController {
             @Size(max = 200) String email,
             @Size(max = 1000) String notes,
             String ownerNotes,
-            Integer priceCents
+            Integer priceCents,
+            @Schema(description = "Staff member doing the appointment; defaults to the first active staff member") UUID staffId
     ) {
     }
 
@@ -68,13 +79,14 @@ public class OwnerAppointmentController {
         if (!to.isAfter(from)) {
             throw ApplicationException.badRequest("\"to\" must be after \"from\".");
         }
-        return appointments.list(from, to, status).stream().map(OwnerAppointmentResponse::from).toList();
+        Map<UUID, String> names = staff.names();
+        return appointments.list(from, to, status).stream().map(a -> OwnerAppointmentResponse.from(a, names)).toList();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "One appointment")
     public OwnerAppointmentResponse get(@PathVariable UUID id) {
-        return OwnerAppointmentResponse.from(appointments.get(id));
+        return respond(appointments.get(id));
     }
 
     @PostMapping
@@ -82,38 +94,38 @@ public class OwnerAppointmentController {
     @Operation(summary = "Book an appointment for a client",
             description = "Minimum notice is ignored; working hours, blocked times and other appointments still apply (409 otherwise).")
     public OwnerAppointmentResponse create(@Valid @RequestBody CreateRequest request) {
-        return OwnerAppointmentResponse.from(appointments.create(new OwnerBookingCommand(
+        return respond(appointments.create(new OwnerBookingCommand(
                 request.serviceId(), request.startAt(), request.clientId(), request.fullName(), request.phone(),
-                request.email(), request.notes(), request.ownerNotes(), request.priceCents())));
+                request.email(), request.notes(), request.ownerNotes(), request.priceCents(), request.staffId())));
     }
 
     @PostMapping("/{id}/reschedule")
     @Operation(summary = "Move a confirmed appointment to another start time")
     public OwnerAppointmentResponse reschedule(@PathVariable UUID id, @Valid @RequestBody RescheduleRequest request) {
-        return OwnerAppointmentResponse.from(appointments.reschedule(id, request.startAt()));
+        return respond(appointments.reschedule(id, request.startAt()));
     }
 
     @PostMapping("/{id}/cancel")
     @Operation(summary = "Cancel an appointment (frees the time)")
     public OwnerAppointmentResponse cancel(@PathVariable UUID id) {
-        return OwnerAppointmentResponse.from(appointments.cancel(id));
+        return respond(appointments.cancel(id));
     }
 
     @PostMapping("/{id}/status")
     @Operation(summary = "Mark an appointment completed, no-show, cancelled or confirmed again")
     public OwnerAppointmentResponse status(@PathVariable UUID id, @Valid @RequestBody StatusRequest request) {
-        return OwnerAppointmentResponse.from(appointments.changeStatus(id, request.status()));
+        return respond(appointments.changeStatus(id, request.status()));
     }
 
     @PostMapping("/{id}/deposit-paid")
     @Operation(summary = "Record that the deposit was received outside the app (and confirm a booking waiting for it)")
     public OwnerAppointmentResponse depositPaid(@PathVariable UUID id) {
-        return OwnerAppointmentResponse.from(appointments.markDepositPaid(id));
+        return respond(appointments.markDepositPaid(id));
     }
 
     @PatchMapping("/{id}/notes")
     @Operation(summary = "Edit the owner's private notes")
     public OwnerAppointmentResponse notes(@PathVariable UUID id, @RequestBody NotesRequest request) {
-        return OwnerAppointmentResponse.from(appointments.editOwnerNotes(id, request.ownerNotes()));
+        return respond(appointments.editOwnerNotes(id, request.ownerNotes()));
     }
 }

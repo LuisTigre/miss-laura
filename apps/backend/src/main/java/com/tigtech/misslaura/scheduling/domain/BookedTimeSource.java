@@ -10,6 +10,6 @@ import java.util.UUID;
  */
 public interface BookedTimeSource {
 
-    /** Confirmed appointments that overlap [from, to), leaving out {@code excludedAppointmentId} when it is not null. */
-    List<TimeRange> confirmedBetween(Instant from, Instant to, UUID excludedAppointmentId);
+    /** Appointments of {@code staffId} that overlap [from, to), leaving out {@code excludedAppointmentId} when it is not null. */
+    List<TimeRange> confirmedBetween(UUID staffId, Instant from, Instant to, UUID excludedAppointmentId);
 }

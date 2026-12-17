@@ -37,6 +37,9 @@ public class AppointmentEntity {
     @Column(name = "service_id", nullable = false)
     private UUID serviceId;
 
+    @Column(name = "staff_id", nullable = false)
+    private UUID staffId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "client_id", nullable = false)
     private ClientEntity client;
@@ -106,6 +109,6 @@ public class AppointmentEntity {
     public AppointmentView toView() {
         return new AppointmentView(id, serviceId, serviceName, client.getId(), client.getFullName(), client.getPhone(),
                 client.getEmail(), startAt, endAt, status, priceCents, clientNotes, ownerNotes, cancelToken, source,
-                cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt);
+                cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt, staffId);
     }
 }

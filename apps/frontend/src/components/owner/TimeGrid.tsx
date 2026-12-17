@@ -189,6 +189,7 @@ export default function TimeGrid({ days, appointments, blocks, hours, services, 
                         key={a.id}
                         type="button"
                         data-appointment={a.id}
+                        title={a.staffName ? `${a.clientName} · ${a.serviceName} · ${a.staffName}` : undefined}
                         onClick={(e) => {
                           e.stopPropagation();
                           onTapAppointment(a);
@@ -202,6 +203,7 @@ export default function TimeGrid({ days, appointments, blocks, hours, services, 
                         {h >= 40 && (
                           <div className="truncate text-[11px] leading-tight text-text-dimmed">
                             {formatTime(a.startAt)} · {a.serviceName}
+                            {a.staffName && ` · ${a.staffName}`}
                           </div>
                         )}
                       </button>

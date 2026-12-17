@@ -6,6 +6,8 @@ import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.TimeBlockService;
 import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
+import com.tigtech.misslaura.scheduling.infrastructure.StaffEntity;
+import com.tigtech.misslaura.scheduling.infrastructure.StaffRepository;
 import com.tigtech.misslaura.support.MutableClock;
 import com.tigtech.misslaura.support.TestClockConfig;
 import com.tigtech.misslaura.support.Users;
@@ -26,6 +28,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -56,6 +59,8 @@ class OwnerAppointmentIT {
     WeeklyHoursService weeklyHours;
     @Autowired
     TimeBlockService blocks;
+    @Autowired
+    StaffRepository staffRepository;
     @Autowired
     MutableClock clock;
 
@@ -320,5 +325,45 @@ class OwnerAppointmentIT {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/owner/availability?durationMinutes=60&from=2027-01-04&to=2027-01-05"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anAppointmentBelongsToTheDefaultStaffMemberAndTheCalendarShowsWho() throws Exception {
+        String id = createAndGetId(TUESDAY_9, "Anna", "+48 600 100 200");
+        String defaultStaffId = staffRepository.findAll().get(0).getId().toString();
+
+        mvc.perform(get("/api/owner/appointments/" + id).with(Users.owner()))
+                .andExpect(jsonPath("$.staffId").value(defaultStaffId))
+                .andExpect(jsonPath("$.staffName").value("Miss Laura"));
+        mvc.perform(get("/api/owner/appointments?from=2027-01-05T00:00:00Z&to=2027-01-06T00:00:00Z").with(Users.owner()))
+                .andExpect(jsonPath("$[0].staffId").value(defaultStaffId))
+                .andExpect(jsonPath("$[0].staffName").value("Miss Laura"));
+    }
+
+    @Test
+    void eachStaffMemberHasTheirOwnHoursAndTheirOwnBookings() throws Exception {
+        createAndGetId(TUESDAY_9, "Anna", "+48 600 100 200");
+        StaffEntity ola = new StaffEntity();
+        ola.setName("Ola");
+        ola.setSortOrder(5);
+        UUID olaId = staffRepository.saveAndFlush(ola).getId();
+        weeklyHours.replaceWeek(olaId, List.of(new WeeklyRange(DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
+
+        // The default staff member is busy at 09:00 on Tuesday, Ola is not.
+        create(TUESDAY_9, "Ewa", "+48 601 000 001").andExpect(status().isConflict());
+        createRaw(TUESDAY_9, "\"fullName\": \"Ewa\", \"phone\": \"+48 601 000 001\", \"staffId\": \"%s\"".formatted(olaId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.staffId").value(olaId.toString()))
+                .andExpect(jsonPath("$.staffName").value("Ola"));
+        createRaw(TUESDAY_9, "\"fullName\": \"Eva\", \"phone\": \"+48 601 000 002\", \"staffId\": \"%s\"".formatted(olaId))
+                .andExpect(status().isConflict());
+
+        // Ola does not work on Monday, so nobody can book her then.
+        createRaw(MONDAY_10, "\"fullName\": \"Ewa\", \"phone\": \"+48 601 000 001\", \"staffId\": \"%s\"".formatted(olaId))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/owner/availability?durationMinutes=120&from=2027-01-04&to=2027-01-04&staffId=" + olaId).with(Users.owner()))
+                .andExpect(jsonPath("$.days['2027-01-04']").isEmpty());
+        createRaw(TUESDAY_9, "\"fullName\": \"Ewa\", \"phone\": \"+48 601 000 001\", \"staffId\": \"%s\"".formatted(UUID.randomUUID()))
+                .andExpect(status().isNotFound());
     }
 }

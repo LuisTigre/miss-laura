@@ -12,6 +12,7 @@ import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
+import com.tigtech.misslaura.scheduling.application.StaffService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.UUID;
 
 /** The client-facing booking flow: no account, a secret cancel token is the only handle on a booking. */
 @Service
@@ -35,6 +37,7 @@ public class BookingService {
     private final CatalogService catalog;
     private final AvailabilityService availability;
     private final BusinessSettingsService settings;
+    private final StaffService staff;
     private final ClientService clients;
     private final AppointmentRepository appointments;
     private final AppointmentEvents events;
@@ -42,11 +45,12 @@ public class BookingService {
     private final Clock clock;
 
     public BookingService(CatalogService catalog, AvailabilityService availability, BusinessSettingsService settings,
-                          ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
+                          StaffService staff, ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
                           Clock clock) {
         this.catalog = catalog;
         this.availability = availability;
         this.settings = settings;
+        this.staff = staff;
         this.clients = clients;
         this.appointments = appointments;
         this.events = events;
@@ -75,13 +79,15 @@ public class BookingService {
 
         ServiceView service = catalog.findActiveBySlug(command.serviceSlug() == null ? "" : command.serviceSlug())
                 .orElseThrow(() -> ApplicationException.notFound("This service is not available."));
-        if (!availability.isSlotFree(service.durationMinutes(), command.startAt(), false, null)) {
+        UUID staffId = staff.defaultStaffId();
+        if (!availability.isSlotFree(staffId, service.durationMinutes(), command.startAt(), false, null)) {
             throw ApplicationException.conflict(SLOT_TAKEN);
         }
 
         ClientEntity client = clients.findOrCreate(fullName, phone, email, null);
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setServiceId(service.id());
+        appointment.setStaffId(staffId);
         appointment.setClient(client);
         appointment.place(command.startAt(), command.startAt().plus(Duration.ofMinutes(service.durationMinutes())), availability.buffer());
         boolean needsOnlineDeposit = service.depositCents() > 0 && payments.onlineEnabled();
@@ -140,7 +146,7 @@ public class BookingService {
         AppointmentView view = new AppointmentView(null, null, service == null ? "Appointment" : service.name(), null,
                 command.fullName(), command.phone(), command.email(), start, start.plus(Duration.ofMinutes(minutes)),
                 AppointmentStatus.CONFIRMED, service == null ? 0 : service.priceCents(), command.notes(), null,
-                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null);
+                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null);
         return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null);
     }
 

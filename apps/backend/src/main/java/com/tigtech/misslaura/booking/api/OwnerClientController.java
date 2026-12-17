@@ -2,6 +2,7 @@ package com.tigtech.misslaura.booking.api;
 
 import com.tigtech.misslaura.booking.application.ClientService;
 import com.tigtech.misslaura.booking.domain.ClientView;
+import com.tigtech.misslaura.scheduling.application.StaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -25,9 +27,11 @@ import java.util.UUID;
 public class OwnerClientController {
 
     private final ClientService clients;
+    private final StaffService staff;
 
-    public OwnerClientController(ClientService clients) {
+    public OwnerClientController(ClientService clients, StaffService staff) {
         this.clients = clients;
+        this.staff = staff;
     }
 
     public record ClientResponse(UUID id, String fullName, String phone, String email, String instagram, String notes,
@@ -60,8 +64,9 @@ public class OwnerClientController {
     @Operation(summary = "A client with their booking history, newest first")
     public ClientDetailResponse get(@PathVariable UUID id) {
         ClientService.ClientDetail detail = clients.get(id);
+        Map<UUID, String> names = staff.names();
         return new ClientDetailResponse(ClientResponse.from(detail.client()),
-                detail.appointments().stream().map(OwnerAppointmentResponse::from).toList());
+                detail.appointments().stream().map(a -> OwnerAppointmentResponse.from(a, names)).toList());
     }
 
     @PutMapping("/{id}")

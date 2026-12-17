@@ -11,6 +11,7 @@ import com.tigtech.misslaura.booking.infrastructure.ClientRepository;
 import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
+import com.tigtech.misslaura.scheduling.application.StaffService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -31,18 +32,21 @@ public class AppointmentManagementService {
     private final ClientService clients;
     private final CatalogService catalog;
     private final AvailabilityService availability;
+    private final StaffService staff;
     private final AppointmentEvents events;
     private final PaymentService payments;
     private final Clock clock;
 
     public AppointmentManagementService(AppointmentRepository appointments, ClientRepository clientRepository,
                                         ClientService clients, CatalogService catalog, AvailabilityService availability,
+                                        StaffService staff,
                                         AppointmentEvents events, PaymentService payments, Clock clock) {
         this.appointments = appointments;
         this.clientRepository = clientRepository;
         this.clients = clients;
         this.catalog = catalog;
         this.availability = availability;
+        this.staff = staff;
         this.events = events;
         this.payments = payments;
         this.clock = clock;
@@ -72,7 +76,8 @@ public class AppointmentManagementService {
                 .orElseThrow(() -> ApplicationException.notFound("Service not found."));
         ClientEntity client = resolveClient(command);
         Instant start = command.startAt();
-        if (!availability.isSlotFree(service.durationMinutes(), start, true, null)) {
+        UUID staffId = staff.resolve(command.staffId());
+        if (!availability.isSlotFree(staffId, service.durationMinutes(), start, true, null)) {
             throw ApplicationException.conflict("That time is not free.");
         }
         if (command.priceCents() != null && command.priceCents() < 0) {
@@ -81,6 +86,7 @@ public class AppointmentManagementService {
 
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setServiceId(service.id());
+        appointment.setStaffId(staffId);
         appointment.setClient(client);
         appointment.place(start, start.plus(Duration.ofMinutes(service.durationMinutes())), availability.buffer());
         appointment.setStatus(AppointmentStatus.CONFIRMED);
@@ -105,7 +111,7 @@ public class AppointmentManagementService {
             throw ApplicationException.badRequest("Please choose a time.");
         }
         Duration length = Duration.between(appointment.getStartAt(), appointment.getEndAt());
-        if (!availability.isSlotFree((int) length.toMinutes(), newStart, true, id)) {
+        if (!availability.isSlotFree(appointment.getStaffId(), (int) length.toMinutes(), newStart, true, id)) {
             throw ApplicationException.conflict("That time is not free.");
         }
         Instant previousStart = appointment.getStartAt();
@@ -148,7 +154,7 @@ public class AppointmentManagementService {
                     : "This status change is not allowed.");
         }
         if (target == AppointmentStatus.CONFIRMED && !appointments
-                .findOverlappingExcluding(appointment.getStartAt(), appointment.getEndAt(), AppointmentStatus.HOLDING_SLOT, id)
+                .findOverlappingExcluding(appointment.getStaffId(), appointment.getStartAt(), appointment.getEndAt(), AppointmentStatus.HOLDING_SLOT, id)
                 .isEmpty()) {
             throw ApplicationException.conflict("Another appointment is booked at that time.");
         }

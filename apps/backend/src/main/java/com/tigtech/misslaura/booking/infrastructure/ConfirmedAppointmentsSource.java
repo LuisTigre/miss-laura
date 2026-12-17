@@ -20,10 +20,10 @@ class ConfirmedAppointmentsSource implements BookedTimeSource {
     }
 
     @Override
-    public List<TimeRange> confirmedBetween(Instant from, Instant to, UUID excludedAppointmentId) {
+    public List<TimeRange> confirmedBetween(UUID staffId, Instant from, Instant to, UUID excludedAppointmentId) {
         List<AppointmentEntity> found = excludedAppointmentId == null
-                ? appointments.findOverlapping(from, to, AppointmentStatus.HOLDING_SLOT)
-                : appointments.findOverlappingExcluding(from, to, AppointmentStatus.HOLDING_SLOT, excludedAppointmentId);
+                ? appointments.findOverlapping(staffId, from, to, AppointmentStatus.HOLDING_SLOT)
+                : appointments.findOverlappingExcluding(staffId, from, to, AppointmentStatus.HOLDING_SLOT, excludedAppointmentId);
         return found.stream().map(a -> new TimeRange(a.getStartAt(), a.getEndAt())).toList();
     }
 }

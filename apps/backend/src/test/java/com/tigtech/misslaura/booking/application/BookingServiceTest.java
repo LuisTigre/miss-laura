@@ -6,6 +6,7 @@ import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
 import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
+import com.tigtech.misslaura.scheduling.application.StaffService;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.junit.jupiter.api.Test;
@@ -39,12 +40,14 @@ class BookingServiceTest {
         AvailabilityService availability = mock(AvailabilityService.class);
         ClientService clients = mock(ClientService.class);
         AppointmentRepository appointments = mock(AppointmentRepository.class);
+        StaffService staff = mock(StaffService.class);
         ServiceView service = new ServiceView(UUID.randomUUID(), "Braids", "braids", null, 120, 30000, 0, "PLN", "#c2410c", true, 0);
         when(catalog.findActiveBySlug("braids")).thenReturn(Optional.of(service));
-        when(availability.isSlotFree(anyInt(), any(), anyBoolean(), isNull())).thenReturn(true);
+        when(staff.defaultStaffId()).thenReturn(UUID.randomUUID());
+        when(availability.isSlotFree(any(), anyInt(), any(), anyBoolean(), isNull())).thenReturn(true);
         when(clients.findOrCreate(any(), any(), any(), any())).thenReturn(new ClientEntity());
         when(appointments.saveAndFlush(any(AppointmentEntity.class))).thenThrow(new DataIntegrityViolationException("exclusion"));
-        var booking = new BookingService(catalog, availability, mock(BusinessSettingsService.class), clients, appointments,
+        var booking = new BookingService(catalog, availability, mock(BusinessSettingsService.class), staff, clients, appointments,
                 mock(AppointmentEvents.class), mock(PaymentService.class), Clock.fixed(START.minusSeconds(86400), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> booking.bookPublic(new PublicBookingCommand(
@@ -59,7 +62,7 @@ class BookingServiceTest {
         ClientService clients = mock(ClientService.class);
         CatalogService catalog = mock(CatalogService.class);
         var booking = new BookingService(catalog, mock(AvailabilityService.class), mock(BusinessSettingsService.class),
-                clients, appointments, mock(AppointmentEvents.class), mock(PaymentService.class), Clock.fixed(START, ZoneOffset.UTC));
+                mock(StaffService.class), clients, appointments, mock(AppointmentEvents.class), mock(PaymentService.class), Clock.fixed(START, ZoneOffset.UTC));
 
         var summary = booking.bookPublic(new PublicBookingCommand("braids", START, "Bot", null, null, null, "http://spam"));
 

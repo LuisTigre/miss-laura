@@ -24,6 +24,7 @@ public record AppointmentView(
         Instant createdAt,
         int depositCents,
         int paidCents,
-        Instant paymentExpiresAt
+        Instant paymentExpiresAt,
+        UUID staffId
 ) {
 }

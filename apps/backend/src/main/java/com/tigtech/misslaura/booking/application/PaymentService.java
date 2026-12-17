@@ -256,7 +256,7 @@ public class PaymentService {
 
     /** A client paid just after their hold ran out: take the time back if nobody else has it. */
     private boolean restoreHold(AppointmentEntity appointment) {
-        if (!appointments.findOverlappingExcluding(appointment.getStartAt(), appointment.getEndAt(),
+        if (!appointments.findOverlappingExcluding(appointment.getStaffId(), appointment.getStartAt(), appointment.getEndAt(),
                 AppointmentStatus.HOLDING_SLOT, appointment.getId()).isEmpty()) {
             return false;
         }

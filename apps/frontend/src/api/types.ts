@@ -143,6 +143,8 @@ export interface OwnerAppointment {
   depositCents: number;
   paidCents: number;
   paymentExpiresAt: string | null;
+  staffId: string;
+  staffName: string | null;
 }
 
 export interface NewAppointment {
@@ -155,6 +157,8 @@ export interface NewAppointment {
   notes?: string;
   ownerNotes?: string;
   priceCents?: number;
+  /** Defaults to the first active staff member. */
+  staffId?: string;
 }
 
 export interface Client {

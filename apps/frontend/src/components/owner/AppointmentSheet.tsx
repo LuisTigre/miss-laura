@@ -81,6 +81,11 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
                 {formatTime(appointment.startAt)} – {formatTime(appointment.endAt)} · {formatDuration(duration)}
               </div>
             </Line>
+            {appointment.staffName && (
+              <Line icon="person">
+                <span className="font-semibold">{appointment.staffName}</span>
+              </Line>
+            )}
             <Line icon="payments">
               <span className="font-semibold">{formatMoney(appointment.priceCents)}</span>
               {appointment.depositCents > 0 && (

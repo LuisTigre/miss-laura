@@ -26,6 +26,7 @@ export default function AppointmentRow({ appointment, color, onClick, showDate =
         <span className="block truncate text-[15px] font-semibold">{appointment.clientName}</span>
         <span className="block truncate text-[12px] text-text-dimmed">
           {appointment.serviceName} · {formatMoney(appointment.priceCents)}
+          {appointment.staffName && ` · ${appointment.staffName}`}
         </span>
       </span>
       <StatusPill status={appointment.status} />

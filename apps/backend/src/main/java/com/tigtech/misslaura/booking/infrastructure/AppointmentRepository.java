@@ -21,16 +21,17 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
 
     @Query("""
             select a from AppointmentEntity a
-            where a.status in :statuses and a.startAt < :to and a.endAt > :from
+            where a.staffId = :staffId and a.status in :statuses and a.startAt < :to and a.endAt > :from
             """)
-    List<AppointmentEntity> findOverlapping(@Param("from") Instant from, @Param("to") Instant to,
+    List<AppointmentEntity> findOverlapping(@Param("staffId") UUID staffId, @Param("from") Instant from, @Param("to") Instant to,
                                             @Param("statuses") Collection<AppointmentStatus> statuses);
 
     @Query("""
             select a from AppointmentEntity a
-            where a.status in :statuses and a.startAt < :to and a.endAt > :from and a.id <> :excluded
+            where a.staffId = :staffId and a.status in :statuses and a.startAt < :to and a.endAt > :from and a.id <> :excluded
             """)
-    List<AppointmentEntity> findOverlappingExcluding(@Param("from") Instant from, @Param("to") Instant to,
+    List<AppointmentEntity> findOverlappingExcluding(@Param("staffId") UUID staffId, @Param("from") Instant from,
+                                                     @Param("to") Instant to,
                                                      @Param("statuses") Collection<AppointmentStatus> statuses,
                                                      @Param("excluded") UUID excluded);
 

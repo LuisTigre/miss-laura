@@ -7,7 +7,9 @@ import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -26,6 +28,14 @@ public class StaffService {
     @Transactional(readOnly = true)
     public List<StaffView> list() {
         return repository.findAllByOrderBySortOrderAscCreatedAtAscIdAsc().stream().map(StaffEntity::toView).toList();
+    }
+
+    /** Staff names by id, for screens that show who an appointment belongs to. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> names() {
+        Map<UUID, String> names = new HashMap<>();
+        repository.findAll().forEach(s -> names.put(s.getId(), s.getName()));
+        return names;
     }
 
     /**

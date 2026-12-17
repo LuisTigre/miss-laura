@@ -83,7 +83,7 @@ public class AvailabilityService {
                 .toList();
         List<TimeRange> booked = new ArrayList<>();
         for (BookedTimeSource source : bookedTimeSources) {
-            booked.addAll(source.confirmedBetween(windowStart, windowEnd, excludedAppointmentId));
+            booked.addAll(source.confirmedBetween(staffMember, windowStart, windowEnd, excludedAppointmentId));
         }
 
         return AvailabilityEngine.freeSlots(new AvailabilityRequest(
@@ -100,9 +100,15 @@ public class AvailabilityService {
     /** True when a service of this length can start exactly at {@code start}. */
     @Transactional
     public boolean isSlotFree(int durationMinutes, Instant start, boolean ignoreMinNotice, UUID excludedAppointmentId) {
+        return isSlotFree(null, durationMinutes, start, ignoreMinNotice, excludedAppointmentId);
+    }
+
+    /** True when a service of this length can start exactly at {@code start} for {@code staffId} (null: the default staff member). */
+    @Transactional
+    public boolean isSlotFree(UUID staffId, int durationMinutes, Instant start, boolean ignoreMinNotice, UUID excludedAppointmentId) {
         ZoneId zone = settingsService.get().zone();
         LocalDate day = start.atZone(zone).toLocalDate();
-        return freeSlots(durationMinutes, day, day, ignoreMinNotice, excludedAppointmentId)
+        return freeSlots(staffId, durationMinutes, day, day, ignoreMinNotice, excludedAppointmentId)
                 .getOrDefault(day, List.of()).stream()
                 .anyMatch(slot -> slot.start().equals(start));
     }
