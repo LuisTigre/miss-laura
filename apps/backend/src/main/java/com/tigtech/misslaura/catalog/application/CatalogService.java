@@ -1,0 +1,138 @@
+package com.tigtech.misslaura.catalog.application;
+
+import com.tigtech.misslaura.catalog.domain.ServiceView;
+import com.tigtech.misslaura.catalog.infrastructure.ServiceEntity;
+import com.tigtech.misslaura.catalog.infrastructure.ServiceRepository;
+import com.tigtech.misslaura.shared.domain.ApplicationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.text.Normalizer;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+@Service
+public class CatalogService {
+
+    private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
+    private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
+
+    private final ServiceRepository services;
+
+    public CatalogService(ServiceRepository services) {
+        this.services = services;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServiceView> listActive() {
+        return services.findByActiveTrueOrderBySortOrderAscNameAsc().stream().map(ServiceEntity::toView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServiceView> listAll() {
+        return services.findAllByOrderBySortOrderAscNameAsc().stream().map(ServiceEntity::toView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ServiceView> findActiveBySlug(String slug) {
+        return services.findBySlugAndActiveTrue(slug).map(ServiceEntity::toView);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ServiceView> findById(UUID id) {
+        return services.findById(id).map(ServiceEntity::toView);
+    }
+
+    @Transactional(readOnly = true)
+    public ServiceView get(UUID id) {
+        return findById(id).orElseThrow(() -> ApplicationException.notFound("Service not found."));
+    }
+
+    @Transactional
+    public ServiceView create(ServiceCommand command) {
+        ServiceEntity entity = new ServiceEntity();
+        apply(entity, command, null);
+        entity.setSortOrder(services.maxSortOrder() + 1);
+        return services.save(entity).toView();
+    }
+
+    @Transactional
+    public ServiceView update(UUID id, ServiceCommand command) {
+        ServiceEntity entity = services.findById(id).orElseThrow(() -> ApplicationException.notFound("Service not found."));
+        apply(entity, command, id);
+        return services.save(entity).toView();
+    }
+
+    /** A service with bookings cannot be deleted, so "removing" it only hides it from the booking page. */
+    @Transactional
+    public ServiceView deactivate(UUID id) {
+        ServiceEntity entity = services.findById(id).orElseThrow(() -> ApplicationException.notFound("Service not found."));
+        entity.setActive(false);
+        return services.save(entity).toView();
+    }
+
+    @Transactional
+    public List<ServiceView> reorder(List<UUID> orderedIds) {
+        List<ServiceEntity> all = services.findAll();
+        if (new HashSet<>(orderedIds).size() != orderedIds.size()
+                || !new HashSet<>(orderedIds).equals(all.stream().map(ServiceEntity::getId).collect(java.util.stream.Collectors.toSet()))) {
+            throw ApplicationException.badRequest("The order must list every service exactly once.");
+        }
+        for (ServiceEntity entity : all) {
+            entity.setSortOrder(orderedIds.indexOf(entity.getId()));
+        }
+        services.saveAll(all);
+        return listAll();
+    }
+
+    private void apply(ServiceEntity entity, ServiceCommand command, UUID existingId) {
+        String name = command.name() == null ? "" : command.name().trim();
+        if (name.isEmpty()) {
+            throw ApplicationException.badRequest("Service name is required.");
+        }
+        if (command.durationMinutes() <= 0 || command.durationMinutes() > 24 * 60) {
+            throw ApplicationException.badRequest("Duration must be between 1 minute and 24 hours.");
+        }
+        if (command.priceCents() < 0) {
+            throw ApplicationException.badRequest("Price cannot be negative.");
+        }
+        String color = command.color() == null || command.color().isBlank() ? "#c2410c" : command.color().trim();
+        if (!COLOR.matcher(color).matches()) {
+            throw ApplicationException.badRequest("Color must look like #c2410c.");
+        }
+        String currency = command.currency() == null || command.currency().isBlank() ? "PLN" : command.currency().trim().toUpperCase(Locale.ROOT);
+        if (currency.length() != 3) {
+            throw ApplicationException.badRequest("Currency must be a 3-letter code.");
+        }
+        String slug = command.slug() == null || command.slug().isBlank() ? slugify(name) : command.slug().trim();
+        if (!SLUG.matcher(slug).matches()) {
+            throw ApplicationException.badRequest("Slug can only contain lowercase letters, digits and hyphens.");
+        }
+        boolean taken = existingId == null ? services.existsBySlug(slug) : services.existsBySlugAndIdNot(slug, existingId);
+        if (taken) {
+            throw ApplicationException.conflict("Another service already uses this link name.");
+        }
+        entity.setName(name);
+        entity.setSlug(slug);
+        entity.setDescription(command.description() == null || command.description().isBlank() ? null : command.description().trim());
+        entity.setDurationMinutes(command.durationMinutes());
+        entity.setPriceCents(command.priceCents());
+        entity.setCurrency(currency);
+        entity.setColor(color);
+        entity.setActive(command.active());
+    }
+
+    static String slugify(String name) {
+        String ascii = Normalizer.normalize(name.replace('ł', 'l').replace('Ł', 'L'), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        if (slug.isEmpty()) {
+            throw ApplicationException.badRequest("Could not make a link name from the service name; enter one.");
+        }
+        return slug.length() > 80 ? slug.substring(0, 80).replaceAll("-+$", "") : slug;
+    }
+}

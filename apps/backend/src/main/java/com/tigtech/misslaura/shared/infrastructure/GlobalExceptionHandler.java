@@ -1,15 +1,22 @@
 package com.tigtech.misslaura.shared.infrastructure;
 
+import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,6 +33,36 @@ public class GlobalExceptionHandler {
         body.put("message", ex.getReason());
         body.put("status", ex.getStatusCode().value());
         return new ResponseEntity<>(body, ex.getStatusCode());
+    }
+
+    @ExceptionHandler(ApplicationException.class)
+    public ResponseEntity<Map<String, Object>> handleApplicationException(ApplicationException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", ex.getMessage());
+        body.put("status", ex.status());
+        return ResponseEntity.status(ex.status()).body(body);
+    }
+
+    /** Spring MVC's own client errors (missing parameter, wrong type, unknown path, wrong method). */
+    @ExceptionHandler({
+            MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class,
+            NoResourceFoundException.class,
+            HttpRequestMethodNotSupportedException.class,
+            HttpMediaTypeNotSupportedException.class
+    })
+    public ResponseEntity<Map<String, Object>> handleMvcClientError(Exception ex) {
+        int status = ex instanceof ErrorResponse errorResponse ? errorResponse.getStatusCode().value() : 400;
+        String message = switch (status) {
+            case 404 -> "Not found.";
+            case 405 -> "This method is not allowed here.";
+            case 415 -> "Unsupported content type.";
+            default -> "The request is missing a value or has one in the wrong format.";
+        };
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", message);
+        body.put("status", status);
+        return ResponseEntity.status(status).body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

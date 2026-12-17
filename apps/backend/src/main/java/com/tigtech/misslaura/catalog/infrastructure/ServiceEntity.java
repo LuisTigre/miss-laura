@@ -1,0 +1,69 @@
+package com.tigtech.misslaura.catalog.infrastructure;
+
+import com.tigtech.misslaura.catalog.domain.ServiceView;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "service")
+@Getter
+@Setter
+@NoArgsConstructor
+public class ServiceEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false, length = 120)
+    private String name;
+
+    @Column(nullable = false, unique = true, length = 80)
+    private String slug;
+
+    @Column(columnDefinition = "text")
+    private String description;
+
+    @Column(name = "duration_minutes", nullable = false)
+    private int durationMinutes;
+
+    @Column(name = "price_cents", nullable = false)
+    private int priceCents;
+
+    @Column(nullable = false, length = 3)
+    private String currency = "PLN";
+
+    @Column(nullable = false, length = 7)
+    private String color = "#c2410c";
+
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+    }
+
+    public ServiceView toView() {
+        return new ServiceView(id, name, slug, description, durationMinutes, priceCents, currency, color, active, sortOrder);
+    }
+}
