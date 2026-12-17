@@ -20,11 +20,30 @@ identity  <-  catalog  <-  scheduling  <-  booking  <-  notifications
 - `identity`: the signed-in owner, read from the Supabase token
 - `catalog`: services (duration, price, deposit)
 - `scheduling`: working hours, blocked times, availability engine
-- `booking`: appointments, public booking flow
-- `notifications`: confirmation and reminder emails
+- `booking`: appointments, public booking flow, deposits and online payments (Stripe), reviews
+- `notifications`: everything the app sends or syncs on its own: emails, text reminders, Google Calendar
 - `shared`: cross-cutting infrastructure, used by every module
 
 Each module has `api / application / domain / infrastructure`. `ModuleArchitectureTest` (ArchUnit) enforces the dependency direction.
+
+## Integrations
+
+Every integration is optional. With no keys set, the app runs and the matching messages are marked "Not sent" in Settings > Notifications, where they can be sent again once the integration is set up. Keys live in `apps/backend/.env` (see `.env.example`).
+
+| Feature | Provider | Env vars | Without it |
+| :--- | :--- | :--- | :--- |
+| Emails: confirmation, owner copy, reminder 24h before, moved and cancelled, review request | [Resend](https://resend.com) (free plan) | `RESEND_API_KEY`, `MAIL_FROM`, `OWNER_EMAIL`, `PUBLIC_URL` | Messages are skipped |
+| Deposits paid online | [Stripe Checkout](https://stripe.com) (test mode is free) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYMENT_HOLD_MINUTES` | The deposit is only shown; the owner marks it paid by hand |
+| Text message reminders (opt-in) | [SMSAPI.pl](https://www.smsapi.pl) | `SMSAPI_TOKEN`, `SMS_SENDER_NAME` | Messages are skipped |
+| Google Calendar sync (opt-in) | Google Calendar API with a service account | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID` | Sync is unavailable |
+
+How they work:
+
+- **Booking events.** `booking` publishes `AppointmentConfirmed`, `Rescheduled`, `Cancelled` and `Completed` events carrying a copy of the appointment. `notifications` listens and writes messages to an outbox table (`notification`). A scheduled job sends what is due, retries temporary failures with a growing pause (5 attempts), and records the outcome. The owner sees the log in Settings > Notifications.
+- **Deposits.** A service can have a deposit. With Stripe configured, a public booking holds its time as "awaiting deposit" for `PAYMENT_HOLD_MINUTES` while the client pays on Stripe Checkout; the signed webhook (`POST /api/public/payments/stripe/webhook`, events `checkout.session.completed` and `checkout.session.expired`) confirms it, and unpaid holds are released automatically. A payment that arrives after release is marked for refund when the time is gone.
+- **Text reminders.** Switch on in Settings > Notifications. Sent at the same time as the email reminder to the client's phone (Polish numbers get +48 by default).
+- **Google Calendar.** Create a service account in Google Cloud with the Calendar API on, paste its JSON key into `GOOGLE_SERVICE_ACCOUNT_JSON` (JSON or base64), set `GOOGLE_CALENDAR_ID` to your calendar's id, and share that calendar with the service account's email ("Make changes to events"). Then switch on sync in Settings > Notifications; "Check connection" and "Add upcoming appointments" are there too.
+- **Reviews.** When the owner marks a visit as completed, the client gets an email with a link to `/review/<token>`. Reviews show on `/book` with the average, and the owner can reply to them or hide them under Reviews.
 
 ## Run locally (Docker only)
 
