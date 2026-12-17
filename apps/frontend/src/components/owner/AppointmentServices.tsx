@@ -105,7 +105,7 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
                 </div>
                 <input
                   aria-label={`Price of ${d.name}`}
-                  className={`${inputClass} !h-9 w-20 text-right`}
+                  className={`${inputClass} !h-9 !w-20 shrink-0 text-right`}
                   inputMode="decimal"
                   value={value}
                   onChange={(e) => setPrices({ ...prices, [d.id]: e.target.value })}
@@ -146,7 +146,7 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
               </option>
             ))}
           </select>
-          {serviceId && <input aria-label="Price" className={`${inputClass} w-24 text-right`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />}
+          {serviceId && <input aria-label="Price" className={`${inputClass} !w-24 shrink-0 text-right`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />}
           <Button
             variant="soft"
             disabled={busy || !serviceId}

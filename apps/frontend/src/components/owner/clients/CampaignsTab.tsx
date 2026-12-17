@@ -24,7 +24,7 @@ export default function CampaignsTab() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-5xl">
       <div className="flex items-start gap-3 px-4 py-4">
         <p className="min-w-0 flex-1 text-[13px] text-text-dimmed">
           A segment is a saved set of filters. The counts update as clients book. A campaign list only includes clients who agreed to hear from you.
