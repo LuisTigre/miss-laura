@@ -252,16 +252,18 @@ cancellation notice, extra slots). This is the "Client" level of the chain above
 - **When the client level applies:**
   - Always for **personal links** and for owner bookings: the client is known from the start, so
     availability, prices, form and payment use her rules.
-  - On group links the visitor is anonymous while browsing, so the page shows the group's rules; when
-    she submits and her phone or email matches a client, her price, deposit, payment and cancellation
-    rules are applied to the booking (and shown on the confirmation). Availability is never widened
-    for an anonymous visitor because of a client match.
+  - **Never on group links.** A phone or email is not proof of who is booking: anyone who knows a
+    client's number could otherwise get her price, skip her deposit or use her payment options. On a
+    group link the booking always uses the group and link rules, prices and deposits. A phone or
+    email match only attaches the booking to her existing client record (and the blocked-client check
+    still applies). Availability is never widened because of a match either.
 - **Extra slots for one client:** a personal link can carry its own `start_times` override per date
   (e.g. "Saturday 14:00 only for Ama"), still subject to the calendar's occupancy and time off.
 - Owner UI: on the client page, a "Custom rules" section with the same inherited/override controls as
   groups ("Inherited from group African: 24 h"), her service prices, and her personal links.
-- Tests: client price beats group price beats catalog price; a matched client on a group link gets
-  her deposit and payment rules; an anonymous visitor never sees client-only slots; a personal link
+- Tests: client price beats group price beats catalog price on her personal link and on owner
+  bookings; a matched client on a group link gets the group's price, deposit, payment modes and
+  cancellation rule, not hers, while the booking is still attached to her client record; an anonymous visitor never sees client-only slots; a personal link
   with an extra Saturday slot offers it only to that client and still respects occupancy.
 
 ### Slots and open windows (module `scheduling`)
@@ -487,7 +489,10 @@ Add a README section explaining how to set this up from the panel:
    public booking page and the owner screens for these.
 2. **Booking content**: surveys, agreed price, payment modes and manual payment instructions,
    per-client prices, emails under the new model (welcome texts, no "null" service, cancel button).
-3. **Clients area**: services done per appointment, the Clients / Campaigns tabs, segments, CSV export,
+3. **Clients area**: first, the fix to Part 2 in section 1 "When the client level applies": client
+   rules, prices and deposits apply only on her personal links and on owner bookings, never on group
+   links after a phone or email match (update the code, the tests and the README line about client
+   prices). Then: services done per appointment, the Clients / Campaigns tabs, segments, CSV export,
    marketing consent.
 4. **Loyalty**: the points program and the Loyalty tab.
 
