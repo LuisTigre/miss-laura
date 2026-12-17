@@ -3,10 +3,22 @@
 This document is the brief for building the Miss Laura booking app on top of the existing skeleton.
 Read it in full before writing code. Build **Phase 1** completely before anything else.
 
-## 1. What the app is
+## 1. What the app is, and why
 
-Miss Laura is a hair braiding business in Poznań, Poland. Today she would need a paid scheduling
-service (in the style of Acuity Scheduling). This app replaces it.
+Miss Laura is a hair braiding business in Poznań, Poland.
+
+**Business goal:** have our own scheduling tool with the features of Acuity Scheduling, instead of
+paying a monthly subscription for it. Running costs must stay close to zero: free tiers (Supabase,
+Vercel) and one small VPS (Contabo) for the Java backend. So:
+
+- No feature may need a paid service in Phase 1.
+- It must feel as easy as Acuity for a client booking from a phone: few taps, no account, clear times.
+- It must save the owner time: she sees and manages everything from her phone.
+
+The features to match from Acuity, in our own design: a separate booking link per service, a month
+calendar with dots on days that have free times, the time zone shown above the times, minimum notice
+and maximum advance, buffers between appointments, blocked times and days off, client self-cancel
+via a link, and an owner calendar with day, week and month views.
 
 Two faces, one app:
 
@@ -55,6 +67,32 @@ docker compose run --rm frontend sh -c "npm install && npm run lint && npm run b
 ```
 
 Work in small steps and commit after each one that passes both checks.
+
+## 2b. Design references: Personal Finance v2
+
+The look and the window behaviours come from the owner's other app, **Personal Finance v2**:
+https://github.com/LuisTigre/personal-finance-v2 (public). Clone it next to this repo and use it as
+the reference. Copy patterns and adapt them; do not copy finance features.
+
+- `docs/design_rules.md`: the visual rules (spacing, density, typography, color tokens, rows, sheets).
+  Follow them, except the colors: Miss Laura uses its own brand color (`--brand` in `index.css`).
+- `apps/frontend/src/components/Shared/`: `MobileBottomSheet`, `StackSheet`, `sheetStack.ts`,
+  `ConfirmWindow`, `confirmDialog.tsx`, `RoundAction`. Use the same behaviour for details and forms:
+  bottom sheets on phones, side panel on desktop, stacked sheets, confirm dialogs.
+- `apps/frontend/src/components/Vixuz/`: `VixuzTopBar`, `VixuzBottomNav`, `VixuzSheet`,
+  `VixuzSettingsSheet`, `VixuzDateHeader`, `VixuzSectionLabel`, `VixuzSaveButton`: top bar with the
+  page title and a "+" action, list rows, date headers, save buttons.
+- `apps/frontend/src/contexts/HeaderActionsContext.tsx`: how each page registers its "+" action in
+  the header / top bar. Use it for "New appointment", "New service", "Add time off".
+- `layout_benchmarks/` and `stitch_exports/`: screenshots and HTML of the target layouts.
+
+**Light and dark mode have the same priority.** Personal Finance is dark-first; Miss Laura is not.
+Every screen, sheet, dialog and state must be designed and checked in both themes. Use only the
+theme variables in `index.css` (`bg-main-bg`, `bg-card-bg`, `border-hud-border`, `text-text-main`,
+`text-text-dimmed`, `text-brand`, `--chrome-bg`), never hard-coded dark colors like `#080b14`, so the
+`light` class on `<html>` switches everything. Add more variables to `index.css` (for both `:root`
+and `:root.light`) when you need them. Before finishing a screen, check it at 390 px and 1280 px wide,
+in both themes.
 
 ## 3. Data model (Flyway V2)
 
@@ -201,4 +239,5 @@ sync, reviews.
   is already taken, blocked, outside working hours, too soon or too far ahead.
 - The owner sees the booking on the calendar, can cancel, reschedule, block time and edit services
   and hours, all from her phone.
+- Every screen looks right in light and dark mode, on a phone and on a desktop.
 - No secrets in the repository. No changes to the stack.
