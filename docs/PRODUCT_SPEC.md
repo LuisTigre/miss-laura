@@ -54,6 +54,8 @@ The skeleton is already in place and working. Keep it.
   `V2__...`, `V3__...`. Store every instant as `timestamptz` (UTC); convert to Europe/Warsaw only at
   the edges.
 - Everything runs in Docker. Nothing is installed on the host. Never touch or commit `.env` files.
+- **English only** in the repository: UI text, code, comments, commit messages, docs, test names
+  and PR descriptions, even when the instructions you receive are in another language.
 - New dependencies only if clearly needed. Allowed on the frontend: `date-fns` and `@date-fns/tz`.
 
 How to check your work (all in Docker, from the repo root):
