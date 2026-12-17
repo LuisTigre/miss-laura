@@ -411,7 +411,17 @@ Public (`/book/:slug`), keeping the current look:
   confirmation.
 - `/book` lists only `listed` links.
 
-Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availability, Clients, Settings.
+Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availability, **Clients**,
+Settings.
+
+**Clients** is the customer relationship area (no "CRM" jargon in the UI). It has three tabs:
+
+- **Clients**: the list, filters and each client's page (details, group, custom rules, personal links,
+  bookings, services done, survey answers, consent, points).
+- **Campaigns**: saved segments with live counts and the CSV export (consent-aware). Sending
+  campaigns from the app is a later phase; leave room for it in this tab.
+- **Loyalty**: balances, recent points activity and a link to the loyalty settings (rules and rewards).
+  Hidden while the program is disabled.
 
 - **Settings > Calendars**: list of calendars (today just "Miss Laura"), add, rename, archive. Each
   shows the groups it serves. Explain in one line: "Groups on the same calendar share one agenda: a
@@ -467,3 +477,20 @@ Add a README section explaining how to set this up from the panel:
 - A third group can be created, given services, slots and rules, and booked, without touching code.
 - Every changed screen works in light and dark mode, at 390 px and 1280 px.
 - No secrets committed, no stack change. Commit in small steps.
+
+## 7. Build order (one part at a time, each finished, tested and committed before the next)
+
+1. **Core**: calendars, client groups, booking links (with access: expiry, revoke, regenerate,
+   personal links, blocked clients), service catalog with `group_service`, service selection modes,
+   fixed slots, open windows, overrides, time off per calendar, the rule resolver including the client
+   level, the rewritten availability engine, the per-calendar double-booking guard, the data migration,
+   public booking page and the owner screens for these.
+2. **Booking content**: surveys, agreed price, payment modes and manual payment instructions,
+   per-client prices, emails under the new model (welcome texts, no "null" service, cancel button).
+3. **Clients area**: services done per appointment, the Clients / Campaigns tabs, segments, CSV export,
+   marketing consent.
+4. **Loyalty**: the points program and the Loyalty tab.
+
+At the end of each part: both Docker checks green, a short summary of what changed, and the list of
+anything in this document that was left out or done differently, and why.
+
