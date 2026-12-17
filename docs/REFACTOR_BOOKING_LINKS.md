@@ -149,6 +149,28 @@ Finding clients for a campaign (the sending itself is a later phase):
   can record consent given in person. Segment exports for campaigns include only clients with consent;
   a normal client list export (for her own records) is allowed but is labelled as not for marketing.
 
+### Emails after booking: welcome and self-cancel link
+
+The confirmation email, reminder and the `/cancel/{token}` page already exist (`notifications`
+module, `EmailComposer`). Adapt them to this model:
+
+- **No service yet:** `TIME_ONLY` bookings have no service. Subjects and bodies must not print "null":
+  use the booking link name instead (e.g. "Your appointment is confirmed: Afro Braids with Miss Laura,
+  Mon 4 Jan, 10:00"). Same for SMS, Google Calendar events and the owner emails. Add a test.
+- **Welcome:** the confirmation says hello by first name and, for a client's **first** booking, adds a
+  short welcome paragraph. Both texts are editable per group, with inheritance (business -> group ->
+  link): `confirmation_message` and `welcome_message` (plain text, simple placeholders `{firstName}`,
+  `{date}`, `{time}`, `{linkName}`), shown with a preview in the group editor.
+- **Cancel link:** keep the "Need to cancel?" link in the confirmation and reminder, and make it a
+  clear button. The `/cancel/{token}` page shows the booking, the cancellation rule resolved for that
+  group or link (e.g. "You can cancel up to 24 hours before"), and either a Cancel button or why it is
+  too late with her contact details. After cancelling: the slot is freed on that calendar, the client
+  gets the cancellation email, the owner gets notified, and it appears in the client's history.
+- Show the group's manual payment instructions and the survey answers' summary in the confirmation
+  when they apply. Include the agreed price when set; never show a price when the group hides prices.
+- Real sending needs `RESEND_API_KEY` and a verified sending domain (`MAIL_FROM`); without them the app
+  keeps working and logs the messages as skipped (already built). Do not change that behaviour.
+
 #### Service selection: does the client choose a service?
 
 `service_selection` (resolved business -> group -> link like every rule) is one of:
