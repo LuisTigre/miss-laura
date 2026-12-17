@@ -180,6 +180,7 @@ export interface NotificationSettings {
   reminderHours: number;
   reminderSmsEnabled: boolean;
   calendarSyncEnabled: boolean;
+  reviewRequestEnabled: boolean;
   emailProviderConfigured: boolean;
   smsProviderConfigured: boolean;
   calendarConfigured: boolean;
@@ -207,4 +208,44 @@ export interface NotificationLogEntry {
   clientName: string;
   serviceName: string;
   appointmentStartAt: string;
+}
+
+export interface PublicReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  authorName: string;
+  serviceName: string;
+  createdAt: string;
+  ownerReply: string | null;
+  ownerRepliedAt: string | null;
+}
+
+export interface PublicReviewList {
+  average: number;
+  count: number;
+  reviews: PublicReview[];
+}
+
+export interface ReviewInvitation {
+  serviceName: string;
+  startAt: string;
+  clientFirstName: string;
+  canReview: boolean;
+  notReviewableReason: string | null;
+  existing: PublicReview | null;
+}
+
+export interface OwnerReview extends PublicReview {
+  appointmentId: string;
+  clientName: string;
+  appointmentStartAt: string;
+  hidden: boolean;
+}
+
+export interface OwnerReviewList {
+  average: number;
+  visibleCount: number;
+  hiddenCount: number;
+  reviews: OwnerReview[];
 }

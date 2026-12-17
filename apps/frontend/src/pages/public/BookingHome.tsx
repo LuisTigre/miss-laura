@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { getServices } from '../../api/public';
 import { usePublicBusiness } from '../../components/public/PublicLayout';
+import ReviewsSection from '../../components/public/ReviewsSection';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import Spinner from '../../components/ui/Spinner';
@@ -47,6 +48,8 @@ export default function BookingHome() {
           </li>
         ))}
       </ul>
+
+      <ReviewsSection />
     </div>
   );
 }

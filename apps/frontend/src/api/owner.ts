@@ -11,6 +11,8 @@ import type {
   NotificationLogEntry,
   NotificationSettings,
   OwnerAppointment,
+  OwnerReview,
+  OwnerReviewList,
   OwnerService,
   ServiceInput,
   Settings,
@@ -62,7 +64,7 @@ export const saveSettings = (settings: Settings) => api.put<Settings>('/api/owne
 
 export const getNotificationSettings = () =>
   api.get<NotificationSettings>('/api/owner/notifications/settings').then((r) => r.data);
-export const saveNotificationSettings = (input: Pick<NotificationSettings, 'ownerEmail' | 'emailEnabled' | 'ownerCopyEnabled' | 'reminderEmailEnabled' | 'reminderHours' | 'reminderSmsEnabled' | 'calendarSyncEnabled'>) =>
+export const saveNotificationSettings = (input: Pick<NotificationSettings, 'ownerEmail' | 'emailEnabled' | 'ownerCopyEnabled' | 'reminderEmailEnabled' | 'reminderHours' | 'reminderSmsEnabled' | 'calendarSyncEnabled' | 'reviewRequestEnabled'>) =>
   api.put<NotificationSettings>('/api/owner/notifications/settings', input).then((r) => r.data);
 export const listNotificationLog = () => api.get<NotificationLogEntry[]>('/api/owner/notifications/log').then((r) => r.data);
 export const sendTestEmail = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-email').then((r) => r.data);
@@ -74,3 +76,8 @@ export const retryNotification = (id: string) =>
 
 export const markDepositPaid = (id: string) =>
   api.post<OwnerAppointment>(`/api/owner/appointments/${id}/deposit-paid`).then((r) => r.data);
+
+export const listReviews = () => api.get<OwnerReviewList>('/api/owner/reviews').then((r) => r.data);
+export const setReviewHidden = (id: string, hidden: boolean) =>
+  api.put<OwnerReview>(`/api/owner/reviews/${id}/visibility`, { hidden }).then((r) => r.data);
+export const replyToReview = (id: string, reply: string) => api.put<OwnerReview>(`/api/owner/reviews/${id}/reply`, { reply }).then((r) => r.data);

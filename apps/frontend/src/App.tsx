@@ -10,11 +10,13 @@ import AppointmentsPage from './pages/owner/AppointmentsPage';
 import ServicesPage from './pages/owner/ServicesPage';
 import AvailabilityPage from './pages/owner/AvailabilityPage';
 import ClientsPage from './pages/owner/ClientsPage';
+import ReviewsPage from './pages/owner/ReviewsPage';
 import SettingsPage from './pages/owner/SettingsPage';
 import PublicLayout from './components/public/PublicLayout';
 import BookingHome from './pages/public/BookingHome';
 import ServiceBooking from './pages/public/ServiceBooking';
 import CancelBooking from './pages/public/CancelBooking';
+import ReviewPage from './pages/public/ReviewPage';
 
 function OwnerPanel() {
   return (
@@ -29,6 +31,7 @@ function OwnerPanel() {
                 <Route path="/services" element={<ServicesPage />} />
                 <Route path="/availability" element={<AvailabilityPage />} />
                 <Route path="/clients" element={<ClientsPage />} />
+                <Route path="/reviews" element={<ReviewsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
@@ -50,6 +53,7 @@ export default function App() {
             <Route path="/book/:serviceSlug" element={<ServiceBooking />} />
             <Route path="/cancel/:token" element={<CancelBooking />} />
             <Route path="/booking/:token" element={<CancelBooking />} />
+            <Route path="/review/:token" element={<ReviewPage />} />
           </Route>
           <Route path="/*" element={<OwnerPanel />} />
         </Routes>

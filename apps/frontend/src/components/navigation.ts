@@ -14,6 +14,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/services', label: 'Services', short: 'Services', icon: 'content_cut' },
   { to: '/availability', label: 'Availability', short: 'Hours', icon: 'schedule' },
   { to: '/clients', label: 'Clients', short: 'Clients', icon: 'group' },
+  { to: '/reviews', label: 'Reviews', short: 'Reviews', icon: 'star' },
   { to: '/settings', label: 'Settings', short: 'Settings', icon: 'settings' },
 ];
 

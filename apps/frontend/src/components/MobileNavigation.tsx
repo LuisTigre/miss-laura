@@ -13,7 +13,7 @@ export default function MobileNavigation() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex min-h-[44px] min-w-[58px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 transition-all ${
+                `flex min-h-[44px] min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 transition-all ${
                   isActive ? 'bg-brand/20 text-text-main' : 'text-text-dimmed hover:text-text-main'
                 }`
               }

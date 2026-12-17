@@ -6,6 +6,7 @@ export const NOTIFICATION_KIND_LABEL: Record<string, string> = {
   CLIENT_REMINDER: 'Reminder',
   CLIENT_RESCHEDULED: 'Appointment moved',
   CLIENT_CANCELLED: 'Cancellation',
+  CLIENT_REVIEW_REQUEST: 'Review request',
   OWNER_CANCELLED: 'Cancellation copy',
   OWNER_TEST: 'Test email',
   CLIENT_REMINDER_SMS: 'Text reminder',

@@ -90,6 +90,7 @@ export default function NotificationSettingsForm() {
         reminderHours: form.reminderHours,
         reminderSmsEnabled: form.reminderSmsEnabled,
         calendarSyncEnabled: form.calendarSyncEnabled,
+        reviewRequestEnabled: form.reviewRequestEnabled,
       });
       setForm(result);
       setSaved(JSON.stringify(result));
@@ -213,6 +214,12 @@ export default function NotificationSettingsForm() {
             hint="A friendly email so clients remember their time."
             checked={form.reminderEmailEnabled}
             onChange={(v) => set('reminderEmailEnabled', v)}
+          />
+          <ToggleRow
+            title="Ask for a review"
+            hint="An email after you mark a visit as completed, with a link to rate it."
+            checked={form.reviewRequestEnabled}
+            onChange={(v) => set('reviewRequestEnabled', v)}
           />
           <ToggleRow
             title="Text message reminder"
