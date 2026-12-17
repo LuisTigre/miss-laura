@@ -3,9 +3,12 @@ package com.tigtech.misslaura.booking.infrastructure;
 import com.tigtech.misslaura.booking.domain.ClientView;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -40,6 +43,10 @@ public class ClientEntity {
 
     @Column(columnDefinition = "text")
     private String notes;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "client_description_id")
+    private ClientDescriptionEntity description;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
