@@ -2,6 +2,7 @@ package com.tigtech.misslaura.notifications.application;
 
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
 import com.tigtech.misslaura.notifications.domain.NotificationPolicy;
+import com.tigtech.misslaura.notifications.domain.PhoneNumbers;
 import com.tigtech.misslaura.notifications.domain.NotificationSettings;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
@@ -23,7 +24,7 @@ import java.util.List;
 @Component
 public class NotificationPlanner {
 
-    private static final List<NotificationKind> REMINDERS = List.of(NotificationKind.CLIENT_REMINDER);
+    private static final List<NotificationKind> REMINDERS = List.of(NotificationKind.CLIENT_REMINDER, NotificationKind.CLIENT_REMINDER_SMS);
 
     private final NotificationRepository notifications;
     private final NotificationSettingsService settingsService;
@@ -73,6 +74,7 @@ public class NotificationPlanner {
         Instant sendAt = a.startAt().minus(Duration.ofHours(settings.reminderHours()));
         if (sendAt.isAfter(clock.instant())) {
             enqueue(NotificationKind.CLIENT_REMINDER, a.clientEmail(), a, sendAt, settings);
+            enqueue(NotificationKind.CLIENT_REMINDER_SMS, PhoneNumbers.normalize(a.clientPhone()), a, sendAt, settings);
         }
     }
 

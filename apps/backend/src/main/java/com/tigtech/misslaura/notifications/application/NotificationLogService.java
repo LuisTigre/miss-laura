@@ -1,6 +1,8 @@
 package com.tigtech.misslaura.notifications.application;
 
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
+import com.tigtech.misslaura.notifications.domain.PhoneNumbers;
+import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
@@ -22,13 +24,15 @@ public class NotificationLogService {
     private final NotificationRepository notifications;
     private final NotificationDispatcher dispatcher;
     private final NotificationSettingsService settingsService;
+    private final BusinessSettingsService businessSettings;
     private final Clock clock;
 
     public NotificationLogService(NotificationRepository notifications, NotificationDispatcher dispatcher,
-                                  NotificationSettingsService settingsService, Clock clock) {
+                                  NotificationSettingsService settingsService, BusinessSettingsService businessSettings, Clock clock) {
         this.notifications = notifications;
         this.dispatcher = dispatcher;
         this.settingsService = settingsService;
+        this.businessSettings = businessSettings;
         this.clock = clock;
     }
 
@@ -47,6 +51,19 @@ public class NotificationLogService {
         AppointmentSnapshot sample = new AppointmentSnapshot(UUID.randomUUID(), "Sample service", now, now, 0, 0, 0, "PLN",
                 "Sample client", null, null, null, "test", false);
         NotificationEntity test = notifications.save(NotificationEntity.queue(NotificationKind.OWNER_TEST, to, sample, now, now));
+        return dispatcher.process(test);
+    }
+
+    /** Sends a test text message to the contact phone from the business settings right away. */
+    public NotificationEntity sendTestSms() {
+        String to = PhoneNumbers.normalize(businessSettings.get().contactPhone());
+        if (to == null) {
+            throw ApplicationException.badRequest("Add a valid contact phone in the Business settings first.");
+        }
+        Instant now = clock.instant();
+        AppointmentSnapshot sample = new AppointmentSnapshot(UUID.randomUUID(), "Sample service", now, now, 0, 0, 0, "PLN",
+                "Sample client", null, null, null, "test", false);
+        NotificationEntity test = notifications.save(NotificationEntity.queue(NotificationKind.OWNER_TEST_SMS, to, sample, now, now));
         return dispatcher.process(test);
     }
 

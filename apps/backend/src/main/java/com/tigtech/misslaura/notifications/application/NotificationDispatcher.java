@@ -4,6 +4,9 @@ import com.tigtech.misslaura.notifications.domain.BusinessInfo;
 import com.tigtech.misslaura.notifications.domain.DeliveryException;
 import com.tigtech.misslaura.notifications.domain.EmailComposer;
 import com.tigtech.misslaura.notifications.domain.EmailSender;
+import com.tigtech.misslaura.notifications.domain.Channel;
+import com.tigtech.misslaura.notifications.domain.SmsComposer;
+import com.tigtech.misslaura.notifications.domain.SmsSender;
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
 import com.tigtech.misslaura.notifications.domain.NotificationPolicy;
 import com.tigtech.misslaura.notifications.domain.NotificationSettings;
@@ -40,16 +43,18 @@ public class NotificationDispatcher {
     private final BusinessSettingsService businessSettings;
     private final NotificationProperties properties;
     private final EmailSender emailSender;
+    private final SmsSender smsSender;
     private final Clock clock;
 
     public NotificationDispatcher(NotificationRepository notifications, NotificationSettingsService settingsService,
                                   BusinessSettingsService businessSettings, NotificationProperties properties,
-                                  EmailSender emailSender, Clock clock) {
+                                  EmailSender emailSender, SmsSender smsSender, Clock clock) {
         this.notifications = notifications;
         this.settingsService = settingsService;
         this.businessSettings = businessSettings;
         this.properties = properties;
         this.emailSender = emailSender;
+        this.smsSender = smsSender;
         this.clock = clock;
     }
 
@@ -72,7 +77,7 @@ public class NotificationDispatcher {
         NotificationSettings settings = settingsService.get();
         Instant now = clock.instant();
         if (n.getRecipient() == null || n.getRecipient().isBlank()) {
-            return finish(n, NotificationStatus.SKIPPED, "No recipient address.");
+            return finish(n, NotificationStatus.SKIPPED, "No recipient address or phone number.");
         }
         if (!NotificationPolicy.allowed(n.getKind(), settings)) {
             return finish(n, NotificationStatus.SKIPPED, "Turned off in notification settings.");
@@ -80,11 +85,17 @@ public class NotificationDispatcher {
         if (n.getKind().isReminder() && !n.getStartAt().isAfter(now)) {
             return finish(n, NotificationStatus.SKIPPED, "The appointment has already started.");
         }
-        if (!emailSender.configured()) {
-            return finish(n, NotificationStatus.SKIPPED, "Email is not set up (RESEND_API_KEY is missing).");
+        boolean sms = n.getChannel() == Channel.SMS;
+        if (!(sms ? smsSender.configured() : emailSender.configured())) {
+            return finish(n, NotificationStatus.SKIPPED,
+                    sms ? "Text messages are not set up (SMSAPI_TOKEN is missing)." : "Email is not set up (RESEND_API_KEY is missing).");
         }
         try {
-            emailSender.send(EmailComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+            if (sms) {
+                smsSender.send(SmsComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+            } else {
+                emailSender.send(EmailComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+            }
         } catch (DeliveryException e) {
             n.setAttempts(n.getAttempts() + 1);
             if (e.permanent() || n.getAttempts() >= MAX_ATTEMPTS) {

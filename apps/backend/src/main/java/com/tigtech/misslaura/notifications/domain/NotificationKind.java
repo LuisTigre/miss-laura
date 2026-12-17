@@ -8,7 +8,9 @@ public enum NotificationKind {
     CLIENT_RESCHEDULED(Channel.EMAIL),
     CLIENT_CANCELLED(Channel.EMAIL),
     OWNER_CANCELLED(Channel.EMAIL),
-    OWNER_TEST(Channel.EMAIL);
+    OWNER_TEST(Channel.EMAIL),
+    CLIENT_REMINDER_SMS(Channel.SMS),
+    OWNER_TEST_SMS(Channel.SMS);
 
     private final Channel channel;
 
@@ -22,6 +24,6 @@ public enum NotificationKind {
 
     /** Reminders are sent ahead of time and must be dropped when the appointment moves or is cancelled. */
     public boolean isReminder() {
-        return this == CLIENT_REMINDER;
+        return this == CLIENT_REMINDER || this == CLIENT_REMINDER_SMS;
     }
 }

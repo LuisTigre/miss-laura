@@ -40,6 +40,9 @@ public class NotificationSettingsEntity {
     @Column(name = "reminder_email_enabled", nullable = false)
     private boolean reminderEmailEnabled = true;
 
+    @Column(name = "reminder_sms_enabled", nullable = false)
+    private boolean reminderSmsEnabled = false;
+
     @Column(name = "reminder_hours", nullable = false)
     private int reminderHours = 24;
 
@@ -47,7 +50,7 @@ public class NotificationSettingsEntity {
     private Instant updatedAt = Instant.now();
 
     public NotificationSettings toDomain() {
-        return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours);
+        return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours, reminderSmsEnabled);
     }
 
     public void apply(NotificationSettings s, Instant now) {
@@ -56,6 +59,7 @@ public class NotificationSettingsEntity {
         this.ownerCopyEnabled = s.ownerCopyEnabled();
         this.reminderEmailEnabled = s.reminderEmailEnabled();
         this.reminderHours = s.reminderHours();
+        this.reminderSmsEnabled = s.reminderSmsEnabled();
         this.updatedAt = now;
     }
 }

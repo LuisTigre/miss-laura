@@ -64,6 +64,9 @@ class EmailComposerTest {
     @Test
     void everyEmailKindHasATemplate() {
         for (NotificationKind kind : NotificationKind.values()) {
+            if (kind.channel() != Channel.EMAIL) {
+                continue;
+            }
             EmailMessage mail = EmailComposer.compose(kind, snapshot("Anna Kowalska", null), BUSINESS, "x@example.com");
             assertThat(mail.subject()).isNotBlank();
             assertThat(mail.html()).contains("Miss Laura");

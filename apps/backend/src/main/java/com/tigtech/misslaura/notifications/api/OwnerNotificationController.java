@@ -3,6 +3,7 @@ package com.tigtech.misslaura.notifications.api;
 import com.tigtech.misslaura.notifications.application.NotificationLogService;
 import com.tigtech.misslaura.notifications.application.NotificationSettingsService;
 import com.tigtech.misslaura.notifications.domain.EmailSender;
+import com.tigtech.misslaura.notifications.domain.SmsSender;
 import com.tigtech.misslaura.notifications.domain.NotificationSettings;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,11 +33,14 @@ public class OwnerNotificationController {
     private final NotificationSettingsService settings;
     private final NotificationLogService log;
     private final EmailSender emailSender;
+    private final SmsSender smsSender;
 
-    public OwnerNotificationController(NotificationSettingsService settings, NotificationLogService log, EmailSender emailSender) {
+    public OwnerNotificationController(NotificationSettingsService settings, NotificationLogService log, EmailSender emailSender,
+                                       SmsSender smsSender) {
         this.settings = settings;
         this.log = log;
         this.emailSender = emailSender;
+        this.smsSender = smsSender;
     }
 
     public record SettingsBody(
@@ -44,11 +48,13 @@ public class OwnerNotificationController {
             boolean emailEnabled,
             boolean ownerCopyEnabled,
             boolean reminderEmailEnabled,
-            @Min(1) @Max(168) int reminderHours
+            @Min(1) @Max(168) int reminderHours,
+            Boolean reminderSmsEnabled
     ) {
 
         NotificationSettings toDomain() {
-            return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours);
+            return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours,
+                    Boolean.TRUE.equals(reminderSmsEnabled));
         }
     }
 
@@ -60,7 +66,9 @@ public class OwnerNotificationController {
             boolean ownerCopyEnabled,
             boolean reminderEmailEnabled,
             int reminderHours,
-            boolean emailProviderConfigured
+            boolean reminderSmsEnabled,
+            boolean emailProviderConfigured,
+            boolean smsProviderConfigured
     ) {
     }
 
@@ -99,6 +107,12 @@ public class OwnerNotificationController {
         return LogEntry.from(log.sendTest());
     }
 
+    @PostMapping("/test-sms")
+    @Operation(summary = "Send a test text message to the contact phone of the business")
+    public LogEntry testSms() {
+        return LogEntry.from(log.sendTestSms());
+    }
+
     @PostMapping("/{id}/retry")
     @Operation(summary = "Send a skipped or failed message again")
     public LogEntry retry(@PathVariable UUID id) {
@@ -107,6 +121,7 @@ public class OwnerNotificationController {
 
     private SettingsResponse response(NotificationSettings s) {
         return new SettingsResponse(s.ownerEmail(), settings.effectiveOwnerEmail(s), s.emailEnabled(), s.ownerCopyEnabled(),
-                s.reminderEmailEnabled(), s.reminderHours(), emailSender.configured());
+                s.reminderEmailEnabled(), s.reminderHours(), s.reminderSmsEnabled(), emailSender.configured(),
+                smsSender.configured());
     }
 }

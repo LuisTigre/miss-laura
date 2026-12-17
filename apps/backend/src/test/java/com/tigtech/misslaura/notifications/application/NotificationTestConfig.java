@@ -12,4 +12,10 @@ public class NotificationTestConfig {
     RecordingEmailSender recordingEmailSender() {
         return new RecordingEmailSender();
     }
+
+    @Bean
+    @Primary
+    RecordingSmsSender recordingSmsSender() {
+        return new RecordingSmsSender();
+    }
 }
