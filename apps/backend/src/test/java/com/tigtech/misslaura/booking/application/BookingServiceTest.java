@@ -44,9 +44,12 @@ class BookingServiceTest {
 
     private static BookingService service(PublicLinkService publicLinks, AvailabilityService availability, ClientService clients,
                                           AppointmentRepository appointments, Clock clock) {
+        ClientPriceService prices = mock(ClientPriceService.class);
+        when(prices.apply(any(), any())).thenAnswer(call -> call.getArgument(0));
         return new BookingService(mock(CatalogService.class), publicLinks, mock(BookingLinkService.class), mock(ClientGroupService.class),
                 mock(RulesResolver.class), availability, clients, appointments,
-                mock(AppointmentEvents.class), mock(PaymentService.class), clock);
+                mock(AppointmentEvents.class), mock(PaymentService.class), mock(SurveyService.class), prices,
+                mock(AppointmentRules.class), clock);
     }
 
     @Test
@@ -65,6 +68,7 @@ class BookingServiceTest {
         PublicLinkService publicLinks = mock(PublicLinkService.class);
         when(publicLinks.resolve("braids")).thenReturn(resolved);
         when(publicLinks.select(resolved, null)).thenReturn(selection);
+        when(publicLinks.paymentModes(any())).thenReturn(java.util.Set.of(com.tigtech.misslaura.catalog.domain.PaymentMode.ONLINE));
         AvailabilityService availability = mock(AvailabilityService.class);
         when(availability.isSlotFree(any(), any())).thenReturn(true);
         ClientService clients = mock(ClientService.class);
@@ -92,5 +96,29 @@ class BookingServiceTest {
         verify(appointments, never()).saveAndFlush(any());
         verify(appointments, never()).save(any());
         verify(clients, never()).findOrCreate(any(), any(), any(), any(), any());
+    }
+
+    private static EffectiveBookingRules formRules(boolean askAgreedPrice) {
+        return new EffectiveBookingRules(true, 0, 60, 24, 0, ServiceSelection.PRESET, null, 60, askAgreedPrice, null,
+                java.util.Set.of(com.tigtech.misslaura.catalog.domain.PaymentMode.ONLINE), null, null, null, null);
+    }
+
+    @Test
+    void theAgreedPriceIsRequiredOnlyWhenTheFormAsksForIt() {
+        assertThat(BookingService.agreedPriceOf(formRules(false), 5000)).isNull();
+        assertThat(BookingService.agreedPriceOf(formRules(true), 5000)).isEqualTo(5000);
+        assertThatThrownBy(() -> BookingService.agreedPriceOf(formRules(true), null)).isInstanceOf(ApplicationException.class);
+        assertThatThrownBy(() -> BookingService.agreedPriceOf(formRules(true), 0)).isInstanceOf(ApplicationException.class);
+        assertThatThrownBy(() -> BookingService.agreedPriceOf(formRules(true), Integer.MAX_VALUE)).isInstanceOf(ApplicationException.class);
+    }
+
+    @Test
+    void thePaymentModeIsChosenOnlyWhenSeveralAreOffered() {
+        var online = com.tigtech.misslaura.catalog.domain.PaymentMode.ONLINE;
+        var manual = com.tigtech.misslaura.catalog.domain.PaymentMode.MANUAL;
+        assertThat(BookingService.paymentModeOf(java.util.Set.of(manual), null)).isEqualTo(manual);
+        assertThat(BookingService.paymentModeOf(java.util.Set.of(manual), online)).isEqualTo(manual);
+        assertThat(BookingService.paymentModeOf(java.util.Set.of(online, manual), manual)).isEqualTo(manual);
+        assertThatThrownBy(() -> BookingService.paymentModeOf(java.util.Set.of(online, manual), null)).isInstanceOf(ApplicationException.class);
     }
 }

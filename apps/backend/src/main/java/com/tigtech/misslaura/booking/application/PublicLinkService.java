@@ -1,11 +1,13 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.booking.domain.SurveyView;
 import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
 import com.tigtech.misslaura.catalog.application.BookingLinkService;
 import com.tigtech.misslaura.catalog.application.RulesResolver;
 import com.tigtech.misslaura.catalog.domain.BookingLinkContext;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
 import com.tigtech.misslaura.catalog.domain.OfferedService;
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.catalog.domain.SchedulingMode;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
 import com.tigtech.misslaura.scheduling.application.SlotQuery;
@@ -16,7 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,8 +37,15 @@ public class PublicLinkService {
     private final RulesResolver rules;
     private final ClientService clients;
     private final AvailabilityService availability;
+    private final PaymentService payments;
+    private final SurveyService surveys;
+    private final ClientPriceService clientPrices;
 
-    public PublicLinkService(BookingLinkService links, RulesResolver rules, ClientService clients, AvailabilityService availability) {
+    public PublicLinkService(BookingLinkService links, RulesResolver rules, ClientService clients, AvailabilityService availability,
+                             PaymentService payments, SurveyService surveys, ClientPriceService clientPrices) {
+        this.payments = payments;
+        this.surveys = surveys;
+        this.clientPrices = clientPrices;
         this.links = links;
         this.rules = rules;
         this.clients = clients;
@@ -49,7 +60,8 @@ public class PublicLinkService {
     public record Selection(OfferedService service, SchedulingMode mode, int durationMinutes) {
     }
 
-    public record Page(Resolved resolved, List<OfferedService> services) {
+    /** The page of a link: its services (with a known client's own prices), and the survey that applies, if any. */
+    public record Page(Resolved resolved, List<OfferedService> services, SurveyView survey) {
     }
 
     /**
@@ -79,7 +91,22 @@ public class PublicLinkService {
             case PRESET -> presetOf(resolved).map(List::of).orElse(List.of());
             case TIME_ONLY -> List.of();
         };
-        return new Page(resolved, services);
+        List<OfferedService> priced = services.stream().map(o -> clientPrices.apply(o, resolved.client())).toList();
+        SurveyView survey = resolved.rules().surveyId() == null ? null : surveys.forClient(resolved.rules().surveyId());
+        return new Page(resolved, priced, survey);
+    }
+
+    /**
+     * The ways to pay that the page offers. Card payment is left out when it is not connected and another way exists,
+     * so the client is never offered something that cannot work.
+     */
+    public Set<PaymentMode> paymentModes(EffectiveBookingRules effective) {
+        Set<PaymentMode> modes = EnumSet.noneOf(PaymentMode.class);
+        modes.addAll(effective.paymentModes());
+        if (modes.size() > 1 && !payments.onlineEnabled()) {
+            modes.remove(PaymentMode.ONLINE);
+        }
+        return modes;
     }
 
     /** Applies the link's service-selection mode. {@code serviceId} matters only when the client chooses. */

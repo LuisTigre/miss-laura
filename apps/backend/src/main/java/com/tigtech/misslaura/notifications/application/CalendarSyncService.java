@@ -2,6 +2,7 @@ package com.tigtech.misslaura.notifications.application;
 
 import com.tigtech.misslaura.booking.application.AppointmentManagementService;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
+import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
 import com.tigtech.misslaura.notifications.domain.CalendarGateway;
@@ -14,6 +15,7 @@ import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
+import com.tigtech.misslaura.shared.events.BookingContent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -108,6 +110,14 @@ public class CalendarSyncService {
 
     private static AppointmentSnapshot snapshot(AppointmentView a) {
         return new AppointmentSnapshot(a.id(), a.serviceName(), a.startAt(), a.endAt(), a.priceCents(), a.depositCents(), a.paidCents(), "PLN",
-                a.clientName(), a.clientPhone(), a.clientEmail(), a.clientNotes(), a.cancelToken(), a.source() == AppointmentSource.OWNER);
+                a.clientName(), a.clientPhone(), a.clientEmail(), a.clientNotes(), a.cancelToken(), a.source() == AppointmentSource.OWNER,
+                new BookingContent(null, true, a.agreedPriceCents(), a.paymentMode() == null ? null : a.paymentMode().name(), null,
+                        answersSummary(a), null, null, false));
+    }
+
+    private static String answersSummary(AppointmentView a) {
+        String summary = a.answers().values().stream().sorted(java.util.Comparator.comparingInt(StoredAnswer::order))
+                .map(x -> x.label() + ": " + x.text()).collect(java.util.stream.Collectors.joining("\n"));
+        return summary.isBlank() ? null : summary;
     }
 }

@@ -2,7 +2,10 @@ package com.tigtech.misslaura.booking.api;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
+
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 public record PublicBookingRequest(
@@ -18,6 +21,12 @@ public record PublicBookingRequest(
         String email,
         String notes,
         @Schema(description = "Honeypot: must stay empty. A filled value is treated as a bot and nothing is saved.")
-        String website
+        String website,
+        @Schema(description = "The price agreed beforehand, in cents; required when the link asks for it, ignored otherwise")
+        Integer agreedPriceCents,
+        @Schema(description = "Survey answers: question id to the answer (a string, a number, a boolean or a list of strings for multiple choice)")
+        Map<String, Object> answers,
+        @Schema(description = "How the client pays; needed when the link offers more than one way")
+        PaymentMode paymentMode
 ) {
 }

@@ -4,7 +4,10 @@ import com.tigtech.misslaura.booking.application.AppointmentSummary;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
 
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
+
 import java.time.Instant;
+import java.util.List;
 
 public record PublicAppointmentResponse(
         String cancelToken,
@@ -21,13 +24,22 @@ public record PublicAppointmentResponse(
         int paidCents,
         String paymentUrl,
         Instant paymentExpiresAt,
-        boolean showPrices
+        boolean showPrices,
+        Integer agreedPriceCents,
+        PaymentMode paymentMode,
+        String manualPaymentInstructions,
+        List<String> answers,
+        int cancellationNoticeHours,
+        String linkName
 ) {
 
     static PublicAppointmentResponse from(AppointmentSummary summary) {
         AppointmentView a = summary.appointment();
+        boolean prices = summary.showPrices();
         return new PublicAppointmentResponse(a.cancelToken(), a.serviceName(), a.startAt(), a.endAt(), a.status(),
-                a.priceCents(), summary.currency(), a.clientName(), summary.cancellable(), summary.cancellationMessage(),
-                a.depositCents(), a.paidCents(), summary.paymentUrl(), a.paymentExpiresAt(), summary.showPrices());
+                prices ? a.priceCents() : 0, summary.currency(), a.clientName(), summary.cancellable(), summary.cancellationMessage(),
+                prices ? a.depositCents() : 0, prices ? a.paidCents() : 0, summary.paymentUrl(), a.paymentExpiresAt(), summary.showPrices(),
+                a.agreedPriceCents(), a.paymentMode(), summary.manualPaymentInstructions(), summary.answerLines(),
+                summary.cancellationNoticeHours(), summary.linkName());
     }
 }

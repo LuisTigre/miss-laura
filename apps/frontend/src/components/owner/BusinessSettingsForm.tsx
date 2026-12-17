@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getSettings, listServices, saveSettings } from '../../api/owner';
+import { getSettings, listServices, listSurveys, saveSettings } from '../../api/owner';
 import type { ServiceSelection, Settings } from '../../api/types';
+import { PLACEHOLDERS, renderTemplate } from '../../lib/messageTemplate';
 import { bookingIndexLink } from '../../lib/links';
-import { SELECTION_LABEL } from '../../lib/rules';
+import { MODES_LABEL, SELECTION_LABEL, modesChoice, modesFromChoice, type ModesChoice } from '../../lib/rules';
 import Button from '../../components/ui/Button';
 import CopyButton from '../../components/ui/CopyButton';
 import ErrorNotice from '../../components/ui/ErrorNotice';
@@ -33,6 +34,7 @@ function NumberField({ label, hint, suffix, value, onChange }: { label: string; 
 export default function BusinessSettingsForm() {
   const loaded = useAsync(getSettings, 'settings');
   const services = useAsync(async () => (await listServices()).filter((s) => s.active), 'services-active');
+  const surveys = useAsync(listSurveys, 'owner-surveys');
   const [form, setForm] = useState<Settings | null>(null);
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,6 +66,9 @@ export default function BusinessSettingsForm() {
         ...form,
         businessName: form.businessName.trim(),
         bookingIntro: form.bookingIntro?.trim() || null,
+        manualPaymentInstructions: form.manualPaymentInstructions?.trim() || null,
+        confirmationMessage: form.confirmationMessage?.trim() || null,
+        welcomeMessage: form.welcomeMessage?.trim() || null,
         contactPhone: form.contactPhone?.trim() || null,
         instagramHandle: form.instagramHandle?.trim().replace(/^@/, '') || null,
       });
@@ -141,6 +146,64 @@ export default function BusinessSettingsForm() {
           </div>
           <Toggle checked={form.showPrices} onChange={(v) => set('showPrices', v)} label="Show prices to clients" />
         </div>
+      </section>
+
+      <section className="space-y-4">
+        <SectionLabel>Form, payments and emails</SectionLabel>
+        <p className="-mt-2 text-[13px] text-text-dimmed">The same defaults: a group, a link or a client can change them.</p>
+        <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
+          <div>
+            <div className="text-[14px] font-semibold">Ask for an agreed price</div>
+            <div className="text-[12px] text-text-dimmed">Adds a required price field to the booking form. It becomes the total.</div>
+          </div>
+          <Toggle checked={form.askAgreedPrice} onChange={(v) => set('askAgreedPrice', v)} label="Ask for an agreed price" />
+        </div>
+        <Field label="Survey" hint="Questions every booking asks, unless a group, link or client says otherwise.">
+          <select className={inputClass} value={form.surveyId ?? ''} onChange={(e) => set('surveyId', e.target.value || null)}>
+            <option value="">No survey</option>
+            {(surveys.data ?? []).map((sv) => (
+              <option key={sv.id} value={sv.id}>
+                {sv.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="How clients pay">
+          <select
+            className={inputClass}
+            value={modesChoice(form.paymentModes) || 'ONLINE'}
+            onChange={(e) => set('paymentModes', modesFromChoice(e.target.value as ModesChoice) ?? ['ONLINE'])}
+          >
+            {(Object.keys(MODES_LABEL) as ModesChoice[]).map((key) => (
+              <option key={key} value={key}>
+                {MODES_LABEL[key]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {form.paymentModes.includes('MANUAL') && (
+          <Field label="Payment instructions" hint="Shown on the confirmation page and in the email, for example your bank account number.">
+            <textarea
+              className={`${inputClass} min-h-24 resize-y`}
+              value={form.manualPaymentInstructions ?? ''}
+              placeholder="Transfer to PL00 0000 0000 0000, title: your name"
+              onChange={(e) => set('manualPaymentInstructions', e.target.value)}
+            />
+          </Field>
+        )}
+        <p className="text-[12px] text-text-dimmed">Placeholders for the texts below: {PLACEHOLDERS.join(' ')}</p>
+        <Field label="Confirmation message" hint="Replaces the opening sentence of the confirmation email. Empty uses the standard wording.">
+          <textarea className={`${inputClass} min-h-20 resize-y`} value={form.confirmationMessage ?? ''} onChange={(e) => set('confirmationMessage', e.target.value)} />
+        </Field>
+        {form.confirmationMessage?.trim() && (
+          <p className="rounded-xl border border-hud-border bg-sunken px-3.5 py-2.5 text-[13px]">{renderTemplate(form.confirmationMessage)}</p>
+        )}
+        <Field label="Welcome message" hint="An extra paragraph in the confirmation of a client's first booking.">
+          <textarea className={`${inputClass} min-h-20 resize-y`} value={form.welcomeMessage ?? ''} onChange={(e) => set('welcomeMessage', e.target.value)} />
+        </Field>
+        {form.welcomeMessage?.trim() && (
+          <p className="rounded-xl border border-hud-border bg-sunken px-3.5 py-2.5 text-[13px]">{renderTemplate(form.welcomeMessage)}</p>
+        )}
       </section>
 
       <section className="space-y-4">

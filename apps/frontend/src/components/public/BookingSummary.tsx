@@ -18,10 +18,12 @@ function Row({ icon, label, children }: { icon: string; label: string; children:
 export default function BookingSummary({
   booking,
 }: {
-  booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> & Partial<Pick<PublicAppointment, 'status' | 'depositCents' | 'paidCents' | 'showPrices'>>;
+  booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> & Partial<Pick<PublicAppointment, 'status' | 'depositCents' | 'paidCents' | 'showPrices' | 'agreedPriceCents' | 'paymentMode' | 'manualPaymentInstructions' | 'answers'>>;
 }) {
   const deposit = booking.depositCents ?? 0;
-  const showPrice = booking.showPrices !== false && booking.priceCents > 0;
+  const agreed = booking.agreedPriceCents ?? null;
+  const showPrice = agreed === null && booking.showPrices !== false && booking.priceCents > 0;
+  const instructions = booking.manualPaymentInstructions ?? null;
   const paid = (booking.paidCents ?? 0) >= deposit;
   return (
     <div className="divide-y divide-hud-border rounded-2xl border border-hud-border bg-card-bg px-4">
@@ -39,11 +41,31 @@ export default function BookingSummary({
           {formatMoney(booking.priceCents, booking.currency)}
         </Row>
       )}
+      {agreed !== null && (
+        <Row icon="payments" label="Agreed price">
+          {formatMoney(agreed, booking.currency)}
+        </Row>
+      )}
+      {booking.paymentMode === 'MANUAL' && (
+        <Row icon="account_balance" label="Payment">
+          Cash or bank transfer
+          {instructions && <span className="mt-0.5 block whitespace-pre-line text-[14px] font-normal text-text-dimmed">{instructions}</span>}
+        </Row>
+      )}
+      {(booking.answers ?? []).length > 0 && (
+        <Row icon="quiz" label="Your answers">
+          <ul className="space-y-0.5 text-[14px] font-normal">
+            {(booking.answers ?? []).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Row>
+      )}
       {deposit > 0 && (
         <Row icon="verified_user" label="Deposit">
           {formatMoney(deposit, booking.currency)}{' '}
           <span className={`text-[13px] font-semibold ${paid ? 'text-success' : 'text-warning'}`}>
-            {paid ? 'paid' : booking.status === 'AWAITING_PAYMENT' ? 'waiting for payment' : 'due'}
+            {paid ? 'paid' : booking.status === 'AWAITING_PAYMENT' ? 'waiting for payment' : booking.paymentMode === 'MANUAL' ? 'due by cash or transfer' : 'due'}
           </span>
         </Row>
       )}

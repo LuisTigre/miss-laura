@@ -39,7 +39,8 @@ public class PublicAppointmentController {
     public PublicAppointmentResponse book(@RequestBody PublicBookingRequest request) {
         return PublicAppointmentResponse.from(booking.bookPublic(new PublicBookingCommand(
                 request.linkSlug(), request.serviceId(), request.startAt(), request.fullName(), request.phone(),
-                request.email(), request.notes(), request.website())));
+                request.email(), request.notes(), request.website(), request.agreedPriceCents(), request.answers(),
+                request.paymentMode())));
     }
 
     @GetMapping("/{cancelToken}")

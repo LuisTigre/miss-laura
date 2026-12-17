@@ -3,6 +3,7 @@ package com.tigtech.misslaura.scheduling.application;
 import com.tigtech.misslaura.catalog.domain.BusinessRulesSource;
 import com.tigtech.misslaura.catalog.domain.RuleSet;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
+import com.tigtech.misslaura.catalog.domain.SurveyDirectory;
 import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import com.tigtech.misslaura.scheduling.infrastructure.BusinessSettingsEntity;
 import com.tigtech.misslaura.scheduling.infrastructure.BusinessSettingsRepository;
@@ -17,9 +18,11 @@ import java.time.ZoneId;
 public class BusinessSettingsService implements BusinessRulesSource {
 
     private final BusinessSettingsRepository repository;
+    private final SurveyDirectory surveys;
 
-    public BusinessSettingsService(BusinessSettingsRepository repository) {
+    public BusinessSettingsService(BusinessSettingsRepository repository, SurveyDirectory surveys) {
         this.repository = repository;
+        this.surveys = surveys;
     }
 
     @Transactional
@@ -51,7 +54,13 @@ public class BusinessSettingsService implements BusinessRulesSource {
                 settings.showPrices(),
                 settings.serviceSelection(),
                 settings.defaultServiceId(),
-                settings.timeOnlyDurationMinutes()));
+                settings.timeOnlyDurationMinutes(),
+                settings.askAgreedPrice(),
+                settings.surveyId(),
+                settings.paymentModes(),
+                blankToNull(settings.manualPaymentInstructions()),
+                blankToNull(settings.confirmationMessage()),
+                blankToNull(settings.welcomeMessage())));
         return repository.save(entity).toDomain();
     }
 
@@ -59,7 +68,13 @@ public class BusinessSettingsService implements BusinessRulesSource {
         return repository.findFirstBy().orElseGet(() -> repository.save(new BusinessSettingsEntity()));
     }
 
-    private static void validate(BusinessSettings s) {
+    private void validate(BusinessSettings s) {
+        if (s.paymentModes() == null || s.paymentModes().isEmpty()) {
+            throw ApplicationException.badRequest("Choose at least one way to pay.");
+        }
+        if (s.surveyId() != null && !surveys.exists(s.surveyId())) {
+            throw ApplicationException.badRequest("Survey not found.");
+        }
         if (s.businessName() == null || s.businessName().isBlank()) {
             throw ApplicationException.badRequest("Business name is required.");
         }

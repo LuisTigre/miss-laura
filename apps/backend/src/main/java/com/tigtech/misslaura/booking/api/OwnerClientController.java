@@ -1,8 +1,10 @@
 package com.tigtech.misslaura.booking.api;
 
+import com.tigtech.misslaura.booking.application.ClientPriceService;
 import com.tigtech.misslaura.booking.application.ClientService;
 import com.tigtech.misslaura.booking.domain.ClientView;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.catalog.domain.RuleSet;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +14,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -31,9 +35,11 @@ import java.util.UUID;
 public class OwnerClientController {
 
     private final ClientService clients;
+    private final ClientPriceService clientPrices;
 
-    public OwnerClientController(ClientService clients) {
+    public OwnerClientController(ClientService clients, ClientPriceService clientPrices) {
         this.clients = clients;
+        this.clientPrices = clientPrices;
     }
 
     /** The client-level rules; a null field means "inherit". */
@@ -43,18 +49,37 @@ public class OwnerClientController {
             @Min(1) @Max(730) Integer maxAdvanceDays,
             @Min(0) Integer cancellationNoticeHours,
             ServiceSelection serviceSelection,
-            UUID defaultServiceId
+            UUID defaultServiceId,
+            @Schema(description = "Her own deposit in cents (0 means none); null inherits what each service asks") @Min(0) Integer depositCents,
+            Boolean askAgreedPrice,
+            @Schema(description = "Her own survey; null inherits unless noSurvey is true") UUID surveyId,
+            Boolean noSurvey,
+            @Schema(description = "ONLINE, MANUAL or both; null inherits") Set<PaymentMode> paymentModes
     ) {
 
         static ClientRulesBody of(RuleSet r) {
             return new ClientRulesBody(r.showPrices(), r.minNoticeMinutes(), r.maxAdvanceDays(), r.cancellationNoticeHours(),
-                    r.serviceSelection(), r.defaultServiceId());
+                    r.serviceSelection(), r.defaultServiceId(), r.depositCents(), r.askAgreedPrice(), r.surveyId(), r.noSurvey(),
+                    r.paymentModes());
+        }
+
+        static ClientRulesBody of(EffectiveBookingRules r) {
+            return new ClientRulesBody(r.showPrices(), r.minNoticeMinutes(), r.maxAdvanceDays(), r.cancellationNoticeHours(),
+                    r.serviceSelection(), r.defaultServiceId(), r.clientDepositCents(), r.askAgreedPrice(), r.surveyId(),
+                    r.surveyId() == null ? Boolean.TRUE : null, r.paymentModes());
         }
 
         RuleSet toRuleSet() {
             return new RuleSet(showPrices, minNoticeMinutes, maxAdvanceDays, cancellationNoticeHours, null, serviceSelection,
-                    defaultServiceId, null);
+                    defaultServiceId, null, askAgreedPrice, surveyId, noSurvey,
+                    paymentModes == null || paymentModes.isEmpty() ? null : paymentModes, null, null, null, depositCents);
         }
+    }
+
+    public record PriceBody(@NotNull UUID serviceId, @Min(0) int priceCents, @Min(0) Integer depositCents) {
+    }
+
+    public record PricesBody(@Valid List<PriceBody> prices) {
     }
 
     public record ClientResponse(UUID id, String fullName, String phone, String email, String instagram, String notes,
@@ -98,8 +123,7 @@ public class OwnerClientController {
         EffectiveBookingRules inherited = clients.inheritedRules(detail.client());
         return new ClientDetailResponse(ClientResponse.from(detail.client()),
                 detail.appointments().stream().map(OwnerAppointmentResponse::from).toList(),
-                new ClientRulesBody(inherited.showPrices(), inherited.minNoticeMinutes(), inherited.maxAdvanceDays(),
-                        inherited.cancellationNoticeHours(), inherited.serviceSelection(), inherited.defaultServiceId()));
+                ClientRulesBody.of(inherited));
     }
 
     @PutMapping("/{id}")
@@ -127,5 +151,26 @@ public class OwnerClientController {
     @Operation(summary = "Replace the rules that apply to this client only", description = "A null field inherits; false and 0 are real values.")
     public ClientResponse updateRules(@PathVariable UUID id, @Valid @RequestBody ClientRulesBody request) {
         return ClientResponse.from(clients.updateRules(id, request.toRuleSet()));
+    }
+
+    @GetMapping("/{id}/prices")
+    @Operation(summary = "The client's own prices per service",
+            description = "Her price (and optional deposit) for a service beats the group's and the catalog's, on personal links, "
+                    + "on group links once her phone or email is recognised, and when the owner books for her.")
+    public PricesBody prices(@PathVariable UUID id) {
+        clients.get(id);
+        return toBody(clientPrices.of(id));
+    }
+
+    @PutMapping("/{id}/prices")
+    @Operation(summary = "Replace the client's own prices", description = "The list is the full set; a service not listed has no client price.")
+    public PricesBody replacePrices(@PathVariable UUID id, @Valid @RequestBody PricesBody request) {
+        List<ClientPriceService.ClientPrice> given = (request.prices() == null ? List.<PriceBody>of() : request.prices()).stream()
+                .map(p -> new ClientPriceService.ClientPrice(p.serviceId(), p.priceCents(), p.depositCents())).toList();
+        return toBody(clientPrices.replace(id, given));
+    }
+
+    private static PricesBody toBody(List<ClientPriceService.ClientPrice> prices) {
+        return new PricesBody(prices.stream().map(p -> new PriceBody(p.serviceId(), p.priceCents(), p.depositCents())).toList());
     }
 }

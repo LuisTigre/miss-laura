@@ -23,7 +23,7 @@ import RulesEditor from './RulesEditor';
 
 const COLORS = ['#a8578f', '#d8a0c8', '#e11d48', '#c2410c', '#d97706', '#16a34a', '#0891b2', '#2563eb', '#7c3aed'];
 
-type Tab = 'details' | 'services' | 'flow' | 'rules' | 'links';
+type Tab = 'details' | 'services' | 'flow' | 'form' | 'payments' | 'messages' | 'rules' | 'links';
 
 interface Offer {
   offered: boolean;
@@ -188,6 +188,9 @@ export default function GroupSheet({
     { value: 'details', label: 'Details' },
     { value: 'services', label: 'Services' },
     { value: 'flow', label: 'Booking flow' },
+    { value: 'form', label: 'Form' },
+    { value: 'payments', label: 'Payments' },
+    { value: 'messages', label: 'Emails' },
     { value: 'rules', label: 'Rules' },
     ...(group ? [{ value: 'links' as Tab, label: 'Links' }] : []),
   ];
@@ -313,6 +316,9 @@ export default function GroupSheet({
             onChange={setRules}
           />
         )}
+        {tab === 'form' && <RulesEditor part="form" value={rules} inherited={businessRules} onChange={setRules} />}
+        {tab === 'payments' && <RulesEditor part="payments" value={rules} inherited={businessRules} onChange={setRules} />}
+        {tab === 'messages' && <RulesEditor part="messages" value={rules} inherited={businessRules} onChange={setRules} />}
         {tab === 'rules' && <RulesEditor part="limits" value={rules} inherited={businessRules} onChange={setRules} />}
 
         {tab === 'links' && group && (

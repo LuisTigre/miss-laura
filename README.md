@@ -35,6 +35,7 @@ Nothing about a particular group of clients is in the code: groups, calendars, s
 - **Service**: lives once in the catalog with its duration, price and deposit. A group offers it and may override the price. A service is either on fixed start times or flexible (placed anywhere inside the group's open windows).
 - **Booking link**: the address a client opens (`/book/<readable-name>-<random-tail>`). A link belongs to one group, can be unlisted, can expire, can stop after a number of bookings, can be revoked or regenerated, and can narrow the group's services. Every inactive link gives the same "no longer active" message. A **personal link** is made for one client from her client sheet: her details are filled in, and it can offer extra start times on single dates.
 - **Rules** follow one chain: business, then group, then link, then client. An empty field inherits; `0` and "hidden" are real values. A client's own rules apply only when she books through her personal link or the owner books her. A client blocked from online booking is refused on every link.
+- **Form, payment and email rules** follow the same chain (survey, agreed price, how the client pays, instructions, confirmation and welcome texts). A survey can be switched off at any level with "No survey".
 - **What the client does** is a rule too: pick a service, a preset service, or only pick a time (no service is attached to the booking).
 
 ### Setting up Miss Laura's real setup
@@ -48,7 +49,11 @@ Do this in the panel; no code or migration is involved.
    - "African" (red): offers Afro Braids, prices hidden (Rules tab), fixed start times Monday to Friday 10:00 and 16:30 (Availability screen).
    - "American" (green): offers Afro Braids, prices shown, the same weekday times plus the weekend times she wants.
 5. **Links** (Links tab of each group): one link per group named "Afro Braids with Miss Laura", unlisted. Send each group its own link; the random tail keeps it unguessable. To stop sharing one, revoke it or regenerate it for a fresh address.
-6. Her agreed price, manual payment and the other group-specific rules come with the next parts of the refactor (`docs/REFACTOR_BOOKING_LINKS.md`).
+6. **Survey** (Settings > Surveys): build "Hair intake" with the questions she wants and choose whether it comes before or after the time. Attach it to a group, link or client under **Form** (or as the business default). A survey that already has answers can be edited, and old answers keep the wording they were given with.
+7. **Agreed price** (Form tab): turn on "Ask for the agreed price" for the group that agrees prices by message. The client types the price, and it becomes the total of the booking.
+8. **Payments** (Payments tab): choose online, cash or transfer, or let the client choose; write the transfer instructions that appear on the confirmation and in the email. Online needs the payment provider (below). The owner marks a manual booking as paid on the appointment.
+9. **Client prices** (client sheet > Her prices): a price or deposit for one client beats the group's and the catalog's. It applies on her personal links, when you book her, and on group links once her phone or email is recognised.
+10. **Emails** (Emails tab, at business, group or link level): replace the opening sentence of the confirmation and add a welcome for a first booking. Placeholders: `{firstName} {date} {time} {linkName}`.
 
 Booking 10:00 on Monday through one group's link removes Monday 10:00 for the other group too, because they share the calendar. To let them book in parallel, give one group its own calendar (Groups > Details > Calendar); the app checks that no upcoming appointments would overlap before it moves them.
 

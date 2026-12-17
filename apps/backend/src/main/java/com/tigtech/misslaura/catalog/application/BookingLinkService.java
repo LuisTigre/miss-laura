@@ -6,6 +6,7 @@ import com.tigtech.misslaura.catalog.domain.ClientGroupView;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
 import com.tigtech.misslaura.catalog.domain.OfferedService;
 import com.tigtech.misslaura.catalog.domain.RuleSet;
+import com.tigtech.misslaura.catalog.domain.SurveyDirectory;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import com.tigtech.misslaura.catalog.infrastructure.BookingLinkEntity;
 import com.tigtech.misslaura.catalog.infrastructure.BookingLinkRepository;
@@ -51,10 +52,12 @@ public class BookingLinkService {
     private final BookingLinkStartTimesRepository startTimes;
     private final ClientGroupService groups;
     private final RulesResolver rules;
+    private final SurveyDirectory surveys;
     private final Clock clock;
 
     public BookingLinkService(BookingLinkRepository links, BookingLinkStartTimesRepository startTimes,
-                              ClientGroupService groups, RulesResolver rules, Clock clock) {
+                              ClientGroupService groups, RulesResolver rules, SurveyDirectory surveys, Clock clock) {
+        this.surveys = surveys;
         this.links = links;
         this.startTimes = startTimes;
         this.groups = groups;
@@ -291,7 +294,7 @@ public class BookingLinkService {
             throw ApplicationException.badRequest("The link needs a title.");
         }
         RuleSet ruleSet = command.rules() == null ? RuleSet.EMPTY : command.rules();
-        RuleValidation.validate(ruleSet);
+        RuleValidation.validate(ruleSet, surveys);
         Set<UUID> serviceIds = command.serviceIds() == null ? Set.of() : command.serviceIds();
         validateServiceRestriction(group, serviceIds);
         validateSelection(group, ruleSet, serviceIds);

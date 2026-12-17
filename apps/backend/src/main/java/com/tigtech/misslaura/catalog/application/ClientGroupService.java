@@ -9,6 +9,7 @@ import com.tigtech.misslaura.catalog.domain.PriceResolution;
 import com.tigtech.misslaura.catalog.domain.RuleSet;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
+import com.tigtech.misslaura.catalog.domain.SurveyDirectory;
 import com.tigtech.misslaura.catalog.infrastructure.ClientGroupEntity;
 import com.tigtech.misslaura.catalog.infrastructure.ClientGroupRepository;
 import com.tigtech.misslaura.catalog.infrastructure.GroupServiceEntity;
@@ -46,9 +47,11 @@ public class ClientGroupService {
     private final CalendarDirectory calendars;
     private final RulesResolver rules;
     private final ApplicationEventPublisher events;
+    private final SurveyDirectory surveys;
 
     public ClientGroupService(ClientGroupRepository groups, GroupServiceRepository groupServices, ServiceRepository services,
-                              CalendarDirectory calendars, RulesResolver rules, ApplicationEventPublisher events) {
+                              CalendarDirectory calendars, RulesResolver rules, ApplicationEventPublisher events, SurveyDirectory surveys) {
+        this.surveys = surveys;
         this.groups = groups;
         this.groupServices = groupServices;
         this.services = services;
@@ -228,7 +231,7 @@ public class ClientGroupService {
             throw ApplicationException.badRequest("Calendar not found.");
         }
         RuleSet ruleSet = command.rules() == null ? RuleSet.EMPTY : command.rules();
-        RuleValidation.validate(ruleSet);
+        RuleValidation.validate(ruleSet, surveys);
         validateSelection(existingId, ruleSet);
 
         entity.setName(name);

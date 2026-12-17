@@ -26,7 +26,7 @@ export default function AppointmentRow({ appointment, color, groupName, onClick,
       <span className={`min-w-0 flex-1 ${cancelled ? 'opacity-60' : ''}`}>
         <span className="block truncate text-[15px] font-semibold">{appointment.clientName}</span>
         <span className="block truncate text-[12px] text-text-dimmed">
-          {appointment.serviceName ?? 'Time only'} · {formatMoney(appointment.priceCents)}
+          {appointment.serviceName ?? 'Time only'} · {formatMoney(appointment.totalCents)}
           {groupName && ` · ${groupName}`}
         </span>
       </span>

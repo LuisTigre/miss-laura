@@ -14,6 +14,7 @@ import com.tigtech.misslaura.catalog.application.RulesResolver;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
 import com.tigtech.misslaura.catalog.domain.RuleSet;
+import com.tigtech.misslaura.catalog.domain.SurveyDirectory;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,9 +34,11 @@ public class ClientService {
     private final ClientGroupService groups;
     private final BookingLinkService links;
     private final RulesResolver rules;
+    private final SurveyDirectory surveys;
 
     public ClientService(ClientRepository clients, AppointmentRepository appointments, ClientGroupService groups,
-                         BookingLinkService links, RulesResolver rules) {
+                         BookingLinkService links, RulesResolver rules, SurveyDirectory surveys) {
+        this.surveys = surveys;
         this.rules = rules;
         this.clients = clients;
         this.appointments = appointments;
@@ -143,7 +146,7 @@ public class ClientService {
     @Transactional
     public ClientView updateRules(UUID id, RuleSet rules) {
         ClientEntity client = clients.findById(id).orElseThrow(() -> ApplicationException.notFound("Client not found."));
-        RuleValidation.validate(rules);
+        RuleValidation.validate(rules, surveys);
         client.applyRules(rules);
         return clients.save(client).toView();
     }

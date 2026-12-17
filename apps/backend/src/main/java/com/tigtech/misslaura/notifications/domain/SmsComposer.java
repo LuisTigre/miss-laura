@@ -16,7 +16,7 @@ public final class SmsComposer {
         String text = switch (kind) {
             case CLIENT_REMINDER_SMS -> {
                 DateTimeFormatter format = DateTimeFormatter.ofPattern("EEE d MMM 'at' HH:mm", Locale.ENGLISH).withZone(b.zone());
-                yield b.name() + ": reminder of your " + a.serviceName() + " appointment on " + format.format(a.startAt())
+                yield b.name() + ": reminder of your " + a.displayName() + " appointment on " + format.format(a.startAt())
                         + ". Change or cancel: " + b.publicUrl() + "/cancel/" + a.cancelToken();
             }
             case OWNER_TEST_SMS -> b.name() + ": this is a test text message. SMS reminders are connected.";

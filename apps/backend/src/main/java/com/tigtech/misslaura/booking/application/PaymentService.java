@@ -182,6 +182,37 @@ public class PaymentService {
         return appointment;
     }
 
+    /** Records that a booking paid by cash or transfer has been paid in full: everything not yet paid, up to the total. */
+    @Transactional
+    public AppointmentEntity markManualPaidByOwner(UUID appointmentId) {
+        AppointmentEntity appointment = appointments.findWithClient(appointmentId)
+                .orElseThrow(() -> ApplicationException.notFound("Appointment not found."));
+        if (appointment.getPaymentMode() != com.tigtech.misslaura.catalog.domain.PaymentMode.MANUAL) {
+            throw ApplicationException.conflict("Only a booking paid by cash or transfer can be marked as paid.");
+        }
+        if (appointment.getStatus() != AppointmentStatus.CONFIRMED && appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            throw ApplicationException.conflict("This booking cannot be marked as paid in its current state.");
+        }
+        int total = appointment.getAgreedPriceCents() != null ? appointment.getAgreedPriceCents() : appointment.getPriceCents();
+        int due = Math.max(total, appointment.getDepositCents()) - appointment.getPaidCents();
+        if (due <= 0) {
+            throw ApplicationException.conflict(Math.max(total, appointment.getDepositCents()) <= 0
+                    ? "There is no amount to mark as paid." : "This booking is already paid.");
+        }
+        PaymentEntity manual = new PaymentEntity();
+        manual.setAppointmentId(appointment.getId());
+        manual.setProvider(PaymentProvider.MANUAL);
+        manual.setAmountCents(due);
+        manual.setCurrency("PLN");
+        manual.setStatus(PaymentStatus.PAID);
+        manual.setCreatedAt(clock.instant());
+        manual.setPaidAt(clock.instant());
+        payments.save(manual);
+        appointment.setPaidCents(appointment.getPaidCents() + due);
+        appointments.save(appointment);
+        return appointment;
+    }
+
     /** Lets go of a booking that was waiting for money: closes its checkout and frees the time. */
     @Transactional
     public void release(AppointmentEntity appointment) {

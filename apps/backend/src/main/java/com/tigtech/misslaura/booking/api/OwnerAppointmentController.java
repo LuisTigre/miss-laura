@@ -3,6 +3,7 @@ package com.tigtech.misslaura.booking.api;
 import com.tigtech.misslaura.booking.application.AppointmentManagementService;
 import com.tigtech.misslaura.booking.application.OwnerBookingCommand;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -51,7 +53,9 @@ public class OwnerAppointmentController {
             @Size(max = 1000) String notes,
             String ownerNotes,
             Integer priceCents,
-            @Min(1) @Max(1440) Integer durationMinutes
+            @Min(1) @Max(1440) Integer durationMinutes,
+            @Schema(description = "A price agreed beforehand, in cents; it becomes the total") @Min(0) Integer agreedPriceCents,
+            @Schema(description = "How the client pays") PaymentMode paymentMode
     ) {
     }
 
@@ -62,6 +66,9 @@ public class OwnerAppointmentController {
     }
 
     public record NotesRequest(String ownerNotes) {
+    }
+
+    public record AgreedPriceRequest(@Min(0) Integer agreedPriceCents) {
     }
 
     @GetMapping
@@ -90,7 +97,8 @@ public class OwnerAppointmentController {
     public OwnerAppointmentResponse create(@Valid @RequestBody CreateRequest request) {
         return OwnerAppointmentResponse.from(appointments.create(new OwnerBookingCommand(
                 request.groupId(), request.calendarId(), request.serviceId(), request.startAt(), request.clientId(), request.fullName(), request.phone(),
-                request.email(), request.notes(), request.ownerNotes(), request.priceCents(), request.durationMinutes())));
+                request.email(), request.notes(), request.ownerNotes(), request.priceCents(), request.durationMinutes(),
+                request.agreedPriceCents(), request.paymentMode())));
     }
 
     @PostMapping("/{id}/reschedule")
@@ -115,6 +123,19 @@ public class OwnerAppointmentController {
     @Operation(summary = "Record that the deposit was received outside the app (and confirm a booking waiting for it)")
     public OwnerAppointmentResponse depositPaid(@PathVariable UUID id) {
         return OwnerAppointmentResponse.from(appointments.markDepositPaid(id));
+    }
+
+    @PostMapping("/{id}/mark-paid")
+    @Operation(summary = "Record that a booking paid by cash or transfer has been paid",
+            description = "Only for payment mode MANUAL. Marks everything up to the total as paid; 409 when there is nothing to pay.")
+    public OwnerAppointmentResponse markPaid(@PathVariable UUID id) {
+        return OwnerAppointmentResponse.from(appointments.markManualPaid(id));
+    }
+
+    @PutMapping("/{id}/agreed-price")
+    @Operation(summary = "Set or clear the agreed price", description = "null clears it; the total then follows the price of what was booked.")
+    public OwnerAppointmentResponse agreedPrice(@PathVariable UUID id, @Valid @RequestBody AgreedPriceRequest request) {
+        return OwnerAppointmentResponse.from(appointments.setAgreedPrice(id, request.agreedPriceCents()));
     }
 
     @PatchMapping("/{id}/notes")

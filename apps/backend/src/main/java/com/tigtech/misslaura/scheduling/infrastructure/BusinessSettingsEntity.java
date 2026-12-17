@@ -17,6 +17,9 @@ import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import com.tigtech.misslaura.catalog.infrastructure.RuleColumns;
 
 @Entity
 @Table(name = "business_settings")
@@ -75,6 +78,25 @@ public class BusinessSettingsEntity {
     @Column(name = "time_only_duration_minutes", nullable = false)
     private int timeOnlyDurationMinutes = 360;
 
+    @Column(name = "ask_agreed_price", nullable = false)
+    private boolean askAgreedPrice;
+
+    @Column(name = "survey_id")
+    private UUID surveyId;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "payment_modes", nullable = false)
+    private String[] paymentModes = {"ONLINE"};
+
+    @Column(name = "manual_payment_instructions", columnDefinition = "text")
+    private String manualPaymentInstructions;
+
+    @Column(name = "confirmation_message", columnDefinition = "text")
+    private String confirmationMessage;
+
+    @Column(name = "welcome_message", columnDefinition = "text")
+    private String welcomeMessage;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -88,7 +110,8 @@ public class BusinessSettingsEntity {
     public BusinessSettings toDomain() {
         return new BusinessSettings(businessName, timeZone, slotIntervalMinutes, minNoticeMinutes, maxAdvanceDays,
                 bufferMinutes, cancellationNoticeHours, bookingIntro, contactPhone, instagramHandle, showPrices, serviceSelection,
-                defaultServiceId, timeOnlyDurationMinutes);
+                defaultServiceId, timeOnlyDurationMinutes, askAgreedPrice, surveyId, RuleColumns.toModes(paymentModes),
+                manualPaymentInstructions, confirmationMessage, welcomeMessage);
     }
 
     public void apply(BusinessSettings settings) {
@@ -106,5 +129,11 @@ public class BusinessSettingsEntity {
         serviceSelection = settings.serviceSelection();
         defaultServiceId = settings.defaultServiceId();
         timeOnlyDurationMinutes = settings.timeOnlyDurationMinutes();
+        askAgreedPrice = settings.askAgreedPrice();
+        surveyId = settings.surveyId();
+        paymentModes = RuleColumns.toNames(settings.paymentModes());
+        manualPaymentInstructions = settings.manualPaymentInstructions();
+        confirmationMessage = settings.confirmationMessage();
+        welcomeMessage = settings.welcomeMessage();
     }
 }

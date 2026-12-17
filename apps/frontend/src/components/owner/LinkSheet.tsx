@@ -16,7 +16,7 @@ import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
 import RulesEditor from './RulesEditor';
 
-type Tab = 'details' | 'flow' | 'rules';
+type Tab = 'details' | 'flow' | 'form' | 'payments' | 'messages' | 'rules';
 
 /** Create or edit a booking link, and (for a saved one) share, limit, regenerate or revoke it. */
 export default function LinkSheet({
@@ -143,6 +143,9 @@ export default function LinkSheet({
     : [
         { value: 'details', label: 'Details' },
         { value: 'flow', label: 'Booking flow' },
+        { value: 'form', label: 'Form' },
+        { value: 'payments', label: 'Payments' },
+        { value: 'messages', label: 'Emails' },
         { value: 'rules', label: 'Rules' },
       ];
 
@@ -264,6 +267,9 @@ export default function LinkSheet({
         )}
 
         {tab === 'flow' && <RulesEditor part="flow" value={rules} inherited={rulesBase} services={presetChoices} onChange={setRules} />}
+        {tab === 'form' && <RulesEditor part="form" value={rules} inherited={rulesBase} onChange={setRules} />}
+        {tab === 'payments' && <RulesEditor part="payments" value={rules} inherited={rulesBase} onChange={setRules} />}
+        {tab === 'messages' && <RulesEditor part="messages" value={rules} inherited={rulesBase} onChange={setRules} />}
         {tab === 'rules' && <RulesEditor part="limits" value={rules} inherited={rulesBase} onChange={setRules} />}
 
         {error && (
