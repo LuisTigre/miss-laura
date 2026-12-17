@@ -18,4 +18,10 @@ public class NotificationTestConfig {
     RecordingSmsSender recordingSmsSender() {
         return new RecordingSmsSender();
     }
+
+    @Bean
+    @Primary
+    RecordingCalendarGateway recordingCalendarGateway() {
+        return new RecordingCalendarGateway();
+    }
 }

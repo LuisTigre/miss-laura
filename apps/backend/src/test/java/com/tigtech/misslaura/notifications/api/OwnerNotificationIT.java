@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.notifications.api;
 
 import com.tigtech.misslaura.notifications.application.NotificationTestConfig;
+import com.tigtech.misslaura.notifications.application.RecordingCalendarGateway;
 import com.tigtech.misslaura.notifications.application.RecordingEmailSender;
 import com.tigtech.misslaura.notifications.application.RecordingSmsSender;
 import com.tigtech.misslaura.support.MutableClock;
@@ -38,6 +39,8 @@ class OwnerNotificationIT {
     @Autowired
     RecordingSmsSender smsSender;
     @Autowired
+    RecordingCalendarGateway calendar;
+    @Autowired
     MutableClock clock;
 
     @BeforeEach
@@ -45,6 +48,7 @@ class OwnerNotificationIT {
         clock.set(TestClockConfig.DEFAULT_NOW);
         sender.reset();
         smsSender.reset();
+        calendar.reset();
     }
 
     private static String settingsJson(String ownerEmail, boolean email, boolean copy, boolean reminder, int hours) {
@@ -171,6 +175,45 @@ class OwnerNotificationIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SKIPPED"))
                 .andExpect(jsonPath("$.lastError").value(org.hamcrest.Matchers.containsString("SMSAPI_TOKEN")));
+    }
+
+    @Test
+    void calendarSyncIsOffByDefaultAndTheConnectionIsShown() throws Exception {
+        mvc.perform(get("/api/owner/notifications/settings").with(Users.owner()))
+                .andExpect(jsonPath("$.calendarSyncEnabled").value(false))
+                .andExpect(jsonPath("$.calendarConfigured").value(true))
+                .andExpect(jsonPath("$.calendarId").value("laura@example.com"))
+                .andExpect(jsonPath("$.serviceAccountEmail").value("sync@miss-laura.iam.gserviceaccount.com"));
+
+        calendar.configured = false;
+        mvc.perform(get("/api/owner/notifications/settings").with(Users.owner()))
+                .andExpect(jsonPath("$.calendarConfigured").value(false))
+                .andExpect(jsonPath("$.serviceAccountEmail").doesNotExist());
+    }
+
+    @Test
+    void theOwnerCanTurnCalendarSyncOnCheckItAndSyncExistingAppointments() throws Exception {
+        mvc.perform(post("/api/owner/notifications/calendar/sync").with(Users.owner())).andExpect(status().isConflict());
+
+        mvc.perform(put("/api/owner/notifications/settings").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"ownerEmail": null, "emailEnabled": true, "ownerCopyEnabled": true, "reminderEmailEnabled": true,
+                                 "reminderHours": 24, "reminderSmsEnabled": false, "calendarSyncEnabled": true}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.calendarSyncEnabled").value(true));
+
+        mvc.perform(post("/api/owner/notifications/calendar/check").with(Users.owner()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Laura")));
+        mvc.perform(post("/api/owner/notifications/calendar/sync").with(Users.owner()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.queued").value(0));
+
+        calendar.configured = false;
+        mvc.perform(post("/api/owner/notifications/calendar/check").with(Users.owner()))
+                .andExpect(jsonPath("$.ok").value(false));
     }
 
     private static String businessJson(String phone) {

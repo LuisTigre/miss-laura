@@ -59,6 +59,8 @@ class OwnerSecurityIT {
                 get("/api/owner/notifications/log"),
                 post("/api/owner/notifications/test-email"),
                 post("/api/owner/notifications/test-sms"),
+                post("/api/owner/notifications/calendar/check"),
+                post("/api/owner/notifications/calendar/sync"),
                 post("/api/owner/notifications/" + id + "/retry"));
     }
 

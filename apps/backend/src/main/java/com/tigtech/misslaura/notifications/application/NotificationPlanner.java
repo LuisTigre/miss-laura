@@ -28,11 +28,14 @@ public class NotificationPlanner {
 
     private final NotificationRepository notifications;
     private final NotificationSettingsService settingsService;
+    private final CalendarSyncService calendar;
     private final Clock clock;
 
-    public NotificationPlanner(NotificationRepository notifications, NotificationSettingsService settingsService, Clock clock) {
+    public NotificationPlanner(NotificationRepository notifications, NotificationSettingsService settingsService,
+                               CalendarSyncService calendar, Clock clock) {
         this.notifications = notifications;
         this.settingsService = settingsService;
+        this.calendar = calendar;
         this.clock = clock;
     }
 
@@ -46,6 +49,7 @@ public class NotificationPlanner {
             enqueue(NotificationKind.OWNER_NEW_BOOKING, settingsService.effectiveOwnerEmail(settings), a, clock.instant(), settings);
         }
         scheduleReminder(a, settings);
+        calendar.queueUpsert(a, settings);
     }
 
     @EventListener
@@ -56,6 +60,7 @@ public class NotificationPlanner {
         dropPendingReminders(a);
         enqueue(NotificationKind.CLIENT_RESCHEDULED, a.clientEmail(), a, clock.instant(), settings);
         scheduleReminder(a, settings);
+        calendar.queueUpsert(a, settings);
     }
 
     @EventListener
@@ -68,6 +73,7 @@ public class NotificationPlanner {
         if (event.byClient()) {
             enqueue(NotificationKind.OWNER_CANCELLED, settingsService.effectiveOwnerEmail(settings), a, clock.instant(), settings);
         }
+        calendar.queueDelete(a, settings);
     }
 
     private void scheduleReminder(AppointmentSnapshot a, NotificationSettings settings) {

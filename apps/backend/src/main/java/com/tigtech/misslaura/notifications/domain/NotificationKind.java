@@ -10,7 +10,9 @@ public enum NotificationKind {
     OWNER_CANCELLED(Channel.EMAIL),
     OWNER_TEST(Channel.EMAIL),
     CLIENT_REMINDER_SMS(Channel.SMS),
-    OWNER_TEST_SMS(Channel.SMS);
+    OWNER_TEST_SMS(Channel.SMS),
+    CALENDAR_UPSERT(Channel.CALENDAR),
+    CALENDAR_DELETE(Channel.CALENDAR);
 
     private final Channel channel;
 

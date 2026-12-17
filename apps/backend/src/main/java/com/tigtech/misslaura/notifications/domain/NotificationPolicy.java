@@ -12,6 +12,7 @@ public final class NotificationPolicy {
             case CLIENT_REMINDER -> settings.emailEnabled() && settings.reminderEmailEnabled();
             case OWNER_NEW_BOOKING, OWNER_CANCELLED -> settings.ownerCopyEnabled();
             case CLIENT_REMINDER_SMS -> settings.reminderSmsEnabled();
+            case CALENDAR_UPSERT, CALENDAR_DELETE -> settings.calendarSyncEnabled();
             case OWNER_TEST, OWNER_TEST_SMS -> true;
         };
     }

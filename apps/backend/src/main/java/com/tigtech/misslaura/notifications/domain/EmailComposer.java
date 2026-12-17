@@ -163,7 +163,7 @@ public final class EmailComposer {
         return money(a, a.priceCents());
     }
 
-    private static String money(AppointmentSnapshot a, int cents) {
+    static String money(AppointmentSnapshot a, int cents) {
         NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("pl", "PL"));
         try {
             format.setCurrency(Currency.getInstance(a.currency()));

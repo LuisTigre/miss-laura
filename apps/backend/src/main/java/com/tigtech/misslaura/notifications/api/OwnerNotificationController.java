@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.notifications.api;
 
+import com.tigtech.misslaura.notifications.application.CalendarSyncService;
 import com.tigtech.misslaura.notifications.application.NotificationLogService;
 import com.tigtech.misslaura.notifications.application.NotificationSettingsService;
 import com.tigtech.misslaura.notifications.domain.EmailSender;
@@ -34,13 +35,15 @@ public class OwnerNotificationController {
     private final NotificationLogService log;
     private final EmailSender emailSender;
     private final SmsSender smsSender;
+    private final CalendarSyncService calendar;
 
     public OwnerNotificationController(NotificationSettingsService settings, NotificationLogService log, EmailSender emailSender,
-                                       SmsSender smsSender) {
+                                       SmsSender smsSender, CalendarSyncService calendar) {
         this.settings = settings;
         this.log = log;
         this.emailSender = emailSender;
         this.smsSender = smsSender;
+        this.calendar = calendar;
     }
 
     public record SettingsBody(
@@ -49,12 +52,13 @@ public class OwnerNotificationController {
             boolean ownerCopyEnabled,
             boolean reminderEmailEnabled,
             @Min(1) @Max(168) int reminderHours,
-            Boolean reminderSmsEnabled
+            Boolean reminderSmsEnabled,
+            Boolean calendarSyncEnabled
     ) {
 
         NotificationSettings toDomain() {
             return new NotificationSettings(ownerEmail, emailEnabled, ownerCopyEnabled, reminderEmailEnabled, reminderHours,
-                    Boolean.TRUE.equals(reminderSmsEnabled));
+                    Boolean.TRUE.equals(reminderSmsEnabled), Boolean.TRUE.equals(calendarSyncEnabled));
         }
     }
 
@@ -67,8 +71,12 @@ public class OwnerNotificationController {
             boolean reminderEmailEnabled,
             int reminderHours,
             boolean reminderSmsEnabled,
+            boolean calendarSyncEnabled,
             boolean emailProviderConfigured,
-            boolean smsProviderConfigured
+            boolean smsProviderConfigured,
+            boolean calendarConfigured,
+            String calendarId,
+            String serviceAccountEmail
     ) {
     }
 
@@ -113,6 +121,25 @@ public class OwnerNotificationController {
         return LogEntry.from(log.sendTestSms());
     }
 
+    public record CalendarCheckResponse(boolean ok, String message) {
+    }
+
+    public record CalendarSyncResponse(int queued) {
+    }
+
+    @PostMapping("/calendar/check")
+    @Operation(summary = "Read the Google calendar once to prove the connection works")
+    public CalendarCheckResponse checkCalendar() {
+        CalendarSyncService.CheckResult result = calendar.check();
+        return new CalendarCheckResponse(result.ok(), result.message());
+    }
+
+    @PostMapping("/calendar/sync")
+    @Operation(summary = "Add every upcoming confirmed appointment to the Google calendar")
+    public CalendarSyncResponse syncCalendar() {
+        return new CalendarSyncResponse(calendar.syncUpcoming());
+    }
+
     @PostMapping("/{id}/retry")
     @Operation(summary = "Send a skipped or failed message again")
     public LogEntry retry(@PathVariable UUID id) {
@@ -120,8 +147,9 @@ public class OwnerNotificationController {
     }
 
     private SettingsResponse response(NotificationSettings s) {
+        CalendarSyncService.Connection connection = calendar.connection();
         return new SettingsResponse(s.ownerEmail(), settings.effectiveOwnerEmail(s), s.emailEnabled(), s.ownerCopyEnabled(),
-                s.reminderEmailEnabled(), s.reminderHours(), s.reminderSmsEnabled(), emailSender.configured(),
-                smsSender.configured());
+                s.reminderEmailEnabled(), s.reminderHours(), s.reminderSmsEnabled(), s.calendarSyncEnabled(),
+                emailSender.configured(), smsSender.configured(), connection.configured(), connection.calendarId(), connection.serviceAccountEmail());
     }
 }

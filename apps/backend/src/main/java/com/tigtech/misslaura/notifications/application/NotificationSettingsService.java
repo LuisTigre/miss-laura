@@ -45,7 +45,7 @@ public class NotificationSettingsService {
         }
         NotificationSettingsEntity entity = load();
         entity.apply(new NotificationSettings(ownerEmail, settings.emailEnabled(), settings.ownerCopyEnabled(),
-                settings.reminderEmailEnabled(), settings.reminderHours(), settings.reminderSmsEnabled()), clock.instant());
+                settings.reminderEmailEnabled(), settings.reminderHours(), settings.reminderSmsEnabled(), settings.calendarSyncEnabled()), clock.instant());
         return repository.save(entity).toDomain();
     }
 

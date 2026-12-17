@@ -44,17 +44,19 @@ public class NotificationDispatcher {
     private final NotificationProperties properties;
     private final EmailSender emailSender;
     private final SmsSender smsSender;
+    private final CalendarDelivery calendar;
     private final Clock clock;
 
     public NotificationDispatcher(NotificationRepository notifications, NotificationSettingsService settingsService,
                                   BusinessSettingsService businessSettings, NotificationProperties properties,
-                                  EmailSender emailSender, SmsSender smsSender, Clock clock) {
+                                  EmailSender emailSender, SmsSender smsSender, CalendarDelivery calendar, Clock clock) {
         this.notifications = notifications;
         this.settingsService = settingsService;
         this.businessSettings = businessSettings;
         this.properties = properties;
         this.emailSender = emailSender;
         this.smsSender = smsSender;
+        this.calendar = calendar;
         this.clock = clock;
     }
 
@@ -85,16 +87,29 @@ public class NotificationDispatcher {
         if (n.getKind().isReminder() && !n.getStartAt().isAfter(now)) {
             return finish(n, NotificationStatus.SKIPPED, "The appointment has already started.");
         }
-        boolean sms = n.getChannel() == Channel.SMS;
-        if (!(sms ? smsSender.configured() : emailSender.configured())) {
-            return finish(n, NotificationStatus.SKIPPED,
-                    sms ? "Text messages are not set up (SMSAPI_TOKEN is missing)." : "Email is not set up (RESEND_API_KEY is missing).");
+        Channel channel = n.getChannel();
+        boolean configured = switch (channel) {
+            case EMAIL -> emailSender.configured();
+            case SMS -> smsSender.configured();
+            case CALENDAR -> calendar.configured();
+        };
+        if (!configured) {
+            return finish(n, NotificationStatus.SKIPPED, switch (channel) {
+                case EMAIL -> "Email is not set up (RESEND_API_KEY is missing).";
+                case SMS -> "Text messages are not set up (SMSAPI_TOKEN is missing).";
+                case CALENDAR -> "Google Calendar is not set up (GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_CALENDAR_ID are missing).";
+            });
         }
         try {
-            if (sms) {
-                smsSender.send(SmsComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
-            } else {
-                emailSender.send(EmailComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+            switch (channel) {
+                case EMAIL -> emailSender.send(EmailComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+                case SMS -> smsSender.send(SmsComposer.compose(n.getKind(), n.snapshot(), businessInfo(), n.getRecipient()));
+                case CALENDAR -> {
+                    String nothingToDo = calendar.deliver(n, businessInfo());
+                    if (nothingToDo != null) {
+                        return finish(n, NotificationStatus.SKIPPED, nothingToDo);
+                    }
+                }
             }
         } catch (DeliveryException e) {
             n.setAttempts(n.getAttempts() + 1);
