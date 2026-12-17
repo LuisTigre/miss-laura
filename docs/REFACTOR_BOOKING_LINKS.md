@@ -38,13 +38,13 @@ open weekdays are active, "TIME ZONE: WARSAW (GMT+01:00)", and two buttons, 10:0
 3. **Rules inherit, most specific wins:**
 
 ```
-Business settings  ->  Client group  ->  Booking link  ->  Date override
-   (defaults)          (group rules)     (link tweaks)     (one day)
+Business settings  ->  Client group  ->  Booking link  ->  Client         ->  Date override
+   (defaults)          (group rules)     (link tweaks)     (one person)      (one day)
 ```
 
 Every rule field on a group or a link is nullable: `null` means "inherit from the level above".
 Put the resolution in one small pure domain class (for example
-`EffectiveBookingRules.resolve(business, group, link)`) with unit tests. Never re-implement the
+`EffectiveBookingRules.resolve(business, group, link, client)`, `client` optional) with unit tests. Never re-implement the
 fallback in controllers or the frontend: the API returns resolved values for public pages, and both
 raw and resolved values for the owner editors (so the UI can show "Inherited from group: 24 h").
 
@@ -237,6 +237,32 @@ She shares links privately (WhatsApp, Instagram) and needs to control who can st
 - Owner UI: each link shows its status badge (Active, Expires in 2 days, Used 1 of 1, Revoked,
   Expired), with actions Copy, Regenerate, Revoke, Edit expiry; a "Show inactive links" toggle; and on
   a client page, her personal links and "Send a link".
+
+#### Per-client customisation
+
+Some clients get special treatment (a loyal client with no deposit, a negotiated price, longer
+cancellation notice, extra slots). This is the "Client" level of the chain above.
+
+- On `client`, the same nullable rule columns as groups and links: `deposit_cents`, `payment_modes`,
+  `min_notice_minutes`, `max_advance_days`, `cancellation_notice_hours`, `show_prices`,
+  `ask_agreed_price`, `survey_id`, `service_selection`, `default_service_id`. Null = inherit.
+- `client_service_price` (`client_id`, `service_id`, `price_cents`, `deposit_cents`): her own price for
+  a service; it wins over the group price, which wins over the catalog price.
+- `client.group_id` (already above) decides which group's rules and slots she inherits.
+- **When the client level applies:**
+  - Always for **personal links** and for owner bookings: the client is known from the start, so
+    availability, prices, form and payment use her rules.
+  - On group links the visitor is anonymous while browsing, so the page shows the group's rules; when
+    she submits and her phone or email matches a client, her price, deposit, payment and cancellation
+    rules are applied to the booking (and shown on the confirmation). Availability is never widened
+    for an anonymous visitor because of a client match.
+- **Extra slots for one client:** a personal link can carry its own `start_times` override per date
+  (e.g. "Saturday 14:00 only for Ama"), still subject to the calendar's occupancy and time off.
+- Owner UI: on the client page, a "Custom rules" section with the same inherited/override controls as
+  groups ("Inherited from group African: 24 h"), her service prices, and her personal links.
+- Tests: client price beats group price beats catalog price; a matched client on a group link gets
+  her deposit and payment rules; an anonymous visitor never sees client-only slots; a personal link
+  with an extra Saturday slot offers it only to that client and still respects occupancy.
 
 ### Slots and open windows (module `scheduling`)
 
