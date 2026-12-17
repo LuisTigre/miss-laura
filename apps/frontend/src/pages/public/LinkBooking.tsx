@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getAvailability, getLinkPage } from '../../api/public';
-import type { PublicAppointment, PublicLinkPage, PublicService } from '../../api/types';
+import type { PublicAppointment, PublicLinkPage, PublicService, SurveyAnswers } from '../../api/types';
 import BookingForm from '../../components/public/BookingForm';
 import BookingSummary from '../../components/public/BookingSummary';
 import MonthCalendar from '../../components/public/MonthCalendar';
 import { ContactLine, usePublicBusiness } from '../../components/public/PublicLayout';
+import SurveyForm from '../../components/public/SurveyForm';
+import Button from '../../components/ui/Button';
 import CopyButton from '../../components/ui/CopyButton';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorNotice from '../../components/ui/ErrorNotice';
@@ -13,6 +15,7 @@ import Spinner from '../../components/ui/Spinner';
 import { useAsync } from '../../hooks/useAsync';
 import { errorStatus } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
+import { firstMissing } from '../../lib/survey';
 import {
   addDays,
   formatDay,
@@ -71,6 +74,8 @@ function InactiveLink() {
 /** The steps before the calendar: choosing a service, when the link lets the client choose and offers more than one. */
 function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAppointment) => void }) {
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<SurveyAnswers>({});
+  const [surveyDone, setSurveyDone] = useState(false);
   const picks = link.serviceSelection === 'CLIENT_CHOOSES';
   const single = link.services.length === 1 ? link.services[0] : null;
   const service: PublicService | null = picks
@@ -87,7 +92,67 @@ function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAp
   if (picks && !service) {
     return <ServiceStep link={link} onPick={(s) => setChosenId(s.id)} />;
   }
-  return <Picker link={link} service={service} onChangeService={picks && !single ? () => setChosenId(null) : undefined} onBooked={onBooked} />;
+  if (link.survey && link.survey.position === 'BEFORE_TIME' && !surveyDone) {
+    return <SurveyStep link={link} service={service} answers={answers} onChange={setAnswers} onDone={() => setSurveyDone(true)} onBack={picks && !single ? () => setChosenId(null) : undefined} />;
+  }
+  return (
+    <Picker
+      link={link}
+      service={service}
+      answers={answers}
+      onAnswers={setAnswers}
+      onChangeService={picks && !single ? () => setChosenId(null) : undefined}
+      onBooked={onBooked}
+    />
+  );
+}
+
+/** The survey that comes before the calendar. The same answers go on to the booking form. */
+function SurveyStep({
+  link,
+  service,
+  answers,
+  onChange,
+  onDone,
+  onBack,
+}: {
+  link: PublicLinkPage;
+  service: PublicService | null;
+  answers: SurveyAnswers;
+  onChange: (next: SurveyAnswers) => void;
+  onDone: () => void;
+  onBack?: () => void;
+}) {
+  const survey = link.survey!;
+  const [error, setError] = useState<string | null>(null);
+  const next = () => {
+    const missing = firstMissing(survey.questions, answers);
+    if (missing) return setError(`Please answer: ${missing.label}`);
+    onDone();
+  };
+  return (
+    <div>
+      <LinkHeader link={link} />
+      <h2 className="mb-1 font-display text-[18px] font-bold leading-tight">{service ? service.name : link.name}</h2>
+      <h3 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">A few questions first</h3>
+      <SurveyForm survey={survey} answers={answers} onChange={(a) => { setError(null); onChange(a); }} />
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <div className="mt-5 space-y-2">
+        <Button block onClick={next}>
+          Choose a time
+        </Button>
+        {onBack && (
+          <Button block variant="ghost" onClick={onBack}>
+            Change service
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function ServiceStep({ link, onPick }: { link: PublicLinkPage; onPick: (s: PublicService) => void }) {
@@ -149,11 +214,15 @@ function LinkHeader({ link }: { link: PublicLinkPage }) {
 function Picker({
   link,
   service,
+  answers,
+  onAnswers,
   onChangeService,
   onBooked,
 }: {
   link: PublicLinkPage;
   service: PublicService | null;
+  answers: SurveyAnswers;
+  onAnswers: (next: SurveyAnswers) => void;
   onChangeService?: () => void;
   onBooked: (b: PublicAppointment) => void;
 }) {
@@ -255,10 +324,10 @@ function Picker({
 
       {slot && (
         <BookingForm
-          linkSlug={link.slug}
+          link={link}
           service={service}
-          fallbackTitle={link.name}
-          prefill={link.prefill}
+          answers={answers}
+          onAnswers={onAnswers}
           startAt={slot}
           onClose={() => setSlot(null)}
           onBooked={onBooked}

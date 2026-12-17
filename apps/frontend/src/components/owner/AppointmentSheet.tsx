@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { cancelAppointment, listCalendars, listGroups, markDepositPaid, saveOwnerNotes, setAppointmentStatus } from '../../api/owner';
+import { cancelAppointment, listCalendars, listGroups, markDepositPaid, markManualPaid, saveAgreedPrice, saveOwnerNotes, setAppointmentStatus } from '../../api/owner';
 import type { AppointmentStatus, OwnerAppointment } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
-import { formatMoney } from '../../lib/money';
+import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { STATUS_LABEL } from '../../lib/status';
 import { formatDateLong, formatDuration, formatTime } from '../../lib/time';
 import { confirmDialog } from '../Shared/confirmDialog';
@@ -40,6 +40,7 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rescheduling, setRescheduling] = useState(false);
+  const [agreed, setAgreed] = useState(initial.agreedPriceCents === null ? '' : inputFromCents(initial.agreedPriceCents));
   const groups = useAsync(listGroups, 'owner-groups');
   const calendars = useAsync(listCalendars, 'owner-calendars');
   const groupName = groups.data?.find((g) => g.id === appointment.groupId)?.name;
@@ -71,7 +72,11 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
   const cancelled = appointment.status === 'CANCELLED';
   const awaiting = appointment.status === 'AWAITING_PAYMENT';
   const depositPaid = appointment.depositCents > 0 && appointment.paidCents >= appointment.depositCents;
-  const depositOpen = appointment.depositCents > 0 && !depositPaid && (awaiting || appointment.status === 'CONFIRMED');
+  const manual = appointment.paymentMode === 'MANUAL';
+  const amountDue = Math.max(appointment.totalCents, appointment.depositCents) - appointment.paidCents;
+  const manualOpen = manual && (appointment.status === 'CONFIRMED' || appointment.status === 'COMPLETED') && amountDue > 0;
+  const depositOpen = !manual && appointment.depositCents > 0 && !depositPaid && (awaiting || appointment.status === 'CONFIRMED');
+  const agreedChanged = agreed.trim() !== (appointment.agreedPriceCents === null ? '' : inputFromCents(appointment.agreedPriceCents));
   const duration = Math.round((new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000);
   const notesChanged = notes.trim() !== (appointment.ownerNotes ?? '');
 
@@ -93,7 +98,15 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
               </Line>
             )}
             <Line icon="payments">
-              <span className="font-semibold">{formatMoney(appointment.priceCents)}</span>
+              <span className="font-semibold">{formatMoney(appointment.totalCents)}</span>
+              {appointment.agreedPriceCents !== null && (
+                <div className="text-[13px] text-text-dimmed">Agreed price. The usual price is {formatMoney(appointment.priceCents)}.</div>
+              )}
+              {manual && (
+                <div className={`text-[13px] ${amountDue <= 0 ? 'text-success' : 'text-warning'}`}>
+                  {amountDue <= 0 ? `Paid ${formatMoney(appointment.paidCents)} (cash or transfer)` : 'Pays by cash or transfer: not paid yet'}
+                </div>
+              )}
               {appointment.depositCents > 0 && (
                 <div className={`text-[13px] ${depositPaid ? 'text-success' : 'text-warning'}`}>
                   {depositPaid
@@ -118,6 +131,21 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
                 </a>
               </Line>
             )}
+            {appointment.answers.length > 0 && (
+              <Line icon="quiz">
+                <div className="text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Survey answers</div>
+                <dl className="mt-1 space-y-1.5">
+                  {appointment.answers.map((a) => (
+                    <div key={a.questionId}>
+                      <dt className="text-[12px] text-text-dimmed">{a.label}</dt>
+                      <dd className="whitespace-pre-wrap text-[14px] font-semibold">
+                        {Array.isArray(a.answer) ? a.answer.join(', ') : typeof a.answer === 'boolean' ? (a.answer ? 'Yes' : 'No') : String(a.answer)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </Line>
+            )}
             {appointment.clientNotes && (
               <Line icon="chat">
                 <div className="text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Client note</div>
@@ -138,6 +166,39 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
             <Button small className="mt-2" disabled={busy} onClick={() => run(() => saveOwnerNotes(appointment.id, notes.trim()))}>
               Save notes
             </Button>
+          )}
+
+          {!cancelled && (
+            <div className="mt-5">
+              <SectionLabel className="mb-1.5">Agreed price</SectionLabel>
+              <div className="flex gap-2">
+                <input
+                  aria-label="Agreed price"
+                  className={inputClass}
+                  inputMode="decimal"
+                  value={agreed}
+                  placeholder="Not set"
+                  onChange={(e) => setAgreed(e.target.value)}
+                />
+                <Button
+                  small
+                  variant="soft"
+                  disabled={busy || !agreedChanged}
+                  onClick={() => run(() => saveAgreedPrice(appointment.id, agreed.trim() === '' ? null : centsFromInput(agreed)))}
+                >
+                  Save
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {manualOpen && (
+            <div className="mt-5">
+              <Button block disabled={busy} onClick={() => run(() => markManualPaid(appointment.id))}>
+                <span className="material-symbols-outlined text-[18px]">paid</span>
+                Mark as paid ({formatMoney(amountDue)})
+              </Button>
+            </div>
           )}
 
           {depositOpen && (

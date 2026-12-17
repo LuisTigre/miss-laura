@@ -104,6 +104,11 @@ export default function CancelBooking() {
           Pay deposit {formatMoney(booking.depositCents, booking.currency)}
         </a>
       )}
+      {!cancelled && !awaiting && (
+        <p className="mt-4 text-[13px] text-text-dimmed">
+          You can cancel online until {booking.cancellationNoticeHours === 0 ? 'the moment of the visit' : `${booking.cancellationNoticeHours} hours before it`}.
+        </p>
+      )}
       {!cancelled && booking.cancellable && (
         <div className="mt-5">
           <Button variant="danger" block disabled={busy} onClick={cancel}>

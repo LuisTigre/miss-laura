@@ -52,7 +52,41 @@ export interface PublicLinkPage {
   timeOnlyDurationMinutes: number | null;
   prefill: Prefill | null;
   personal: boolean;
+  /** True when the form must ask for the agreed price. */
+  askAgreedPrice: boolean;
+  /** The survey to show, at its position in the flow. Null when none applies. */
+  survey: PublicSurvey | null;
+  /** The ways to pay on offer. With more than one the client chooses. */
+  paymentModes: PaymentMode[];
+  /** How to pay by cash or transfer. Only set when MANUAL is on offer. */
+  manualPaymentInstructions: string | null;
 }
+
+export type PaymentMode = 'ONLINE' | 'MANUAL';
+export type SurveyPosition = 'BEFORE_TIME' | 'AFTER_TIME';
+export type QuestionType = 'SHORT_TEXT' | 'LONG_TEXT' | 'NUMBER' | 'DATE' | 'YES_NO' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE';
+
+export interface PublicQuestion {
+  id: string;
+  label: string;
+  helpText: string | null;
+  type: QuestionType;
+  options: string[];
+  required: boolean;
+  /** Show this question only when the earlier question has this answer. */
+  showIfQuestionId: string | null;
+  showIfAnswer: string | null;
+}
+
+export interface PublicSurvey {
+  id: string;
+  intro: string | null;
+  position: SurveyPosition;
+  questions: PublicQuestion[];
+}
+
+/** Answers by question id: text, a number, a boolean or a list of strings (multiple choice). */
+export type SurveyAnswers = Record<string, string | boolean | string[]>;
 
 export interface Availability {
   linkSlug: string | null;
@@ -71,6 +105,9 @@ export interface BookingRequest {
   email: string;
   notes: string;
   website: string;
+  agreedPriceCents?: number;
+  answers?: SurveyAnswers;
+  paymentMode?: PaymentMode;
 }
 
 export interface PublicAppointment {
@@ -91,6 +128,15 @@ export interface PublicAppointment {
   paymentExpiresAt: string | null;
   /** False when the link hides prices: the confirmation must not show them either. */
   showPrices: boolean;
+  agreedPriceCents: number | null;
+  paymentMode: PaymentMode | null;
+  /** How to pay by cash or transfer, while it is not paid. */
+  manualPaymentInstructions: string | null;
+  /** The survey answers as "Label: answer" lines. */
+  answers: string[];
+  /** The cancellation rule in force for this booking. */
+  cancellationNoticeHours: number;
+  linkName: string | null;
 }
 
 export interface PaymentConfig {
@@ -190,6 +236,14 @@ export interface RuleSet {
   serviceSelection: ServiceSelection | null;
   defaultServiceId: string | null;
   timeOnlyDurationMinutes: number | null;
+  askAgreedPrice: boolean | null;
+  /** A survey, or null. With noSurvey true: no survey here, whatever the level above says. */
+  surveyId: string | null;
+  noSurvey: boolean | null;
+  paymentModes: PaymentMode[] | null;
+  manualPaymentInstructions: string | null;
+  confirmationMessage: string | null;
+  welcomeMessage: string | null;
 }
 
 export interface EffectiveRules {
@@ -201,6 +255,13 @@ export interface EffectiveRules {
   serviceSelection: ServiceSelection;
   defaultServiceId: string | null;
   timeOnlyDurationMinutes: number;
+  askAgreedPrice: boolean;
+  /** Null: no survey. */
+  surveyId: string | null;
+  paymentModes: PaymentMode[];
+  manualPaymentInstructions: string | null;
+  confirmationMessage: string | null;
+  welcomeMessage: string | null;
 }
 
 export const EMPTY_RULES: RuleSet = {
@@ -212,6 +273,13 @@ export const EMPTY_RULES: RuleSet = {
   serviceSelection: null,
   defaultServiceId: null,
   timeOnlyDurationMinutes: null,
+  askAgreedPrice: null,
+  surveyId: null,
+  noSurvey: null,
+  paymentModes: null,
+  manualPaymentInstructions: null,
+  confirmationMessage: null,
+  welcomeMessage: null,
 };
 
 export interface GroupServiceRow {
@@ -333,6 +401,11 @@ export interface OwnerAppointment {
   groupId: string | null;
   calendarId: string;
   bookingLinkId: string | null;
+  agreedPriceCents: number | null;
+  /** The agreed price when there is one, else the price. */
+  totalCents: number;
+  paymentMode: PaymentMode | null;
+  answers: { questionId: string; label: string; type: QuestionType; answer: string | boolean | string[] }[];
 }
 
 export interface NewAppointment {
@@ -348,6 +421,8 @@ export interface NewAppointment {
   notes?: string;
   ownerNotes?: string;
   priceCents?: number;
+  agreedPriceCents?: number;
+  paymentMode?: PaymentMode;
 }
 
 export interface Client {
@@ -370,6 +445,18 @@ export interface ClientRules {
   cancellationNoticeHours: number | null;
   serviceSelection: ServiceSelection | null;
   defaultServiceId: string | null;
+  /** Her own deposit in cents; 0 means none. */
+  depositCents: number | null;
+  askAgreedPrice: boolean | null;
+  surveyId: string | null;
+  noSurvey: boolean | null;
+  paymentModes: PaymentMode[] | null;
+}
+
+export interface ClientPrice {
+  serviceId: string;
+  priceCents: number;
+  depositCents: number | null;
 }
 
 export interface ClientDetail {
@@ -393,6 +480,50 @@ export interface Settings {
   serviceSelection: ServiceSelection;
   defaultServiceId: string | null;
   timeOnlyDurationMinutes: number;
+  askAgreedPrice: boolean;
+  surveyId: string | null;
+  paymentModes: PaymentMode[];
+  manualPaymentInstructions: string | null;
+  confirmationMessage: string | null;
+  welcomeMessage: string | null;
+}
+
+export interface SurveyQuestion {
+  /** A real id for an existing question, or a temporary one for a new question. */
+  id: string;
+  label: string;
+  helpText: string | null;
+  type: QuestionType;
+  options: string[];
+  required: boolean;
+  active: boolean;
+  showIfQuestionId: string | null;
+  showIfAnswer: string | null;
+}
+
+export interface SurveyUsage {
+  groups: string[];
+  links: string[];
+  clients: number;
+  business: boolean;
+}
+
+export interface Survey {
+  id: string;
+  name: string;
+  intro: string | null;
+  position: SurveyPosition;
+  active: boolean;
+  questions: SurveyQuestion[];
+  usedBy: SurveyUsage;
+}
+
+export interface SurveyInput {
+  name: string;
+  intro: string;
+  position: SurveyPosition;
+  active: boolean;
+  questions: SurveyQuestion[];
 }
 
 export interface Me {

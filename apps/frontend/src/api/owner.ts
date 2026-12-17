@@ -7,6 +7,7 @@ import type {
   AppointmentStatus,
   Client,
   ClientDetail,
+  ClientPrice,
   ClientRules,
   Group,
   GroupInput,
@@ -27,6 +28,8 @@ import type {
   OwnerService,
   ServiceInput,
   Settings,
+  Survey,
+  SurveyInput,
   TimeBlock,
 } from './types';
 
@@ -142,3 +145,20 @@ export const listReviews = () => api.get<OwnerReviewList>('/api/owner/reviews').
 export const setReviewHidden = (id: string, hidden: boolean) =>
   api.put<OwnerReview>(`/api/owner/reviews/${id}/visibility`, { hidden }).then((r) => r.data);
 export const replyToReview = (id: string, reply: string) => api.put<OwnerReview>(`/api/owner/reviews/${id}/reply`, { reply }).then((r) => r.data);
+
+export const markManualPaid = (id: string) =>
+  api.post<OwnerAppointment>(`/api/owner/appointments/${id}/mark-paid`).then((r) => r.data);
+export const saveAgreedPrice = (id: string, agreedPriceCents: number | null) =>
+  api.put<OwnerAppointment>(`/api/owner/appointments/${id}/agreed-price`, { agreedPriceCents }).then((r) => r.data);
+
+export const listSurveys = () => api.get<Survey[]>('/api/owner/surveys').then((r) => r.data);
+export const getSurvey = (id: string) => api.get<Survey>(`/api/owner/surveys/${id}`).then((r) => r.data);
+export const createSurvey = (input: SurveyInput) => api.post<Survey>('/api/owner/surveys', input).then((r) => r.data);
+export const updateSurvey = (id: string, input: SurveyInput) => api.put<Survey>(`/api/owner/surveys/${id}`, input).then((r) => r.data);
+export const duplicateSurvey = (id: string) => api.post<Survey>(`/api/owner/surveys/${id}/duplicate`).then((r) => r.data);
+export const deleteSurvey = (id: string) => api.delete(`/api/owner/surveys/${id}`);
+
+export const getClientPrices = (id: string) =>
+  api.get<{ prices: ClientPrice[] }>(`/api/owner/clients/${id}/prices`).then((r) => r.data.prices);
+export const saveClientPrices = (id: string, prices: ClientPrice[]) =>
+  api.put<{ prices: ClientPrice[] }>(`/api/owner/clients/${id}/prices`, { prices }).then((r) => r.data.prices);

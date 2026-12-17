@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { getClient, listGroups, listLinks, listServices, saveClientRules, setClientBlocked, setClientGroup, updateClient } from '../../api/owner';
-import type { BookingLink, Client, ClientRules, EffectiveRules, Group, OwnerAppointment, RuleSet } from '../../api/types';
+import { getClient, getClientPrices, listGroups, listLinks, listServices, saveClientPrices, saveClientRules, setClientBlocked, setClientGroup, updateClient } from '../../api/owner';
+import type { BookingLink, Client, ClientPrice, ClientRules, EffectiveRules, Group, OwnerAppointment, OwnerService, RuleSet } from '../../api/types';
 import { EMPTY_RULES } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { getBusinessRules } from '../../lib/businessRules';
+import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { formatDateShort, formatTime } from '../../lib/time';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
@@ -163,6 +164,120 @@ function toRuleSet(rules: ClientRules): RuleSet {
   return { ...EMPTY_RULES, ...rules };
 }
 
+/** What a client inherits for the survey: a group or the client level that says "no survey" ends the chain. */
+function withSurveyOf(base: EffectiveRules, level: { surveyId?: string | null; noSurvey?: boolean | null } | undefined): EffectiveRules {
+  if (!level) return base;
+  if (level.noSurvey) return { ...base, surveyId: null };
+  if (level.surveyId) return { ...base, surveyId: level.surveyId };
+  return base;
+}
+
+interface PriceRow {
+  price: string;
+  deposit: string;
+}
+
+function priceRows(services: OwnerService[], prices: ClientPrice[]): Record<string, PriceRow> {
+  const byService = new Map(prices.map((p) => [p.serviceId, p]));
+  return Object.fromEntries(
+    services.map((svc) => {
+      const p = byService.get(svc.id);
+      return [svc.id, { price: p ? inputFromCents(p.priceCents) : '', deposit: p?.depositCents != null ? inputFromCents(p.depositCents) : '' }];
+    }),
+  );
+}
+
+/** Her own price (and deposit) per service. A price here beats the group's, which beats the catalog's. */
+function ClientPrices({ clientId, services }: { clientId: string; services: OwnerService[] }) {
+  const loaded = useAsync(() => getClientPrices(clientId), `client-prices:${clientId}`);
+  const [rows, setRows] = useState<Record<string, PriceRow> | null>(null);
+  const [saved, setSaved] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (loaded.data && !rows) {
+      const initial = priceRows(services, loaded.data);
+      // Build the editable rows once her saved prices and the catalog are both here.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRows(initial);
+      setSaved(JSON.stringify(initial));
+    }
+  }, [loaded.data, services, rows]);
+
+  if (loaded.error) return <ErrorNotice message={loaded.error} onRetry={loaded.reload} />;
+  if (!rows) return <Spinner />;
+
+  const dirty = JSON.stringify(rows) !== saved;
+  const edit = (id: string, patch: Partial<PriceRow>) => setRows({ ...rows, [id]: { ...rows[id], ...patch } });
+  const save = async () => {
+    const prices: ClientPrice[] = services
+      .filter((svc) => rows[svc.id]?.price.trim() !== '')
+      .map((svc) => ({
+        serviceId: svc.id,
+        priceCents: centsFromInput(rows[svc.id].price),
+        depositCents: rows[svc.id].deposit.trim() === '' ? null : centsFromInput(rows[svc.id].deposit),
+      }));
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await saveClientPrices(clientId, prices);
+      const next = priceRows(services, result);
+      setRows(next);
+      setSaved(JSON.stringify(next));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div>
+      <SectionLabel className="mb-2">Her prices</SectionLabel>
+      <p className="mb-3 text-[12px] text-text-dimmed">
+        A price here beats the group's and the catalog's, on her personal links, on group links once her phone or email is recognised, and when you book her. Leave it empty for the usual price.
+      </p>
+      <ul className="space-y-2">
+        {services.map((svc) => (
+          <li key={svc.id} className="rounded-xl border border-hud-border bg-sunken p-3">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <span className="truncate text-[14px] font-semibold">{svc.name}</span>
+              <span className="shrink-0 text-[12px] text-text-dimmed">Catalog {formatMoney(svc.priceCents, svc.currency)}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                aria-label={`Her price for ${svc.name}`}
+                className={inputClass}
+                inputMode="decimal"
+                placeholder="Her price"
+                value={rows[svc.id]?.price ?? ''}
+                onChange={(e) => edit(svc.id, { price: e.target.value })}
+              />
+              <input
+                aria-label={`Her deposit for ${svc.name}`}
+                className={inputClass}
+                inputMode="decimal"
+                placeholder="Her deposit"
+                value={rows[svc.id]?.deposit ?? ''}
+                onChange={(e) => edit(svc.id, { deposit: e.target.value })}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="mt-2 rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <Button block className="mt-3" variant="soft" disabled={busy || !dirty} onClick={save}>
+        {busy ? 'Saving…' : 'Save her prices'}
+      </Button>
+    </div>
+  );
+}
+
 function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; inheritedRules: ClientRules; onSaved: () => void }) {
   const groups = useAsync(listGroups, 'owner-groups');
   const services = useAsync(listServices, 'owner-services');
@@ -170,6 +285,7 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
   const [groupId, setGroupId] = useState(client.groupId ?? '');
   const [blocked, setBlocked] = useState(client.bookingBlocked);
   const [rules, setRules] = useState<RuleSet>(toRuleSet(client.rules));
+  const [deposit, setDeposit] = useState(client.rules.depositCents === null ? '' : inputFromCents(client.rules.depositCents));
   const [savedRules, setSavedRules] = useState(JSON.stringify(client.rules));
   const [links, setLinks] = useState<BookingLink[] | null>(null);
   const [linkTick, setLinkTick] = useState(0);
@@ -190,14 +306,14 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
 
   const groupList: Group[] = groups.data ?? [];
   const chosenGroup = groupList.find((g) => g.id === groupId);
-  const groupBase: EffectiveRules | undefined = business.data && {
+  const groupBase: EffectiveRules | undefined = business.data && withSurveyOf({
     ...business.data,
     ...(chosenGroup ? (Object.fromEntries(Object.entries(chosenGroup.rules).filter(([, v]) => v !== null)) as Partial<EffectiveRules>) : {}),
-  };
-  const inherited: EffectiveRules | undefined = groupBase && {
+  }, chosenGroup?.rules);
+  const inherited: EffectiveRules | undefined = groupBase && withSurveyOf({
     ...groupBase,
     ...(Object.fromEntries(Object.entries(inheritedRules).filter(([, v]) => v !== null)) as Partial<EffectiveRules>),
-  };
+  }, inheritedRules);
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -234,17 +350,23 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
     });
   };
 
-  const rulesDirty = JSON.stringify({ ...rules, bufferMinutes: undefined, timeOnlyDurationMinutes: undefined }) !== JSON.stringify({ ...toRuleSet(JSON.parse(savedRules)), bufferMinutes: undefined, timeOnlyDurationMinutes: undefined });
+  const currentRules = (): ClientRules => ({
+    showPrices: rules.showPrices,
+    minNoticeMinutes: rules.minNoticeMinutes,
+    maxAdvanceDays: rules.maxAdvanceDays,
+    cancellationNoticeHours: rules.cancellationNoticeHours,
+    serviceSelection: rules.serviceSelection,
+    defaultServiceId: rules.defaultServiceId,
+    depositCents: deposit.trim() === '' ? null : centsFromInput(deposit),
+    askAgreedPrice: rules.askAgreedPrice,
+    surveyId: rules.surveyId,
+    noSurvey: rules.noSurvey,
+    paymentModes: rules.paymentModes,
+  });
+  const rulesDirty = JSON.stringify(currentRules()) !== savedRules;
   const saveRules = () =>
     run(async () => {
-      const body: ClientRules = {
-        showPrices: rules.showPrices,
-        minNoticeMinutes: rules.minNoticeMinutes,
-        maxAdvanceDays: rules.maxAdvanceDays,
-        cancellationNoticeHours: rules.cancellationNoticeHours,
-        serviceSelection: rules.serviceSelection,
-        defaultServiceId: rules.defaultServiceId,
-      };
+      const body = currentRules();
       await saveClientRules(client.id, body);
       setSavedRules(JSON.stringify(body));
     });
@@ -295,12 +417,19 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
           <div className="space-y-5">
             <RulesEditor part="flow" value={rules} inherited={inherited} services={(services.data ?? []).filter((s) => s.active)} hide={['timeOnlyDurationMinutes']} onChange={setRules} />
             <RulesEditor part="limits" value={rules} inherited={inherited} hide={['bufferMinutes']} onChange={setRules} />
+            <RulesEditor part="form" value={rules} inherited={inherited} onChange={setRules} />
+            <RulesEditor part="payments" value={rules} inherited={inherited} hide={['manualPaymentInstructions']} onChange={setRules} />
+            <Field label="Her deposit" hint="Empty: each service asks its usual deposit. 0 means she pays no deposit.">
+              <input className={inputClass} inputMode="decimal" value={deposit} placeholder="Usual deposit" onChange={(e) => setDeposit(e.target.value)} />
+            </Field>
           </div>
           <Button block className="mt-3" variant="soft" disabled={busy || !rulesDirty} onClick={saveRules}>
             Save rules
           </Button>
         </div>
       )}
+
+      {services.data && <ClientPrices clientId={client.id} services={services.data.filter((svc) => svc.active)} />}
 
       {error && (
         <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">

@@ -13,5 +13,11 @@ export async function getBusinessRules(): Promise<EffectiveRules> {
     serviceSelection: s.serviceSelection,
     defaultServiceId: s.defaultServiceId,
     timeOnlyDurationMinutes: s.timeOnlyDurationMinutes,
+    askAgreedPrice: s.askAgreedPrice,
+    surveyId: s.surveyId,
+    paymentModes: s.paymentModes,
+    manualPaymentInstructions: s.manualPaymentInstructions,
+    confirmationMessage: s.confirmationMessage,
+    welcomeMessage: s.welcomeMessage,
   };
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { createAppointment, listGroups, listServices, searchClients } from '../../api/owner';
-import type { Client, OwnerAppointment } from '../../api/types';
+import { createAppointment, getClientPrices, listGroups, listServices, searchClients } from '../../api/owner';
+import type { Client, OwnerAppointment, PaymentMode } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { useSlots } from '../../hooks/useSlots';
 import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
@@ -41,18 +41,23 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
   const [price, setPrice] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState('');
+  const [paymentMode, setPaymentMode] = useState<PaymentMode | ''>('');
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const matches = useAsync(() => searchClients(search.trim()), `client-search:${search.trim()}`);
+  const clientId = clientMode === 'existing' ? (client?.id ?? null) : null;
+  const clientPrices = useAsync(async () => (clientId ? await getClientPrices(clientId) : []), `client-prices:${clientId ?? 'none'}`);
 
   const groupList = groups.data ?? [];
   const group = groupList.find((g) => g.id === groupId) ?? groupList[0];
   const offered = (services.data ?? []).filter((s) => group?.services.some((r) => r.serviceId === s.id));
   const service = serviceChoice === 'none' ? undefined : (offered.find((s) => s.id === serviceChoice) ?? offered[0]);
   const groupRow = group?.services.find((r) => r.serviceId === service?.id);
-  const basePrice = service ? (groupRow?.priceCents ?? service.priceCents) : 0;
+  const clientPrice = clientPrices.data?.find((p) => p.serviceId === service?.id);
+  const basePrice = service ? (clientPrice?.priceCents ?? groupRow?.priceCents ?? service.priceCents) : 0;
   const timeOnlyMinutes = group ? (group.rules.timeOnlyDurationMinutes ?? group.inherited.timeOnlyDurationMinutes) : 60;
   const minutes = service ? service.durationMinutes : Number(duration ?? timeOnlyMinutes);
   const query = group ? (service ? { groupId: group.id, serviceId: service.id } : { groupId: group.id, durationMinutes: minutes }) : null;
@@ -76,6 +81,8 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
           : { fullName: fullName.trim(), phone: phone.trim(), email: email.trim() }),
         notes: notes.trim(),
         ...(price !== null ? { priceCents: centsFromInput(price) } : {}),
+        ...(agreed.trim() !== '' ? { agreedPriceCents: centsFromInput(agreed) } : {}),
+        ...(paymentMode !== '' ? { paymentMode } : {}),
       });
       onCreated(created);
     } catch (err) {
@@ -248,7 +255,7 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
             <Field label="Notes">
               <textarea className={`${inputClass} min-h-20 resize-none`} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
             </Field>
-            <Field label="Price" hint="Leave as is for the group price.">
+            <Field label="Price" hint={clientPrice ? "Her own price for this service." : 'Leave as is for the group price.'}>
               <div className="relative">
                 <input
                   className={`${inputClass} pr-12`}
@@ -258,6 +265,17 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
                 />
                 <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] text-text-dimmed">{service?.currency ?? 'PLN'}</span>
               </div>
+            </Field>
+
+            <Field label="Agreed price" hint="Optional. A price you agreed beforehand; it becomes the total.">
+              <input className={inputClass} inputMode="decimal" value={agreed} placeholder="Not set" onChange={(e) => setAgreed(e.target.value)} />
+            </Field>
+            <Field label="How she pays" hint="Cash or transfer lets you mark the booking as paid later.">
+              <select className={inputClass} value={paymentMode} onChange={(e) => setPaymentMode(e.target.value as PaymentMode | '')}>
+                <option value="">Not set</option>
+                <option value="ONLINE">Online</option>
+                <option value="MANUAL">Cash or transfer</option>
+              </select>
             </Field>
 
             {error && (
