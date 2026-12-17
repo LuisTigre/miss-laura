@@ -29,11 +29,7 @@ Each module has `api / application / domain / infrastructure`. `ModuleArchitectu
 ## Run locally
 
 1. Copy `apps/backend/.env.example` to `apps/backend/.env` and `apps/frontend/.env.example` to `apps/frontend/.env.local`, and fill in the Supabase values.
-2. Start both apps:
-
-```bash
-./pf.sh
-```
+2. Start both apps: `pf.bat` on Windows (double-click), `./pf.sh` on Linux or macOS.
 
 - Frontend: http://localhost:5175 (owner panel), http://localhost:5175/book (public booking page)
 - Backend: http://localhost:8081/swagger-ui.html
