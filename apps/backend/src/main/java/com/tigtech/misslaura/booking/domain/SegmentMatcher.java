@@ -26,6 +26,12 @@ public final class SegmentMatcher {
         if (filter.maxVisits() != null && client.visits() > filter.maxVisits()) {
             return false;
         }
+        if (filter.minPoints() != null && client.points() < filter.minPoints()) {
+            return false;
+        }
+        if (filter.maxPoints() != null && client.points() > filter.maxPoints()) {
+            return false;
+        }
         return lastVisitMatches(filter, client.lastVisit(), today, zone);
     }
 
