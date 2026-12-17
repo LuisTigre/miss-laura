@@ -43,7 +43,7 @@ public class LoyaltyRewardEntity {
     @Column(name = "service_id")
     private UUID serviceId;
 
-    @Column(name = "value")
+    @Column(name = "reward_value")
     private Integer value;
 
     @Column(nullable = false)

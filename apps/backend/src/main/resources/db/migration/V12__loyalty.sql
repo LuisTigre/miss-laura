@@ -30,7 +30,7 @@ CREATE TABLE booking.loyalty_group_setting (
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Rewards the owner defines. Never deleted (the ledger refers to them), only switched off.
--- value: cents for DISCOUNT_AMOUNT, percent for DISCOUNT_PERCENT, unused for FREE_SERVICE.
+-- reward_value: cents for DISCOUNT_AMOUNT, percent for DISCOUNT_PERCENT, unused for FREE_SERVICE.
 -- ---------------------------------------------------------------------------------------------------------
 CREATE TABLE booking.loyalty_reward (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -38,14 +38,14 @@ CREATE TABLE booking.loyalty_reward (
     points_cost integer      NOT NULL CHECK (points_cost > 0),
     type        varchar(20)  NOT NULL CHECK (type IN ('DISCOUNT_AMOUNT', 'DISCOUNT_PERCENT', 'FREE_SERVICE')),
     service_id  uuid         REFERENCES booking.service (id),
-    value       integer      CHECK (value > 0),
+    reward_value integer     CHECK (reward_value > 0),
     active      boolean      NOT NULL DEFAULT true,
     sort_order  integer      NOT NULL DEFAULT 0,
     created_at  timestamptz  NOT NULL DEFAULT now(),
     CONSTRAINT loyalty_reward_shape CHECK (
         (type = 'FREE_SERVICE' AND service_id IS NOT NULL)
-        OR (type = 'DISCOUNT_AMOUNT' AND value IS NOT NULL)
-        OR (type = 'DISCOUNT_PERCENT' AND value IS NOT NULL AND value <= 100))
+        OR (type = 'DISCOUNT_AMOUNT' AND reward_value IS NOT NULL)
+        OR (type = 'DISCOUNT_PERCENT' AND reward_value IS NOT NULL AND reward_value <= 100))
 );
 
 -- ---------------------------------------------------------------------------------------------------------
