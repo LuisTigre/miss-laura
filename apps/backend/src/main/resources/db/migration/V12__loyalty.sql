@@ -10,7 +10,7 @@ CREATE TABLE booking.loyalty_settings (
     singleton                 boolean       NOT NULL DEFAULT true UNIQUE CHECK (singleton),
     enabled                   boolean       NOT NULL DEFAULT false,
     earn_mode                 varchar(16)   NOT NULL DEFAULT 'PER_VISIT' CHECK (earn_mode IN ('PER_VISIT', 'PER_AMOUNT')),
-    earn_rate                 numeric(8, 2) NOT NULL DEFAULT 0 CHECK (earn_rate >= 0),
+    earn_rate                 numeric(8, 2) NOT NULL DEFAULT 10 CHECK (earn_rate >= 0),
     points_expire_after_months integer      CHECK (points_expire_after_months > 0),
     welcome_points            integer       NOT NULL DEFAULT 0 CHECK (welcome_points >= 0),
     birthday_points           integer       CHECK (birthday_points >= 0),

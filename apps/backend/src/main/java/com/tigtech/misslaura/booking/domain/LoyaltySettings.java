@@ -19,7 +19,7 @@ public record LoyaltySettings(
         Integer birthdayPoints
 ) {
 
-    public static final LoyaltySettings OFF = new LoyaltySettings(false, EarnMode.PER_VISIT, BigDecimal.ZERO, null, 0, null);
+    public static final LoyaltySettings OFF = new LoyaltySettings(false, EarnMode.PER_VISIT, BigDecimal.TEN, null, 0, null);
 
     public LoyaltySettings {
         earnMode = earnMode == null ? EarnMode.PER_VISIT : earnMode;
