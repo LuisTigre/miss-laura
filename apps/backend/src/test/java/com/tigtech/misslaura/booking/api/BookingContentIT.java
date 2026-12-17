@@ -5,6 +5,7 @@ import com.tigtech.misslaura.booking.application.AppointmentManagementService;
 import com.tigtech.misslaura.booking.application.ClientPriceService;
 import com.tigtech.misslaura.booking.application.PaymentTestConfig;
 import com.tigtech.misslaura.booking.application.ClientService;
+import com.tigtech.misslaura.booking.domain.ClientIdentity;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentEntity;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
 import com.tigtech.misslaura.booking.infrastructure.ClientRepository;
@@ -358,12 +359,92 @@ class BookingContentIT {
     }
 
     @Test
-    void aGroupLinkAppliesTheClientsOwnPriceOnlyAfterHerPhoneIsRecognised() throws Exception {
-        knownClient("+48600111222");
+    void aGroupLinkChargesTheGroupsPriceAndDepositEvenWhenHerPhoneMatchesAClient() throws Exception {
+        UUID clientId = knownClient("+48600111222");
 
-        book(TUESDAY_9, "+48 600 111 222", "ama@example.com", "").andExpect(status().isCreated()).andExpect(jsonPath("$.priceCents").value(22000));
-        book(TUESDAY_12, "+48 600 999 888", "other@example.com", "").andExpect(status().isCreated()).andExpect(jsonPath("$.priceCents").value(30000));
-        assertThat(appointments.findAll()).extracting(AppointmentEntity::getPriceCents).containsExactlyInAnyOrder(22000, 30000);
+        book(TUESDAY_9, "+48 600 111 222", "ama@example.com", "").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priceCents").value(30000))
+                .andExpect(jsonPath("$.depositCents").value(0));
+        book(TUESDAY_12, "+48 600 999 888", "other@example.com", "").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priceCents").value(30000));
+
+        assertThat(appointments.findAll()).extracting(AppointmentEntity::getPriceCents).containsOnly(30000);
+        assertThat(appointments.findAll()).extracting(AppointmentEntity::getDepositCents).containsOnly(0);
+        assertThat(appointments.findAll().stream().filter(a -> a.getClient().getId().equals(clientId))).hasSize(1);
+    }
+
+    @Test
+    void aMatchByEmailOnAGroupLinkAlsoGetsNoClientPrice() throws Exception {
+        var client = newClient("Ama Mensah", "+48600111222");
+        client.setEmail("ama@example.com");
+        UUID clientId = clients.save(client).getId();
+        clientPrices.replace(clientId, List.of(new ClientPriceService.ClientPrice(braids.id(), 22000, 5000)));
+
+        book(TUESDAY_9, "+48 600 555 000", "ama@example.com", "").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priceCents").value(30000))
+                .andExpect(jsonPath("$.depositCents").value(0));
+
+        assertThat(theOnlyAppointment().getClient().getId()).isEqualTo(clientId);
+    }
+
+    @Test
+    void aGroupLinkUsesTheGroupsPaymentModesAndCancellationRuleNotTheMatchedClients() throws Exception {
+        UUID clientId = knownClient("+48600111222");
+        owner(put("/api/owner/clients/" + clientId + "/rules"),
+                "{\"paymentModes\": [\"MANUAL\"], \"cancellationNoticeHours\": 72, \"showPrices\": false}").andExpect(status().isOk());
+
+        String body = book(TUESDAY_9, "+48 600 111 222", "").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.paymentMode").value("ONLINE"))
+                .andExpect(jsonPath("$.showPrices").value(true))
+                .andReturn().getResponse().getContentAsString();
+        String token = JsonPath.read(body, "$.cancelToken");
+
+        mvc.perform(get("/api/public/appointments/" + token))
+                .andExpect(jsonPath("$.cancellationNoticeHours").value(24))
+                .andExpect(jsonPath("$.showPrices").value(true));
+        assertThat(theOnlyAppointment().getClient().getId()).isEqualTo(clientId);
+    }
+
+    @Test
+    void aGroupLinkStillRefusesAMatchedClientWhoIsBlocked() throws Exception {
+        UUID clientId = knownClient("+48600111222");
+        clientService.setBookingBlocked(clientId, true);
+
+        book(TUESDAY_9, "+48 600 111 222", "").andExpect(status().isForbidden());
+        assertThat(appointments.count()).isZero();
+    }
+
+    @Test
+    void aPersonalLinkBookingChargesHerOwnPriceAndDepositAndFollowsHerRules() throws Exception {
+        UUID clientId = knownClient("+48600111222");
+        owner(put("/api/owner/clients/" + clientId + "/rules"), "{\"cancellationNoticeHours\": 72}").andExpect(status().isOk());
+        groups.update(group.id(), new GroupCommand(group.name(), group.slug(), group.color(), group.description(), group.priority(),
+                group.active(), group.calendarId(), new RuleSet(null, null, null, null, null, ServiceSelection.CLIENT_CHOOSES, null, null)));
+        BookingLinkView personal = links.createPersonal(new PersonalLinkCommand(group.id(), clientId, "For Ama", null, 3,
+                Set.of(), null, null));
+
+        String body = mvc.perform(post("/api/public/appointments").contentType(MediaType.APPLICATION_JSON).content("""
+                {"linkSlug": "%s", "serviceId": "%s", "startAt": "%s", "fullName": "Ama Mensah", "phone": "+48 600 111 222"}
+                """.formatted(personal.slug(), braids.id(), TUESDAY_9)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priceCents").value(22000))
+                .andExpect(jsonPath("$.depositCents").value(5000))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(theOnlyAppointment().getClient().getId()).isEqualTo(clientId);
+        mvc.perform(get("/api/public/appointments/" + JsonPath.read(body, "$.cancelToken")))
+                .andExpect(jsonPath("$.cancellationNoticeHours").value(72));
+    }
+
+    @Test
+    void clientPricesApplyOnlyToThePersonalLinkAndOwnerIdentities() {
+        UUID clientId = knownClient("+48600111222");
+        var client = java.util.Optional.of(clients.findById(clientId).orElseThrow());
+        var offered = new com.tigtech.misslaura.catalog.domain.OfferedService(braids, 30000, 0);
+
+        assertThat(clientPrices.apply(offered, client, ClientIdentity.CONTACT_MATCH)).isEqualTo(offered);
+        assertThat(clientPrices.apply(offered, client, ClientIdentity.PERSONAL_LINK).priceCents()).isEqualTo(22000);
+        assertThat(clientPrices.apply(offered, client, ClientIdentity.OWNER_BOOKING).depositCents()).isEqualTo(5000);
     }
 
     @Test

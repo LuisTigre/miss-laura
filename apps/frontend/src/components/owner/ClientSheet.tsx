@@ -236,7 +236,7 @@ function ClientPrices({ clientId, services }: { clientId: string; services: Owne
     <div>
       <SectionLabel className="mb-2">Her prices</SectionLabel>
       <p className="mb-3 text-[12px] text-text-dimmed">
-        A price here beats the group's and the catalog's, on her personal links, on group links once her phone or email is recognised, and when you book her. Leave it empty for the usual price.
+        A price here beats the group's and the catalog's, only on her personal links and when you book her. On group links everyone gets the group's price. Leave it empty for the usual price.
       </p>
       <ul className="space-y-2">
         {services.map((svc) => (

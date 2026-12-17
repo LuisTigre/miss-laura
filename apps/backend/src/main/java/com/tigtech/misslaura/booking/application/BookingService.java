@@ -4,6 +4,7 @@ import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
 import com.tigtech.misslaura.booking.domain.CancellationPolicy;
+import com.tigtech.misslaura.booking.domain.ClientIdentity;
 import com.tigtech.misslaura.booking.domain.ContactDetails;
 import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import com.tigtech.misslaura.booking.domain.SurveyAnswerValidator;
@@ -14,7 +15,6 @@ import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
 import com.tigtech.misslaura.catalog.application.BookingLinkService;
 import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.application.ClientGroupService;
-import com.tigtech.misslaura.catalog.application.RulesResolver;
 import com.tigtech.misslaura.catalog.domain.BookingLinkView;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
@@ -53,7 +53,6 @@ public class BookingService {
     private final PublicLinkService publicLinks;
     private final BookingLinkService links;
     private final ClientGroupService groups;
-    private final RulesResolver rules;
     private final AvailabilityService availability;
     private final ClientService clients;
     private final AppointmentRepository appointments;
@@ -65,7 +64,7 @@ public class BookingService {
     private final Clock clock;
 
     public BookingService(CatalogService catalog, PublicLinkService publicLinks, BookingLinkService links, ClientGroupService groups,
-                          RulesResolver rules, AvailabilityService availability,
+                          AvailabilityService availability,
                           ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
                           SurveyService surveys, ClientPriceService clientPrices, AppointmentRules appointmentRules,
                           Clock clock) {
@@ -76,7 +75,6 @@ public class BookingService {
         this.publicLinks = publicLinks;
         this.links = links;
         this.groups = groups;
-        this.rules = rules;
         this.availability = availability;
         this.clients = clients;
         this.appointments = appointments;
@@ -119,15 +117,12 @@ public class BookingService {
         SurveyView survey = form.surveyId() == null ? null : surveys.forClient(form.surveyId());
         Map<UUID, StoredAnswer> answers = SurveyAnswerValidator.validate(survey, command.answers());
 
-        Optional<ClientEntity> known = resolved.client().isPresent() ? resolved.client() : clients.match(phone, email);
-        EffectiveBookingRules terms = resolved.client().isPresent() || known.isEmpty() ? form
-                : form.withClientTerms(rules.forLink(resolved.context().group(), resolved.context().link(), known.get().ruleSet()));
-        PaymentMode paymentMode = paymentModeOf(publicLinks.paymentModes(terms), command.paymentMode());
+        PaymentMode paymentMode = paymentModeOf(publicLinks.paymentModes(form), command.paymentMode());
 
         links.recordBooking(resolved.context().link().id());
 
         ClientGroupView group = resolved.context().group();
-        OfferedService offered = clientPrices.apply(selection.service(), known);
+        OfferedService offered = clientPrices.apply(selection.service(), resolved.client(), ClientIdentity.PERSONAL_LINK);
         ClientEntity client = resolved.client().map(c -> clients.complete(c, phone, email, group.id()))
                 .orElseGet(() -> clients.findOrCreate(fullName, phone, email, null, group.id()));
         int deposit = offered == null ? 0 : offered.depositCents();

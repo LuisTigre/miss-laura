@@ -155,8 +155,8 @@ public class OwnerClientController {
 
     @GetMapping("/{id}/prices")
     @Operation(summary = "The client's own prices per service",
-            description = "Her price (and optional deposit) for a service beats the group's and the catalog's, on personal links, "
-                    + "on group links once her phone or email is recognised, and when the owner books for her.")
+            description = "Her price (and optional deposit) for a service beats the group's and the catalog's, on her personal links "
+                    + "and when the owner books for her. Group links always use the group's prices.")
     public PricesBody prices(@PathVariable UUID id) {
         clients.get(id);
         return toBody(clientPrices.of(id));

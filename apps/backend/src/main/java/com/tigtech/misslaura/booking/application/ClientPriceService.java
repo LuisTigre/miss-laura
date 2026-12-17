@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.booking.domain.ClientIdentity;
 import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
 import com.tigtech.misslaura.booking.infrastructure.ClientRepository;
 import com.tigtech.misslaura.booking.infrastructure.ClientServicePriceEntity;
@@ -71,10 +72,14 @@ public class ClientPriceService {
         return of(clientId);
     }
 
-    /** The service as this client gets it; unchanged for an unknown client. */
+    /**
+     * The service as this client gets it. Her prices and deposits apply only when she is known for certain: through
+     * her personal link or when the owner books her. A client matched by the phone or email typed on a group link
+     * gets the group's price and deposit, unchanged.
+     */
     @Transactional(readOnly = true)
-    public OfferedService apply(OfferedService offered, Optional<ClientEntity> client) {
-        if (offered == null || client.isEmpty()) {
+    public OfferedService apply(OfferedService offered, Optional<ClientEntity> client, ClientIdentity identity) {
+        if (offered == null || client.isEmpty() || !identity.appliesClientRules()) {
             return offered;
         }
         ClientEntity c = client.get();
