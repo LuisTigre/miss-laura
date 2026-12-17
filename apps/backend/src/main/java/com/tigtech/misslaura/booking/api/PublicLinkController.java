@@ -1,7 +1,11 @@
 package com.tigtech.misslaura.booking.api;
 
 import com.tigtech.misslaura.booking.application.PublicLinkService;
+import com.tigtech.misslaura.booking.domain.SurveyQuestionType;
+import com.tigtech.misslaura.booking.domain.SurveyPosition;
+import com.tigtech.misslaura.booking.domain.SurveyView;
 import com.tigtech.misslaura.catalog.application.BookingLinkService;
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.catalog.domain.BookingLinkView;
 import com.tigtech.misslaura.catalog.domain.OfferedService;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
@@ -62,6 +66,22 @@ public class PublicLinkController {
     public record Prefill(String fullName, String phone, String email) {
     }
 
+    public record PublicQuestion(
+            UUID id, String label, String helpText, SurveyQuestionType type, List<String> options, boolean required,
+            @Schema(description = "Show this question only when the earlier question showIfQuestionId has the answer showIfAnswer")
+            UUID showIfQuestionId, String showIfAnswer
+    ) {
+    }
+
+    public record PublicSurvey(UUID id, String intro, SurveyPosition position, List<PublicQuestion> questions) {
+
+        static PublicSurvey of(SurveyView s) {
+            return new PublicSurvey(s.id(), s.intro(), s.position(), s.activeQuestions().stream()
+                    .map(q -> new PublicQuestion(q.id(), q.label(), q.helpText(), q.type(), q.options(), q.required(),
+                            q.showIfQuestionId(), q.showIfAnswer())).toList());
+        }
+    }
+
     public record LinkPageResponse(
             String slug,
             String name,
@@ -77,7 +97,11 @@ public class PublicLinkController {
             List<PublicService> services,
             @Schema(description = "Length of a time-only booking; null otherwise") Integer timeOnlyDurationMinutes,
             @Schema(description = "Only for a personal link: her known details, to prefill the form") Prefill prefill,
-            boolean personal
+            boolean personal,
+            @Schema(description = "true: the form must ask for the agreed price (agreedPriceCents)") boolean askAgreedPrice,
+            @Schema(description = "The survey to show, at its position in the flow; null when none applies") PublicSurvey survey,
+            @Schema(description = "The ways to pay on offer; with more than one the client chooses (paymentMode)") List<PaymentMode> paymentModes,
+            @Schema(description = "How to pay by cash or transfer; only when MANUAL is on offer") String manualPaymentInstructions
     ) {
     }
 
@@ -100,11 +124,14 @@ public class PublicLinkController {
         var rules = resolved.rules();
         var settingsView = settings.get();
         BookingLinkView link = resolved.context().link();
+        var modes = publicLinks.paymentModes(rules);
         List<PublicService> services = page.services().stream().map(o -> service(o, rules.showPrices())).toList();
         Prefill prefill = resolved.client().map(c -> new Prefill(c.getFullName(), c.getPhone(), c.getEmail())).orElse(null);
         return new LinkPageResponse(link.slug(), link.name(), link.description(), settingsView.businessName(), settingsView.bookingIntro(),
                 settingsView.timeZone(), rules.serviceSelection(), rules.showPrices(), rules.maxAdvanceDays(), rules.cancellationNoticeHours(), services,
-                rules.serviceSelection() == ServiceSelection.TIME_ONLY ? rules.timeOnlyDurationMinutes() : null, prefill, link.isPersonal());
+                rules.serviceSelection() == ServiceSelection.TIME_ONLY ? rules.timeOnlyDurationMinutes() : null, prefill, link.isPersonal(),
+                rules.askAgreedPrice(), page.survey() == null ? null : PublicSurvey.of(page.survey()), modes.stream().toList(),
+                modes.contains(PaymentMode.MANUAL) ? rules.manualPaymentInstructions() : null);
     }
 
     @GetMapping("/availability")

@@ -5,6 +5,9 @@ import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
 import com.tigtech.misslaura.booking.domain.CancellationPolicy;
 import com.tigtech.misslaura.booking.domain.ContactDetails;
+import com.tigtech.misslaura.booking.domain.StoredAnswer;
+import com.tigtech.misslaura.booking.domain.SurveyAnswerValidator;
+import com.tigtech.misslaura.booking.domain.SurveyView;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentEntity;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
 import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
@@ -16,6 +19,7 @@ import com.tigtech.misslaura.catalog.domain.BookingLinkView;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
 import com.tigtech.misslaura.catalog.domain.OfferedService;
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
@@ -28,7 +32,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /** The client-facing booking flow: no account, a secret cancel token is the only handle on a booking. */
 @Service
@@ -36,6 +44,8 @@ public class BookingService {
 
     static final String SLOT_TAKEN = "Sorry, that time was just taken. Please pick another time.";
     static final String BLOCKED = "Online booking is not available for you right now. Please contact Miss Laura.";
+
+    static final int MAX_AGREED_PRICE_CENTS = 100_000_000;
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -49,12 +59,19 @@ public class BookingService {
     private final AppointmentRepository appointments;
     private final AppointmentEvents events;
     private final PaymentService payments;
+    private final SurveyService surveys;
+    private final ClientPriceService clientPrices;
+    private final AppointmentRules appointmentRules;
     private final Clock clock;
 
     public BookingService(CatalogService catalog, PublicLinkService publicLinks, BookingLinkService links, ClientGroupService groups,
                           RulesResolver rules, AvailabilityService availability,
                           ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
+                          SurveyService surveys, ClientPriceService clientPrices, AppointmentRules appointmentRules,
                           Clock clock) {
+        this.surveys = surveys;
+        this.clientPrices = clientPrices;
+        this.appointmentRules = appointmentRules;
         this.catalog = catalog;
         this.publicLinks = publicLinks;
         this.links = links;
@@ -97,10 +114,20 @@ public class BookingService {
         if (!availability.isSlotFree(publicLinks.query(resolved, selection), command.startAt())) {
             throw ApplicationException.conflict(SLOT_TAKEN);
         }
+        EffectiveBookingRules form = resolved.rules();
+        Integer agreedPrice = agreedPriceOf(form, command.agreedPriceCents());
+        SurveyView survey = form.surveyId() == null ? null : surveys.forClient(form.surveyId());
+        Map<UUID, StoredAnswer> answers = SurveyAnswerValidator.validate(survey, command.answers());
+
+        Optional<ClientEntity> known = resolved.client().isPresent() ? resolved.client() : clients.match(phone, email);
+        EffectiveBookingRules terms = resolved.client().isPresent() || known.isEmpty() ? form
+                : form.withClientTerms(rules.forLink(resolved.context().group(), resolved.context().link(), known.get().ruleSet()));
+        PaymentMode paymentMode = paymentModeOf(publicLinks.paymentModes(terms), command.paymentMode());
+
         links.recordBooking(resolved.context().link().id());
 
         ClientGroupView group = resolved.context().group();
-        OfferedService offered = selection.service();
+        OfferedService offered = clientPrices.apply(selection.service(), known);
         ClientEntity client = resolved.client().map(c -> clients.complete(c, phone, email, group.id()))
                 .orElseGet(() -> clients.findOrCreate(fullName, phone, email, null, group.id()));
         int deposit = offered == null ? 0 : offered.depositCents();
@@ -113,13 +140,16 @@ public class BookingService {
         appointment.setClient(client);
         appointment.place(command.startAt(), command.startAt().plus(Duration.ofMinutes(selection.durationMinutes())),
                 Duration.ofMinutes(resolved.rules().bufferMinutes()));
-        boolean needsOnlineDeposit = deposit > 0 && payments.onlineEnabled();
+        boolean needsOnlineDeposit = paymentMode == PaymentMode.ONLINE && deposit > 0 && payments.onlineEnabled();
         appointment.setStatus(needsOnlineDeposit ? AppointmentStatus.AWAITING_PAYMENT : AppointmentStatus.CONFIRMED);
         appointment.setDepositCents(deposit);
         if (needsOnlineDeposit) {
             appointment.setPaymentExpiresAt(clock.instant().plus(payments.hold()));
         }
         appointment.setPriceCents(offered == null ? 0 : offered.priceCents());
+        appointment.setAgreedPriceCents(agreedPrice);
+        appointment.setAnswerMap(answers);
+        appointment.setPaymentMode(paymentMode);
         appointment.setClientNotes(blankToNull(command.notes()));
         appointment.setSource(AppointmentSource.PUBLIC);
         appointment.setCancelToken(newCancelToken());
@@ -161,6 +191,34 @@ public class BookingService {
         return summarize(appointment);
     }
 
+    /** The agreed price the form asked for (the server decides whether it was asked), or null when it was not. */
+    static Integer agreedPriceOf(EffectiveBookingRules form, Integer sent) {
+        if (!form.askAgreedPrice()) {
+            return null;
+        }
+        if (sent == null || sent <= 0) {
+            throw ApplicationException.badRequest("Please enter the agreed price.");
+        }
+        if (sent > MAX_AGREED_PRICE_CENTS) {
+            throw ApplicationException.badRequest("That price is too high.");
+        }
+        return sent;
+    }
+
+    /** With one way to pay the client has no choice; with several she must pick one of them. */
+    static PaymentMode paymentModeOf(Set<PaymentMode> offered, PaymentMode chosen) {
+        if (offered.size() == 1) {
+            return offered.iterator().next();
+        }
+        if (chosen == null) {
+            throw ApplicationException.badRequest("Please choose how you will pay.");
+        }
+        if (!offered.contains(chosen)) {
+            throw ApplicationException.badRequest("That way of paying is not available.");
+        }
+        return chosen;
+    }
+
     private AppointmentSummary decoy(PublicBookingCommand command) {
         Instant start = command.startAt() == null ? clock.instant() : command.startAt();
         ServiceView service = command.serviceId() == null ? null : catalog.findById(command.serviceId()).orElse(null);
@@ -168,7 +226,7 @@ public class BookingService {
         AppointmentView view = new AppointmentView(null, null, service == null ? "Appointment" : service.name(), null,
                 command.fullName(), command.phone(), command.email(), start, start.plus(Duration.ofMinutes(minutes)),
                 AppointmentStatus.CONFIRMED, service == null ? 0 : service.priceCents(), command.notes(), null,
-                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null);
+                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null, null, Map.of(), null);
         return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null, true);
     }
 
@@ -176,8 +234,15 @@ public class BookingService {
         AppointmentView view = appointment.toView();
         String currency = catalog.findById(view.serviceId()).map(ServiceView::currency).orElse("PLN");
         Optional<String> blocked = blockedReason(appointment);
+        EffectiveBookingRules effective = rulesOf(appointment);
+        boolean settled = view.paidCents() > 0 && view.paidCents() >= view.totalCents();
+        String instructions = view.paymentMode() == PaymentMode.MANUAL && !settled ? effective.manualPaymentInstructions() : null;
+        BookingLinkView link = appointmentRules.link(appointment);
+        ClientGroupView group = appointmentRules.group(appointment);
         return new AppointmentSummary(view, currency, blocked.isEmpty(), blocked.orElse(null),
-                payments.openCheckoutUrl(appointment).orElse(null), rulesOf(appointment).showPrices());
+                payments.openCheckoutUrl(appointment).orElse(null), effective.showPrices(), instructions,
+                SurveyAnswerValidator.summaryLines(appointment.answerMap()), effective.cancellationNoticeHours(),
+                link != null ? link.name() : group != null ? group.name() : null);
     }
 
     private Optional<String> blockedReason(AppointmentEntity appointment) {
@@ -190,14 +255,8 @@ public class BookingService {
         return rulesOf(appointment).cancellationNoticeHours();
     }
 
-    /** The rules in force for an appointment: its group, the link it came through and the client's own, over the business defaults. */
     private EffectiveBookingRules rulesOf(AppointmentEntity appointment) {
-        ClientGroupView group = appointment.getGroupId() == null ? null : groups.find(appointment.getGroupId()).orElse(null);
-        if (group == null) {
-            return rules.inheritedByGroup();
-        }
-        BookingLinkView link = appointment.getBookingLinkId() == null ? null : links.find(appointment.getBookingLinkId()).orElse(null);
-        return rules.forLink(group, link, appointment.getClient().ruleSet());
+        return appointmentRules.of(appointment);
     }
 
     private AppointmentEntity byToken(String token) {

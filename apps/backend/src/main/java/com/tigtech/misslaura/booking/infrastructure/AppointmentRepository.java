@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.booking.infrastructure;
 
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
+import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -8,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -82,4 +84,16 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
 
     @Query("select a from AppointmentEntity a join fetch a.client where a.client.id = :clientId order by a.startAt desc")
     List<AppointmentEntity> findByClient(@Param("clientId") UUID clientId);
+
+    /** The saved answers of every appointment that has some (used to tell whether a survey question was ever answered). */
+    @Query("select a.answers from AppointmentEntity a where a.answers is not null")
+    List<Map<String, StoredAnswer>> findAllAnswers();
+
+    /** True when the client has another booking that is not cancelled (so this one is not her first). */
+    @Query("""
+            select count(a) > 0 from AppointmentEntity a
+            where a.client.id = :clientId and a.id <> :excluded and a.status <> com.tigtech.misslaura.booking.domain.AppointmentStatus.CANCELLED
+            and a.createdAt < :before
+            """)
+    boolean hasEarlierBooking(@Param("clientId") UUID clientId, @Param("excluded") UUID excluded, @Param("before") Instant before);
 }

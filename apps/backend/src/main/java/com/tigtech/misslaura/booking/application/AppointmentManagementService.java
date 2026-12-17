@@ -15,6 +15,7 @@ import com.tigtech.misslaura.catalog.domain.CalendarDirectory;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
 import com.tigtech.misslaura.catalog.domain.OfferedService;
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
@@ -45,12 +46,14 @@ public class AppointmentManagementService {
     private final AvailabilityService availability;
     private final AppointmentEvents events;
     private final PaymentService payments;
+    private final ClientPriceService clientPrices;
     private final Clock clock;
 
     public AppointmentManagementService(AppointmentRepository appointments, ClientRepository clientRepository,
                                         ClientService clients, CatalogService catalog, ClientGroupService groups, RulesResolver rules,
                                         CalendarDirectory calendars, BusinessSettingsService settings, AvailabilityService availability,
-                                        AppointmentEvents events, PaymentService payments, Clock clock) {
+                                        AppointmentEvents events, PaymentService payments, ClientPriceService clientPrices, Clock clock) {
+        this.clientPrices = clientPrices;
         this.appointments = appointments;
         this.clientRepository = clientRepository;
         this.clients = clients;
@@ -112,8 +115,12 @@ public class AppointmentManagementService {
             throw ApplicationException.conflict("That time is not free.");
         }
 
+        if (command.agreedPriceCents() != null && (command.agreedPriceCents() < 0 || command.agreedPriceCents() > BookingService.MAX_AGREED_PRICE_CENTS)) {
+            throw ApplicationException.badRequest("The agreed price is not valid.");
+        }
         int price = service == null ? 0 : groups.offered(group.id()).stream()
-                .filter(o -> o.service().id().equals(service.id())).findFirst().map(OfferedService::priceCents).orElse(service.priceCents());
+                .filter(o -> o.service().id().equals(service.id())).findFirst()
+                .map(o -> clientPrices.apply(o, Optional.of(client)).priceCents()).orElse(service.priceCents());
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setServiceId(service == null ? null : service.id());
         appointment.setServiceName(service == null ? group.name() : service.name());
@@ -123,6 +130,8 @@ public class AppointmentManagementService {
         appointment.place(start, end, buffer);
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.setPriceCents(command.priceCents() == null ? price : command.priceCents());
+        appointment.setAgreedPriceCents(command.agreedPriceCents());
+        appointment.setPaymentMode(command.paymentMode());
         appointment.setClientNotes(BookingService.blankToNull(command.notes()));
         appointment.setOwnerNotes(BookingService.blankToNull(command.ownerNotes()));
         appointment.setSource(AppointmentSource.OWNER);
@@ -209,6 +218,23 @@ public class AppointmentManagementService {
             events.completed(saved);
         }
         return saved.toView();
+    }
+
+    /** Records the agreed price (or clears it with null); the total then follows it. */
+    @Transactional
+    public AppointmentView setAgreedPrice(UUID id, Integer agreedPriceCents) {
+        if (agreedPriceCents != null && (agreedPriceCents < 0 || agreedPriceCents > BookingService.MAX_AGREED_PRICE_CENTS)) {
+            throw ApplicationException.badRequest("The agreed price is not valid.");
+        }
+        AppointmentEntity appointment = load(id);
+        appointment.setAgreedPriceCents(agreedPriceCents);
+        return appointments.save(appointment).toView();
+    }
+
+    /** For a booking paid by cash or transfer: the owner records that the money arrived. */
+    @Transactional
+    public AppointmentView markManualPaid(UUID id) {
+        return payments.markManualPaidByOwner(id).toView();
     }
 
     @Transactional

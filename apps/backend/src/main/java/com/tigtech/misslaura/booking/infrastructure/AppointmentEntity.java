@@ -3,6 +3,10 @@ package com.tigtech.misslaura.booking.infrastructure;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
+import com.tigtech.misslaura.booking.domain.StoredAnswer;
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -21,6 +25,8 @@ import lombok.Setter;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -94,6 +100,19 @@ public class AppointmentEntity {
     @Column(name = "payment_expires_at")
     private Instant paymentExpiresAt;
 
+    /** The price Miss Laura and the client agreed beforehand; when set it is the total. */
+    @Column(name = "agreed_price_cents")
+    private Integer agreedPriceCents;
+
+    /** Survey answers, question id to the answer with its label and type copied at booking time. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "answers")
+    private Map<String, StoredAnswer> answers;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_mode", length = 16)
+    private PaymentMode paymentMode;
+
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
@@ -114,9 +133,29 @@ public class AppointmentEntity {
         }
     }
 
+    /** The answers keyed by question id, in no particular order (use {@link StoredAnswer#order()}). */
+    public Map<UUID, StoredAnswer> answerMap() {
+        Map<UUID, StoredAnswer> result = new LinkedHashMap<>();
+        if (answers != null) {
+            answers.forEach((key, value) -> result.put(UUID.fromString(key), value));
+        }
+        return result;
+    }
+
+    public void setAnswerMap(Map<java.util.UUID, StoredAnswer> given) {
+        if (given == null || given.isEmpty()) {
+            answers = null;
+            return;
+        }
+        Map<String, StoredAnswer> copy = new LinkedHashMap<>();
+        given.forEach((id, answer) -> copy.put(id.toString(), answer));
+        answers = copy;
+    }
+
     public AppointmentView toView() {
         return new AppointmentView(id, serviceId, serviceName, client.getId(), client.getFullName(), client.getPhone(),
                 client.getEmail(), startAt, endAt, status, priceCents, clientNotes, ownerNotes, cancelToken, source,
-                cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt, calendarId, groupId, bookingLinkId);
+                cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt, calendarId, groupId, bookingLinkId,
+                agreedPriceCents, answers == null ? Map.of() : Map.copyOf(answers), paymentMode);
     }
 }

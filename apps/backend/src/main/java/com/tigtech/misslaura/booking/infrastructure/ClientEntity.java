@@ -15,6 +15,9 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import com.tigtech.misslaura.catalog.infrastructure.RuleColumns;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -72,6 +75,22 @@ public class ClientEntity {
     @Column(name = "default_service_id")
     private UUID defaultServiceId;
 
+    @Column(name = "deposit_cents")
+    private Integer depositCents;
+
+    @Column(name = "ask_agreed_price")
+    private Boolean askAgreedPrice;
+
+    @Column(name = "survey_id")
+    private UUID surveyId;
+
+    @Column(name = "no_survey")
+    private Boolean noSurvey;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "payment_modes")
+    private String[] paymentModes;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -85,7 +104,8 @@ public class ClientEntity {
     /** The client level of the rule chain: her own overrides, null where she inherits. */
     public RuleSet ruleSet() {
         return new RuleSet(showPrices, minNoticeMinutes, maxAdvanceDays, cancellationNoticeHours, null, serviceSelection,
-                defaultServiceId, null);
+                defaultServiceId, null, askAgreedPrice, surveyId, noSurvey, RuleColumns.toModes(paymentModes), null, null, null,
+                depositCents);
     }
 
     public void applyRules(RuleSet rules) {
@@ -95,6 +115,11 @@ public class ClientEntity {
         cancellationNoticeHours = rules.cancellationNoticeHours();
         serviceSelection = rules.serviceSelection();
         defaultServiceId = rules.defaultServiceId();
+        depositCents = rules.depositCents();
+        askAgreedPrice = rules.askAgreedPrice();
+        surveyId = rules.surveyId();
+        noSurvey = rules.noSurvey();
+        paymentModes = RuleColumns.toNames(rules.paymentModes());
     }
 
     public ClientView toView() {

@@ -1,6 +1,9 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.catalog.domain.PaymentMode;
+
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 public record PublicBookingCommand(
@@ -11,6 +14,15 @@ public record PublicBookingCommand(
         String phone,
         String email,
         String notes,
-        String website
+        String website,
+        Integer agreedPriceCents,
+        Map<String, Object> answers,
+        PaymentMode paymentMode
 ) {
+
+    /** A booking with no agreed price, survey answers or payment choice (the form did not ask for them). */
+    public PublicBookingCommand(String linkSlug, UUID serviceId, Instant startAt, String fullName, String phone, String email,
+                                String notes, String website) {
+        this(linkSlug, serviceId, startAt, fullName, phone, email, notes, website, null, null, null);
+    }
 }
