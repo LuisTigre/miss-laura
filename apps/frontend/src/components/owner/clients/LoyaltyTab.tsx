@@ -36,7 +36,7 @@ export default function LoyaltyTab() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 pb-8">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="grid flex-1 grid-cols-2 gap-3 sm:max-w-md">
+        <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:flex-1 sm:max-w-md">
           <div className="rounded-2xl border border-hud-border bg-card-bg p-3.5">
             <div className="font-display text-[24px] font-bold leading-none">{data.clientsWithPoints}</div>
             <div className="mt-1 text-[12px] text-text-dimmed">{data.clientsWithPoints === 1 ? 'client with points' : 'clients with points'}</div>
@@ -46,15 +46,15 @@ export default function LoyaltyTab() {
             <div className="mt-1 text-[12px] text-text-dimmed">points outstanding</div>
           </div>
         </div>
-        <Link to="/settings?tab=loyalty">
-          <Button variant="soft">
+        <Link to="/settings?tab=loyalty" className="w-full sm:w-auto">
+          <Button variant="soft" block>
             <span className="material-symbols-outlined text-[18px]">tune</span>
             Rules and rewards
           </Button>
         </Link>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
         <section aria-label="Balances">
           <SectionLabel className="mb-2">Balances</SectionLabel>
           {data.top.length === 0 ? (

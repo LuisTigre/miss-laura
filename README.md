@@ -57,16 +57,26 @@ Do this in the panel; no code or migration is involved.
 
 ### Clients area, segments and marketing consent
 
-The **Clients** screen has two tabs: **Clients** (the list) and **Campaigns** (saved segments). A Loyalty tab is planned and not built.
+The **Clients** screen has three tabs: **Clients** (the list), **Campaigns** (saved segments) and **Loyalty** (balances and recent activity; empty while the program is off).
 
 - **Services done**: on an appointment, add the services you actually did. The price is copied when you add one and can be edited; the booked service is only what the client chose online (a chip adds it with one tap). The total is the agreed price if one is set, otherwise the sum of the services. A future appointment only changes length after you confirm, and you are warned if the new length would overlap another booking; a past or completed one never touches the calendar.
 - **A visit** is a confirmed or completed appointment that has already started. Visit counts and "last visit" use that.
-- **Filters** on the Clients tab: services done (any or all of them), group, last visit before or after a date, "not seen for N months", number of visits, and marketing consent. Rows show the group, services done and last visit.
+- **Filters** on the Clients tab: services done (any or all of them), group, last visit before or after a date, "not seen for N months", number of visits, loyalty points (while the program is on) and marketing consent. Rows show the group, services done and last visit.
 - **Segments** are saved filters. Their counts are live, so "not seen for 3 months" stays true as time passes.
 - **CSV**: name, phone, email, Instagram, group, services, last visit. The list on the Clients tab is labelled "for your own records, not for marketing". A segment's **campaign list** only ever includes clients who agreed to hear from you.
 - **Marketing consent** is an optional, unticked box on the booking form. It is stored with the date and where it was given (booking form or in person). The owner can record a yes given in person, or withdraw it, on the client sheet. Booking again without ticking the box never withdraws an earlier yes.
 
 Booking 10:00 on Monday through one group's link removes Monday 10:00 for the other group too, because they share the calendar. To let them book in parallel, give one group its own calendar (Groups > Details > Calendar); the app checks that no upcoming appointments would overlap before it moves them.
+
+### Loyalty points
+
+Settings > Loyalty. The program is **off by default**: while it is off nothing is written to the ledger and nothing about points reaches a client.
+
+- **Earning**: when you mark an appointment **Completed**, the client earns points, either a fixed number per visit or a rate per zloty of the final total (after any reward). Going back from Completed, or marking No-show or Cancelled, takes those points back with a reversing line. Welcome points go with a client's first completed visit; birthday points come once a year from a daily job, if you recorded her birthday (day and month only, on the client sheet, never shown or exported). Points can expire after N months, oldest first, in the same daily job (03:30 Warsaw time).
+- **Groups**: each group can opt out, earn faster or slower (multiplier) or use its own mode and rate. Welcome, birthday and expiry are business-wide.
+- **Rewards**: money off, percent off or a free service, each with a points cost. They are switched off, never deleted. On an appointment, **Loyalty reward** lists what she can afford; using one writes a REDEEMED line and discounts the total, and **Undo** gives the points back. Over-balance is refused.
+- **Ledger**: `loyalty_ledger` is append-only (a database trigger refuses UPDATE and DELETE) and the balance is the sum. Every change to a client's points first locks that client's row, so two simultaneous redemptions can never take the balance below zero.
+- **What clients see**: her balance and next reward appear only on her **personal link** and in the confirmation and reminder emails of a booking that proved who she is (her personal link, a booking you made, or a group-link booking whose phone matched a client who already had an email on record; that email, not the one typed, receives it). A group link never shows points.
 
 ## Integrations
 
