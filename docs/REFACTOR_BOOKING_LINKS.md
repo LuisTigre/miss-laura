@@ -304,6 +304,33 @@ the link slug so links already shared keep working; turn each `weekly_hours` ran
 `weekly_hours` but keep the table until a later cleanup migration. The owner then renames "Default"
 and creates the other groups from the panel.
 
+### Loyalty program (points), built **after** everything above works
+
+Configurable, off by default, no hard-coded numbers.
+
+- `loyalty_settings` (business level, overridable per group like other rules): `enabled`,
+  `earn_mode` (`PER_VISIT`: N points per completed appointment; `PER_AMOUNT`: N points per 1 PLN of
+  the appointment total), `earn_rate`, `points_expire_after_months` nullable, `welcome_points`
+  (on the first completed visit), `birthday_points` nullable (needs a birthday field on the client).
+  A group can set a multiplier (e.g. privileged group earns x1.5) or opt out.
+- `loyalty_reward` (catalog of rewards she defines): `name` (e.g. "50 PLN off", "Free takedown"),
+  `points_cost`, `type` (`DISCOUNT_AMOUNT`, `DISCOUNT_PERCENT`, `FREE_SERVICE` with `service_id`),
+  `value`, `active`.
+- `loyalty_ledger` (append-only, the balance is the sum): `client_id`, `points` (+/-), `reason`
+  (`EARNED`, `WELCOME`, `BIRTHDAY`, `REDEEMED`, `EXPIRED`, `MANUAL_ADJUSTMENT`, `REVERSED`),
+  `appointment_id` nullable, `reward_id` nullable, `note`, `created_at`, `created_by`.
+- Points are earned only when the owner marks an appointment **Completed** (never at booking), and are
+  reversed automatically if she changes it back or marks it no-show. Expiry runs in a daily job.
+- Redeeming: in the appointment detail, "Use reward" lists the rewards the client can afford; it
+  applies the discount or free service to that appointment's total and writes a `REDEEMED` entry.
+  Undoing it writes a reversing entry. Never edit or delete ledger rows.
+- Client side: the confirmation and reminder emails show the current balance and the next reward
+  ("You have 120 points: 30 more for 50 PLN off"); personal links show it too. No client accounts needed.
+- Owner UI: Settings > Loyalty (rules and rewards); client page: balance, history and "Adjust points";
+  Clients filter by points balance (useful for campaigns, respecting marketing consent).
+- Tests: per-visit and per-amount earning, group multiplier and opt-out, reversal on un-complete and
+  no-show, expiry, redeeming more than the balance is refused, ledger sum equals balance.
+
 ## 2. Availability engine (rewrite; pure Java in `scheduling/domain`; tests first)
 
 Input: what is being booked, as a duration and a mode: the chosen or preset service, or for
