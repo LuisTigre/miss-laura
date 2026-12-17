@@ -221,8 +221,8 @@ public class OwnerLoyaltyController {
     @PutMapping("/clients/{id}/birthday")
     @Operation(summary = "Set or clear a client's birthday (day and month only)",
             description = "Optional. Used for nothing but birthday points: it is never shown to a client or exported.")
-    public void birthday(@PathVariable UUID id, @RequestBody BirthdayRequest request) {
-        loyalty.setBirthday(id, request.month(), request.day());
+    public OwnerClientController.ClientResponse birthday(@PathVariable UUID id, @RequestBody BirthdayRequest request) {
+        return OwnerClientController.ClientResponse.from(loyalty.setBirthday(id, request.month(), request.day()));
     }
 
     // ---- one appointment

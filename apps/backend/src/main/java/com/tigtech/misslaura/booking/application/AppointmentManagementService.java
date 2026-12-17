@@ -21,6 +21,7 @@ import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
+import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,6 +85,15 @@ public class AppointmentManagementService {
     @Transactional(readOnly = true)
     public AppointmentView get(UUID id) {
         return load(id).toView();
+    }
+
+    /**
+     * The appointment as a message should describe it now: current time, price, deposit and loyalty reward.
+     * Empty when the appointment is gone.
+     */
+    @Transactional(readOnly = true)
+    public Optional<AppointmentSnapshot> snapshotForMessage(UUID id) {
+        return appointments.findWithClient(id).map(events::snapshot);
     }
 
     /**

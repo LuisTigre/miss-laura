@@ -22,11 +22,21 @@ public record AppointmentSnapshot(
         String clientNotes,
         String cancelToken,
         boolean bookedByOwner,
-        BookingContent content
+        BookingContent content,
+        String loyaltyRewardName,
+        int loyaltyDiscountCents
 ) {
 
     public AppointmentSnapshot {
         content = content == null ? BookingContent.NONE : content;
+        loyaltyDiscountCents = Math.max(0, loyaltyDiscountCents);
+    }
+
+    public AppointmentSnapshot(UUID appointmentId, String serviceName, Instant startAt, Instant endAt, int priceCents, int depositCents,
+                               int paidCents, String currency, String clientName, String clientPhone, String clientEmail,
+                               String clientNotes, String cancelToken, boolean bookedByOwner, BookingContent content) {
+        this(appointmentId, serviceName, startAt, endAt, priceCents, depositCents, paidCents, currency, clientName, clientPhone,
+                clientEmail, clientNotes, cancelToken, bookedByOwner, content, null, 0);
     }
 
     public AppointmentSnapshot(UUID appointmentId, String serviceName, Instant startAt, Instant endAt, int priceCents, int depositCents,
@@ -36,8 +46,14 @@ public record AppointmentSnapshot(
                 clientEmail, clientNotes, cancelToken, bookedByOwner, BookingContent.NONE);
     }
 
-    /** The agreed price when there is one, else the price of what was booked. */
+    /** What the client pays: the agreed price when there is one, else the price of what was booked, less a loyalty reward. */
     public int totalCents() {
+        int before = content.agreedPriceCents() != null ? content.agreedPriceCents() : priceCents;
+        return Math.max(0, before - loyaltyDiscountCents);
+    }
+
+    /** The total before a loyalty reward. */
+    public int totalBeforeLoyaltyCents() {
         return content.agreedPriceCents() != null ? content.agreedPriceCents() : priceCents;
     }
 
