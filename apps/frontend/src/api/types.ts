@@ -178,7 +178,9 @@ export interface NotificationSettings {
   ownerCopyEnabled: boolean;
   reminderEmailEnabled: boolean;
   reminderHours: number;
+  reminderSmsEnabled: boolean;
   emailProviderConfigured: boolean;
+  smsProviderConfigured: boolean;
 }
 
 export type NotificationStatus = 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED' | 'CANCELLED';

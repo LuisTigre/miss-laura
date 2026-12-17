@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getNotificationSettings, saveNotificationSettings, sendTestEmail } from '../../api/owner';
+import { getNotificationSettings, saveNotificationSettings, sendTestEmail, sendTestSms } from '../../api/owner';
 import type { NotificationLogEntry, NotificationSettings } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
@@ -24,17 +24,24 @@ function ToggleRow({ title, hint, checked, onChange }: { title: string; hint: st
   );
 }
 
-function ProviderStatus({ connected }: { connected: boolean }) {
+function ProviderStatus({ name, connected, via, missing }: { name: string; connected: boolean; via: string; missing: string }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-hud-border bg-card-bg p-4">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-warning'}`} aria-hidden />
       <div className="min-w-0 text-[13px]">
-        <div className="text-[14px] font-bold">{connected ? 'Email is connected' : 'Email is not connected yet'}</div>
-        <div className="text-text-dimmed">
-          {connected ? 'Messages are sent with Resend.' : 'Add RESEND_API_KEY to the server settings. Until then, messages are marked "Not sent".'}
-        </div>
+        <div className="text-[14px] font-bold">{connected ? `${name} is connected` : `${name} is not connected yet`}</div>
+        <div className="text-text-dimmed">{connected ? `Messages are sent with ${via}.` : `${missing} Until then, messages are marked "Not sent".`}</div>
       </div>
     </div>
+  );
+}
+
+function TestResult({ result, noun }: { result: NotificationLogEntry | null; noun: string }) {
+  if (!result) return null;
+  return (
+    <span role="status" className={`text-[13px] font-semibold ${result.status === 'SENT' ? 'text-success' : result.status === 'FAILED' ? 'text-danger' : 'text-warning'}`}>
+      {result.status === 'SENT' ? `Sent to ${result.recipient}` : (result.lastError ?? `The ${noun} was not sent.`)}
+    </span>
   );
 }
 
@@ -46,6 +53,8 @@ export default function NotificationSettingsForm() {
   const [error, setError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<NotificationLogEntry | null>(null);
+  const [testingSms, setTestingSms] = useState(false);
+  const [smsTestResult, setSmsTestResult] = useState<NotificationLogEntry | null>(null);
   const [logKey, setLogKey] = useState(0);
 
   useEffect(() => {
@@ -77,6 +86,7 @@ export default function NotificationSettingsForm() {
         ownerCopyEnabled: form.ownerCopyEnabled,
         reminderEmailEnabled: form.reminderEmailEnabled,
         reminderHours: form.reminderHours,
+        reminderSmsEnabled: form.reminderSmsEnabled,
       });
       setForm(result);
       setSaved(JSON.stringify(result));
@@ -104,9 +114,27 @@ export default function NotificationSettingsForm() {
     }
   };
 
+  const testText = async () => {
+    if (dirty && !(await persist())) return;
+    setTestingSms(true);
+    setSmsTestResult(null);
+    setError(null);
+    try {
+      setSmsTestResult(await sendTestSms());
+      setLogKey((k) => k + 1);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setTestingSms(false);
+    }
+  };
+
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-4 pb-8">
-      <ProviderStatus connected={form.emailProviderConfigured} />
+      <div className="space-y-3">
+        <ProviderStatus name="Email" connected={form.emailProviderConfigured} via="Resend" missing="Add RESEND_API_KEY to the server settings." />
+        <ProviderStatus name="Text messaging" connected={form.smsProviderConfigured} via="SMSAPI" missing="Add SMSAPI_TOKEN to the server settings." />
+      </div>
 
       <section className="space-y-4">
         <SectionLabel>Where your copies go</SectionLabel>
@@ -125,14 +153,7 @@ export default function NotificationSettingsForm() {
           <Button small variant="soft" disabled={testing || busy || !(form.ownerEmail?.trim() || form.effectiveOwnerEmail)} onClick={test}>
             {testing ? 'Sending…' : 'Send test email'}
           </Button>
-          {testResult && (
-            <span
-              role="status"
-              className={`text-[13px] font-semibold ${testResult.status === 'SENT' ? 'text-success' : testResult.status === 'FAILED' ? 'text-danger' : 'text-warning'}`}
-            >
-              {testResult.status === 'SENT' ? `Sent to ${testResult.recipient}` : (testResult.lastError ?? 'The email was not sent.')}
-            </span>
-          )}
+          <TestResult result={testResult} noun="email" />
         </div>
       </section>
 
@@ -157,8 +178,23 @@ export default function NotificationSettingsForm() {
             checked={form.reminderEmailEnabled}
             onChange={(v) => set('reminderEmailEnabled', v)}
           />
+          <ToggleRow
+            title="Text message reminder"
+            hint="Also text clients who left a phone number. Every text costs a few groszy."
+            checked={form.reminderSmsEnabled}
+            onChange={(v) => set('reminderSmsEnabled', v)}
+          />
         </div>
-        {form.reminderEmailEnabled && (
+        {form.reminderSmsEnabled && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button small variant="soft" disabled={testingSms || busy || !form.smsProviderConfigured} onClick={testText}>
+              {testingSms ? 'Sending…' : 'Send test text'}
+            </Button>
+            <TestResult result={smsTestResult} noun="text" />
+            <span className="text-[12px] text-text-dimmed">Goes to the contact phone in Business settings.</span>
+          </div>
+        )}
+        {(form.reminderEmailEnabled || form.reminderSmsEnabled) && (
           <Field label="Send the reminder" hint="Only sent when the booking is made earlier than this.">
             <div className="relative">
               <input

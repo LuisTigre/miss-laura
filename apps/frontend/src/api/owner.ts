@@ -61,10 +61,11 @@ export const saveSettings = (settings: Settings) => api.put<Settings>('/api/owne
 
 export const getNotificationSettings = () =>
   api.get<NotificationSettings>('/api/owner/notifications/settings').then((r) => r.data);
-export const saveNotificationSettings = (input: Pick<NotificationSettings, 'ownerEmail' | 'emailEnabled' | 'ownerCopyEnabled' | 'reminderEmailEnabled' | 'reminderHours'>) =>
+export const saveNotificationSettings = (input: Pick<NotificationSettings, 'ownerEmail' | 'emailEnabled' | 'ownerCopyEnabled' | 'reminderEmailEnabled' | 'reminderHours' | 'reminderSmsEnabled'>) =>
   api.put<NotificationSettings>('/api/owner/notifications/settings', input).then((r) => r.data);
 export const listNotificationLog = () => api.get<NotificationLogEntry[]>('/api/owner/notifications/log').then((r) => r.data);
 export const sendTestEmail = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-email').then((r) => r.data);
+export const sendTestSms = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-sms').then((r) => r.data);
 export const retryNotification = (id: string) =>
   api.post<NotificationLogEntry>(`/api/owner/notifications/${id}/retry`).then((r) => r.data);
 

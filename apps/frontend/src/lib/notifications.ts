@@ -8,6 +8,8 @@ export const NOTIFICATION_KIND_LABEL: Record<string, string> = {
   CLIENT_CANCELLED: 'Cancellation',
   OWNER_CANCELLED: 'Cancellation copy',
   OWNER_TEST: 'Test email',
+  CLIENT_REMINDER_SMS: 'Text reminder',
+  OWNER_TEST_SMS: 'Test text',
 };
 
 export function notificationKindLabel(kind: string): string {
