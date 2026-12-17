@@ -12,6 +12,7 @@ import com.tigtech.misslaura.shared.events.AppointmentCompleted;
 import com.tigtech.misslaura.shared.events.AppointmentConfirmed;
 import com.tigtech.misslaura.shared.events.AppointmentRescheduled;
 import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
+import com.tigtech.misslaura.shared.events.AppointmentUpdated;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,6 +63,12 @@ public class NotificationPlanner {
         enqueue(NotificationKind.CLIENT_RESCHEDULED, a.clientEmail(), a, clock.instant(), settings);
         scheduleReminder(a, settings);
         calendar.queueUpsert(a, settings);
+    }
+
+    @EventListener
+    @Transactional
+    public void onUpdated(AppointmentUpdated event) {
+        calendar.queueUpsert(event.appointment(), settingsService.get());
     }
 
     @EventListener

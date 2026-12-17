@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.notifications.application;
 
 import com.tigtech.misslaura.booking.application.AppointmentManagementService;
+import com.tigtech.misslaura.booking.application.AppointmentServicesService;
 import com.tigtech.misslaura.booking.application.OwnerBookingCommand;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
@@ -53,6 +54,8 @@ class CalendarSyncIT {
     BookingFixture fixture;
     @Autowired
     AppointmentManagementService management;
+    @Autowired
+    AppointmentServicesService servicesDone;
     @Autowired
     NotificationRepository notifications;
     @Autowired
@@ -134,6 +137,26 @@ class CalendarSyncIT {
 
         assertThat(calendar.events).hasSize(1);
         assertThat(calendar.events.get(eventId).startAt()).isEqualTo(Instant.parse(WEDNESDAY_9));
+        assertThat(calendar.calls).containsExactly("create " + eventId, "update " + eventId);
+    }
+
+    @Test
+    void changingTheDurationUpdatesTheSameEventEndTime() {
+        AppointmentView booked = book(TUESDAY_9);
+        dispatcher.dispatchDue();
+        String eventId = mappings.findById(booked.id()).orElseThrow().getEventId();
+        assertThat(calendar.events.get(eventId).endAt()).isEqualTo(booked.endAt());
+
+        ServiceView longer = catalog.create(new ServiceCommand("Long braids", "long-braids", null, 180, 40000, "PLN", "#c2410c", true));
+        fixture.syncServices(fixture.group());
+        servicesDone.attach(booked.id(), longer.id(), null);
+        AppointmentView resized = servicesDone.applyLength(booked.id());
+        dispatcher.dispatchDue();
+
+        assertThat(resized.endAt()).isEqualTo(resized.startAt().plusSeconds(180 * 60));
+        assertThat(calendar.events).hasSize(1);
+        assertThat(calendar.events.get(eventId).startAt()).isEqualTo(booked.startAt());
+        assertThat(calendar.events.get(eventId).endAt()).isEqualTo(resized.endAt());
         assertThat(calendar.calls).containsExactly("create " + eventId, "update " + eventId);
     }
 

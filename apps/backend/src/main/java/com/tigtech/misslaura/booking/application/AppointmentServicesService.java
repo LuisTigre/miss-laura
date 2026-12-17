@@ -43,11 +43,12 @@ public class AppointmentServicesService {
     private final RulesResolver rules;
     private final BusinessSettingsService settings;
     private final AvailabilityService availability;
+    private final AppointmentEvents events;
     private final Clock clock;
 
     public AppointmentServicesService(AppointmentRepository appointments, CatalogService catalog, ClientGroupService groups,
                                       ClientPriceService clientPrices, RulesResolver rules, BusinessSettingsService settings,
-                                      AvailabilityService availability, Clock clock) {
+                                      AvailabilityService availability, AppointmentEvents events, Clock clock) {
         this.appointments = appointments;
         this.catalog = catalog;
         this.groups = groups;
@@ -55,6 +56,7 @@ public class AppointmentServicesService {
         this.rules = rules;
         this.settings = settings;
         this.availability = availability;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -121,7 +123,9 @@ public class AppointmentServicesService {
             throw ApplicationException.conflict("The longer appointment would overlap another booking or time off. Move that first.");
         }
         appointment.place(appointment.getStartAt(), proposal.endAt(), Duration.ofMinutes(buffer));
-        return appointments.saveAndFlush(appointment).toView();
+        AppointmentEntity saved = appointments.saveAndFlush(appointment);
+        events.updated(saved);
+        return saved.toView();
     }
 
     private Change changed(AppointmentEntity appointment) {

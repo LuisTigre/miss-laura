@@ -124,13 +124,17 @@ class GoogleCalendarGatewayTest {
     void updatesAnExistingEventAndReusesTheTokenUntilItExpires() {
         expectToken();
         server.expect(requestTo(EVENTS)).andRespond(withSuccess("{\"id\":\"evt123\"}", MediaType.APPLICATION_JSON));
+        CalendarEvent longer = new CalendarEvent(EVENT.appointmentId(), EVENT.summary(), EVENT.description(),
+                EVENT.startAt(), Instant.parse("2027-01-05T11:00:00Z"), EVENT.zone());
         server.expect(requestTo(EVENTS + "/evt123"))
                 .andExpect(method(HttpMethod.PATCH))
                 .andExpect(header("Authorization", "Bearer ya29.token"))
+                .andExpect(jsonPath("$.start.dateTime").value("2027-01-05T09:00:00+01:00"))
+                .andExpect(jsonPath("$.end.dateTime").value("2027-01-05T12:00:00+01:00"))
                 .andRespond(withSuccess("{\"id\":\"evt123\"}", MediaType.APPLICATION_JSON));
 
         String id = gateway.upsert(null, EVENT);
-        assertThat(gateway.upsert(id, EVENT)).isEqualTo("evt123");
+        assertThat(gateway.upsert(id, longer)).isEqualTo("evt123");
 
         server.verify();
     }

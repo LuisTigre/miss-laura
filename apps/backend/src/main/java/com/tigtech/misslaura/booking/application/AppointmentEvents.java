@@ -15,6 +15,7 @@ import com.tigtech.misslaura.shared.events.AppointmentCompleted;
 import com.tigtech.misslaura.shared.events.AppointmentConfirmed;
 import com.tigtech.misslaura.shared.events.AppointmentRescheduled;
 import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
+import com.tigtech.misslaura.shared.events.AppointmentUpdated;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -43,6 +44,10 @@ class AppointmentEvents {
 
     void rescheduled(AppointmentEntity appointment, Instant previousStartAt) {
         publisher.publishEvent(new AppointmentRescheduled(snapshot(appointment), previousStartAt));
+    }
+
+    void updated(AppointmentEntity appointment) {
+        publisher.publishEvent(new AppointmentUpdated(snapshot(appointment)));
     }
 
     void cancelled(AppointmentEntity appointment, boolean byClient) {
