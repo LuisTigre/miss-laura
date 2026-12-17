@@ -179,8 +179,17 @@ export interface NotificationSettings {
   reminderEmailEnabled: boolean;
   reminderHours: number;
   reminderSmsEnabled: boolean;
+  calendarSyncEnabled: boolean;
   emailProviderConfigured: boolean;
   smsProviderConfigured: boolean;
+  calendarConfigured: boolean;
+  calendarId: string | null;
+  serviceAccountEmail: string | null;
+}
+
+export interface CalendarCheck {
+  ok: boolean;
+  message: string;
 }
 
 export type NotificationStatus = 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED' | 'CANCELLED';

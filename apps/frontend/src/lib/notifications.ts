@@ -10,6 +10,8 @@ export const NOTIFICATION_KIND_LABEL: Record<string, string> = {
   OWNER_TEST: 'Test email',
   CLIENT_REMINDER_SMS: 'Text reminder',
   OWNER_TEST_SMS: 'Test text',
+  CALENDAR_UPSERT: 'Calendar: add or update',
+  CALENDAR_DELETE: 'Calendar: remove',
 };
 
 export function notificationKindLabel(kind: string): string {

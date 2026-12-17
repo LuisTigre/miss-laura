@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getNotificationSettings, saveNotificationSettings, sendTestEmail, sendTestSms } from '../../api/owner';
+import { checkCalendar, getNotificationSettings, saveNotificationSettings, sendTestEmail, sendTestSms, syncCalendar } from '../../api/owner';
 import type { NotificationLogEntry, NotificationSettings } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
@@ -24,13 +24,13 @@ function ToggleRow({ title, hint, checked, onChange }: { title: string; hint: st
   );
 }
 
-function ProviderStatus({ name, connected, via, missing }: { name: string; connected: boolean; via: string; missing: string }) {
+function ProviderStatus({ name, connected, connectedText, missing }: { name: string; connected: boolean; connectedText: string; missing: string }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-hud-border bg-card-bg p-4">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-warning'}`} aria-hidden />
       <div className="min-w-0 text-[13px]">
         <div className="text-[14px] font-bold">{connected ? `${name} is connected` : `${name} is not connected yet`}</div>
-        <div className="text-text-dimmed">{connected ? `Messages are sent with ${via}.` : `${missing} Until then, messages are marked "Not sent".`}</div>
+        <div className="text-text-dimmed">{connected ? connectedText : `${missing} Until then, messages are marked "Not sent".`}</div>
       </div>
     </div>
   );
@@ -55,6 +55,8 @@ export default function NotificationSettingsForm() {
   const [testResult, setTestResult] = useState<NotificationLogEntry | null>(null);
   const [testingSms, setTestingSms] = useState(false);
   const [smsTestResult, setSmsTestResult] = useState<NotificationLogEntry | null>(null);
+  const [calendarBusy, setCalendarBusy] = useState(false);
+  const [calendarNote, setCalendarNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [logKey, setLogKey] = useState(0);
 
   useEffect(() => {
@@ -87,6 +89,7 @@ export default function NotificationSettingsForm() {
         reminderEmailEnabled: form.reminderEmailEnabled,
         reminderHours: form.reminderHours,
         reminderSmsEnabled: form.reminderSmsEnabled,
+        calendarSyncEnabled: form.calendarSyncEnabled,
       });
       setForm(result);
       setSaved(JSON.stringify(result));
@@ -129,11 +132,44 @@ export default function NotificationSettingsForm() {
     }
   };
 
+  const calendarAction = async (run: () => Promise<{ ok: boolean; text: string }>) => {
+    if (dirty && !(await persist())) return;
+    setCalendarBusy(true);
+    setCalendarNote(null);
+    setError(null);
+    try {
+      setCalendarNote(await run());
+      setLogKey((k) => k + 1);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setCalendarBusy(false);
+    }
+  };
+
+  const checkConnection = () =>
+    calendarAction(async () => {
+      const result = await checkCalendar();
+      return { ok: result.ok, text: result.message };
+    });
+
+  const addUpcoming = () =>
+    calendarAction(async () => {
+      const { queued } = await syncCalendar();
+      return { ok: true, text: queued === 0 ? 'No upcoming appointments to add.' : `Adding ${queued} upcoming ${queued === 1 ? 'appointment' : 'appointments'}. Progress shows under Recent messages.` };
+    });
+
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-4 pb-8">
       <div className="space-y-3">
-        <ProviderStatus name="Email" connected={form.emailProviderConfigured} via="Resend" missing="Add RESEND_API_KEY to the server settings." />
-        <ProviderStatus name="Text messaging" connected={form.smsProviderConfigured} via="SMSAPI" missing="Add SMSAPI_TOKEN to the server settings." />
+        <ProviderStatus name="Email" connected={form.emailProviderConfigured} connectedText="Messages are sent with Resend." missing="Add RESEND_API_KEY to the server settings." />
+        <ProviderStatus name="Text messaging" connected={form.smsProviderConfigured} connectedText="Messages are sent with SMSAPI." missing="Add SMSAPI_TOKEN to the server settings." />
+        <ProviderStatus
+          name="Google Calendar"
+          connected={form.calendarConfigured}
+          connectedText="Appointments can be added to your calendar."
+          missing="Add GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_CALENDAR_ID to the server settings."
+        />
       </div>
 
       <section className="space-y-4">
@@ -206,6 +242,40 @@ export default function NotificationSettingsForm() {
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-text-dimmed">hours before</span>
             </div>
           </Field>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <SectionLabel>Google Calendar</SectionLabel>
+        <div className="overflow-hidden rounded-2xl border border-hud-border bg-card-bg">
+          <ToggleRow
+            title="Add bookings to my Google Calendar"
+            hint="New, moved and cancelled appointments are kept up to date in your calendar."
+            checked={form.calendarSyncEnabled}
+            onChange={(v) => set('calendarSyncEnabled', v)}
+          />
+        </div>
+        {form.calendarConfigured && form.serviceAccountEmail && (
+          <p className="text-[12px] text-text-dimmed">
+            In Google Calendar, share <span className="font-semibold text-text-main">{form.calendarId}</span> with{' '}
+            <code className="break-all rounded bg-sunken px-1.5 py-0.5 text-[12px] text-text-main">{form.serviceAccountEmail}</code> and allow it to
+            make changes to events.
+          </p>
+        )}
+        {form.calendarSyncEnabled && form.calendarConfigured && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button small variant="soft" disabled={calendarBusy || busy} onClick={checkConnection}>
+              Check connection
+            </Button>
+            <Button small variant="soft" disabled={calendarBusy || busy} onClick={addUpcoming}>
+              Add upcoming appointments
+            </Button>
+            {calendarNote && (
+              <span role="status" className={`text-[13px] font-semibold ${calendarNote.ok ? 'text-success' : 'text-danger'}`}>
+                {calendarNote.text}
+              </span>
+            )}
+          </div>
         )}
       </section>
 
