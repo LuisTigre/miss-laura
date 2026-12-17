@@ -123,6 +123,32 @@ Reusable sets of questions she builds in the panel and attaches to the booking f
 - The agreed price field stays a separate built-in field (`ask_agreed_price`), not a survey question,
   because the app uses its value.
 
+### Services done: attached after booking, used to find clients later
+
+Clients often do not know which service they need; she and the client agree it in a conversation after
+the booking. So the owner can record the service(s) on any appointment at any time, including after it
+is completed, and that history is what she later uses to find clients for a campaign.
+
+- `appointment_service` (new): `appointment_id`, `service_id`, `price_cents` (copied from the effective
+  price at the moment it is attached, editable), `created_at`. Several services per appointment are
+  allowed (e.g. braids + takedown). Keep `appointment.service_id` as the service chosen at booking time
+  (nullable); the services done live in `appointment_service`.
+- Attaching services to a future appointment updates its length to the sum of their durations only if
+  she confirms, with the overlap warning; on a past or completed appointment it never touches the
+  calendar.
+- The appointment total becomes the agreed price if set, else the sum of the attached services.
+
+Finding clients for a campaign (the sending itself is a later phase):
+
+- Clients page filters: services done (any of / all of), group, last visit before/after a date,
+  number of visits, and "has marketing consent". Results show the client, group, services done and last
+  visit, and can be **exported as CSV** (name, phone, email, Instagram, group, services, last visit).
+- Saved filters ("Segments"), e.g. "Knotless clients not seen in 3 months", with the live count.
+- **Consent (EU / GDPR):** the booking form gets an unticked, optional checkbox "I'd like to hear about
+  offers and news", stored on the client as `marketing_consent` with `marketing_consent_at`. The owner
+  can record consent given in person. Segment exports for campaigns include only clients with consent;
+  a normal client list export (for her own records) is allowed but is labelled as not for marketing.
+
 #### Service selection: does the client choose a service?
 
 `service_selection` (resolved business -> group -> link like every rule) is one of:
@@ -220,7 +246,10 @@ It is offered when **all** of these hold:
 
 The engine receives resolved rules and plain data: it knows nothing about group names.
 
-Unit tests: rule inheritance (null falls through, explicit false does not); survey resolution
+Unit tests: rule inheritance (null falls through, explicit false does not); attaching services to a
+completed appointment (no calendar change) and to a future one (length change only when confirmed);
+segment filters (services any/all, last visit, consent) and that a campaign export leaves out clients
+without consent; survey resolution
 (business, group, link, link turning it off) and answer validation (required, choice not in the
 options, a conditional question that must be answered only when shown, an edited survey not changing
 old answers); the three service
@@ -292,7 +321,8 @@ Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availa
   groups); Time off.
 - **Calendar**: appointments in their group's color, with a legend, a group filter and, when there is
   more than one calendar, a calendar filter (or side-by-side columns per calendar in day view). The detail
-  shows group, link, service (or "No service" with an "Attach service" action), agreed price, answers, payment mode and "Mark as paid" for manual
+  shows group, link, the service chosen at booking (or "No service"), the **services done** with
+  "Add service" (pick from the group's services; price prefilled, editable; remove), the total, agreed price, answers, payment mode and "Mark as paid" for manual
   payments.
 - **Clients**: group badge, filter by group, change a client's group.
 - **Settings**: the business-level defaults that groups inherit, and the manual payment instructions.
@@ -300,7 +330,8 @@ Owner panel navigation: Calendar, Appointments, **Services**, **Groups**, Availa
   survey" and "Duplicate". The builder: intro, position, and questions you can add, edit, reorder
   (drag or arrows), mark required, give options to, and make conditional; a live preview of how the
   client sees it on a phone.
-- **Clients**: the client page shows the survey answers of each of her bookings.
+- **Clients**: the client page shows the survey answers of each of her bookings, the services she has
+  had (with dates), her marketing consent, and the filters, segments and CSV export described above.
 
 ## 5. Her real setup (created in the panel, never in code or migrations)
 
