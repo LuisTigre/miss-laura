@@ -26,10 +26,20 @@ identity  <-  catalog  <-  scheduling  <-  booking  <-  notifications
 
 Each module has `api / application / domain / infrastructure`. `ModuleArchitectureTest` (ArchUnit) enforces the dependency direction.
 
-## Run locally
+## Run locally (Docker only)
+
+Only Docker is needed: Java, Maven and Node run inside containers.
 
 1. Copy `apps/backend/.env.example` to `apps/backend/.env` and `apps/frontend/.env.example` to `apps/frontend/.env.local`, and fill in the Supabase values.
-2. Start both apps: `pf.bat` on Windows (double-click), `./pf.sh` on Linux or macOS.
+2. Start both apps:
+
+```bash
+docker compose up
+```
+
+The first start downloads the dependencies and takes a few minutes. After a Java change: `docker compose restart backend`.
+
+Without Docker, with Java 17 and Node 22 installed: `./pf.sh` (Linux, macOS) or `pf.bat` (Windows).
 
 - Frontend: http://localhost:5175 (owner panel), http://localhost:5175/book (public booking page)
 - Backend: http://localhost:8081/swagger-ui.html

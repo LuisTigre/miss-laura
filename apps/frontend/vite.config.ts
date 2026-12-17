@@ -9,7 +9,8 @@ export default defineConfig({
     host: true,
     port: 5175,
     proxy: {
-      '/api': { target: 'http://localhost:8081', changeOrigin: true },
+      // In Docker the backend is the "backend" service, not localhost.
+      '/api': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:8081', changeOrigin: true },
     },
   },
 })

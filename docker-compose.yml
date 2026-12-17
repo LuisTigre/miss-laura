@@ -1,21 +1,37 @@
+# Development: only Docker is needed on your machine.
+#   docker compose up
+# Frontend: http://localhost:5175 (reloads on save)
+# Backend:  http://localhost:8081/swagger-ui.html (restart it after Java changes: docker compose restart backend)
+
 services:
-  # ─── BACKEND (JAVA / SPRING) ─────────────────────────────────────────
-  misslaura-backend:
-    build: ./apps/backend
-    container_name: misslaura_backend
-    restart: unless-stopped
+  backend:
+    image: maven:3.9-eclipse-temurin-17
+    working_dir: /app
+    command: mvn -B -q spring-boot:run
     ports:
       - "8081:8081"
     env_file:
       - ./apps/backend/.env
     environment:
-      - SERVER_PORT=8081
+      - PORT=8081
+    volumes:
+      - ./apps/backend:/app
+      - maven-cache:/root/.m2
 
-  # ─── FRONTEND (REACT / NGINX) ────────────────────────────────────────
-  misslaura-frontend:
-    build: ./apps/frontend
-    container_name: misslaura_frontend
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     ports:
-      - "5175:80"
+      - "5175:5175"
+    environment:
+      - API_PROXY_TARGET=http://backend:8081
+    volumes:
+      - ./apps/frontend:/app
+      - frontend-node-modules:/app/node_modules
     depends_on:
-      - misslaura-backend
+      - backend
+
+volumes:
+  maven-cache:
+  frontend-node-modules:
