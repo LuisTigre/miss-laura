@@ -62,13 +62,15 @@ public class BookingService {
     private final SurveyService surveys;
     private final ClientPriceService clientPrices;
     private final AppointmentRules appointmentRules;
+    private final LoyaltyService loyalty;
     private final Clock clock;
 
     public BookingService(CatalogService catalog, PublicLinkService publicLinks, BookingLinkService links, ClientGroupService groups,
                           AvailabilityService availability,
                           ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
                           SurveyService surveys, ClientPriceService clientPrices, AppointmentRules appointmentRules,
-                          Clock clock) {
+                          LoyaltyService loyalty, Clock clock) {
+        this.loyalty = loyalty;
         this.surveys = surveys;
         this.clientPrices = clientPrices;
         this.appointmentRules = appointmentRules;
@@ -124,6 +126,7 @@ public class BookingService {
 
         ClientGroupView group = resolved.context().group();
         OfferedService offered = clientPrices.apply(selection.service(), resolved.client(), ClientIdentity.PERSONAL_LINK);
+        boolean emailAlreadyOnRecord = resolved.client().isEmpty() && clients.match(phone, email).map(c -> c.getEmail() != null).orElse(false);
         ClientEntity client = resolved.client().map(c -> clients.complete(c, phone, email, group.id()))
                 .orElseGet(() -> clients.findOrCreate(fullName, phone, email, null, group.id()));
         if (Boolean.TRUE.equals(command.marketingConsent())) {
@@ -151,6 +154,7 @@ public class BookingService {
         appointment.setPaymentMode(paymentMode);
         appointment.setClientNotes(blankToNull(command.notes()));
         appointment.setSource(AppointmentSource.PUBLIC);
+        appointment.setLoyaltyVisible(resolved.client().isPresent() || emailAlreadyOnRecord);
         appointment.setCancelToken(newCancelToken());
         try {
             appointments.saveAndFlush(appointment);
@@ -183,9 +187,11 @@ public class BookingService {
             payments.release(appointment);
             return summarize(appointment);
         }
+        AppointmentStatus before = appointment.getStatus();
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment.setCancelledAt(clock.instant());
         appointments.save(appointment);
+        loyalty.onStatusChanged(appointment, before, AppointmentStatus.CANCELLED);
         events.cancelled(appointment, true);
         return summarize(appointment);
     }
@@ -225,7 +231,7 @@ public class BookingService {
         AppointmentView view = new AppointmentView(null, null, service == null ? "Appointment" : service.name(), null,
                 command.fullName(), command.phone(), command.email(), start, start.plus(Duration.ofMinutes(minutes)),
                 AppointmentStatus.CONFIRMED, service == null ? 0 : service.priceCents(), command.notes(), null,
-                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null, null, Map.of(), null, List.of());
+                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null, null, Map.of(), null, List.of(), null);
         return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null, true);
     }
 

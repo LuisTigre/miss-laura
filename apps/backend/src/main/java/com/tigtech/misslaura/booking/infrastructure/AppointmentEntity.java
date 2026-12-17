@@ -3,6 +3,7 @@ package com.tigtech.misslaura.booking.infrastructure;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
+import com.tigtech.misslaura.booking.domain.LoyaltyUse;
 import com.tigtech.misslaura.booking.domain.ServiceAttachmentRules;
 import com.tigtech.misslaura.booking.domain.ServiceDone;
 import com.tigtech.misslaura.booking.domain.StoredAnswer;
@@ -126,6 +127,23 @@ public class AppointmentEntity {
     @BatchSize(size = 100)
     private List<AppointmentServiceEntity> servicesDone = new ArrayList<>();
 
+    /** The loyalty reward used on this appointment, with what it cost and what it took off the total. Null when none. */
+    @Column(name = "loyalty_reward_id")
+    private UUID loyaltyRewardId;
+
+    @Column(name = "loyalty_reward_name", length = 120)
+    private String loyaltyRewardName;
+
+    @Column(name = "loyalty_points_spent")
+    private Integer loyaltyPointsSpent;
+
+    @Column(name = "loyalty_discount_cents", nullable = false)
+    private int loyaltyDiscountCents;
+
+    /** True when a message about this booking may show the client's points: her identity or her email was already known. */
+    @Column(name = "loyalty_visible", nullable = false)
+    private boolean loyaltyVisible;
+
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
@@ -174,15 +192,40 @@ public class AppointmentEntity {
         return ServiceAttachmentRules.price(priceCents, doneServices());
     }
 
-    /** The agreed price when set, else {@link #effectivePriceCents()}. */
-    public int totalCents() {
+    /** The total before a loyalty reward: the agreed price when set, else {@link #effectivePriceCents()}. */
+    public int totalBeforeLoyaltyCents() {
         return agreedPriceCents != null ? agreedPriceCents : effectivePriceCents();
+    }
+
+    /** What the client pays: the total less the loyalty reward, never below zero. */
+    public int totalCents() {
+        return ServiceAttachmentRules.afterDiscount(totalBeforeLoyaltyCents(), loyaltyDiscountCents);
+    }
+
+    public boolean hasLoyaltyReward() {
+        return loyaltyRewardId != null;
+    }
+
+    public void useLoyaltyReward(UUID rewardId, String rewardName, int pointsSpent, int discountCents) {
+        loyaltyRewardId = rewardId;
+        loyaltyRewardName = rewardName;
+        loyaltyPointsSpent = pointsSpent;
+        loyaltyDiscountCents = discountCents;
+    }
+
+    public void clearLoyaltyReward() {
+        loyaltyRewardId = null;
+        loyaltyRewardName = null;
+        loyaltyPointsSpent = null;
+        loyaltyDiscountCents = 0;
     }
 
     public AppointmentView toView() {
         return new AppointmentView(id, serviceId, serviceName, client.getId(), client.getFullName(), client.getPhone(),
                 client.getEmail(), startAt, endAt, status, priceCents, clientNotes, ownerNotes, cancelToken, source,
                 cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt, calendarId, groupId, bookingLinkId,
-                agreedPriceCents, answers == null ? Map.of() : Map.copyOf(answers), paymentMode, doneServices());
+                agreedPriceCents, answers == null ? Map.of() : Map.copyOf(answers), paymentMode, doneServices(),
+                loyaltyRewardId == null ? null : new LoyaltyUse(loyaltyRewardId, loyaltyRewardName,
+                        loyaltyPointsSpent == null ? 0 : loyaltyPointsSpent, loyaltyDiscountCents));
     }
 }

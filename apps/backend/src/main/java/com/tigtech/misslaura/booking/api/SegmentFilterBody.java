@@ -19,16 +19,24 @@ public record SegmentFilterBody(
         Integer notSeenForMonths,
         Integer minVisits,
         Integer maxVisits,
-        @Schema(description = "true: only clients who agreed to hear from her; false: only those who did not") Boolean marketingConsent
+        @Schema(description = "true: only clients who agreed to hear from her; false: only those who did not") Boolean marketingConsent,
+        @Schema(description = "Loyalty points balance of at least this") Integer minPoints,
+        @Schema(description = "Loyalty points balance of at most this") Integer maxPoints
 ) {
+
+    public SegmentFilterBody(Set<UUID> serviceIds, ServiceMatch serviceMatch, UUID groupId, LocalDate lastVisitBefore,
+                             LocalDate lastVisitAfter, Integer notSeenForMonths, Integer minVisits, Integer maxVisits, Boolean marketingConsent) {
+        this(serviceIds, serviceMatch, groupId, lastVisitBefore, lastVisitAfter, notSeenForMonths, minVisits, maxVisits,
+                marketingConsent, null, null);
+    }
 
     SegmentFilter toFilter() {
         return new SegmentFilter(serviceIds, serviceMatch, groupId, lastVisitBefore, lastVisitAfter, notSeenForMonths, minVisits,
-                maxVisits, marketingConsent);
+                maxVisits, marketingConsent, minPoints, maxPoints);
     }
 
     static SegmentFilterBody of(SegmentFilter f) {
         return new SegmentFilterBody(f.serviceIds(), f.serviceMatch(), f.groupId(), f.lastVisitBefore(), f.lastVisitAfter(),
-                f.notSeenForMonths(), f.minVisits(), f.maxVisits(), f.marketingConsent());
+                f.notSeenForMonths(), f.minVisits(), f.maxVisits(), f.marketingConsent(), f.minPoints(), f.maxPoints());
     }
 }

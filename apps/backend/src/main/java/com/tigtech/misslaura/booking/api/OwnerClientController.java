@@ -93,12 +93,14 @@ public class OwnerClientController {
 
     public record ClientResponse(UUID id, String fullName, String phone, String email, String instagram, String notes,
                                  Instant createdAt, UUID groupId, boolean bookingBlocked, ClientRulesBody rules,
-                                 boolean marketingConsent, Instant marketingConsentAt, ConsentSource marketingConsentSource) {
+                                 boolean marketingConsent, Instant marketingConsentAt, ConsentSource marketingConsentSource,
+                                 @Schema(description = "Day and month only, owner only, used for birthday points") Integer birthdayMonth,
+                                 Integer birthdayDay) {
 
         static ClientResponse from(ClientView c) {
             return new ClientResponse(c.id(), c.fullName(), c.phone(), c.email(), c.instagram(), c.notes(), c.createdAt(),
                     c.groupId(), c.bookingBlocked(), ClientRulesBody.of(c.rules()), c.marketingConsent(), c.marketingConsentAt(),
-                    c.marketingConsentSource());
+                    c.marketingConsentSource(), c.birthdayMonth(), c.birthdayDay());
         }
     }
 
@@ -144,9 +146,11 @@ public class OwnerClientController {
             @RequestParam(required = false) Integer notSeenForMonths,
             @RequestParam(required = false) Integer minVisits,
             @RequestParam(required = false) Integer maxVisits,
-            @RequestParam(required = false) Boolean marketingConsent) {
+            @RequestParam(required = false) Boolean marketingConsent,
+            @RequestParam(required = false) Integer minPoints,
+            @RequestParam(required = false) Integer maxPoints) {
         SegmentFilter filter = new SegmentFilter(services, serviceMatch, group, lastVisitBefore, lastVisitAfter, notSeenForMonths,
-                minVisits, maxVisits, marketingConsent);
+                minVisits, maxVisits, marketingConsent, minPoints, maxPoints);
         return directory.find(filter, q).stream().map(ClientRowResponse::from).toList();
     }
 
@@ -165,9 +169,11 @@ public class OwnerClientController {
             @RequestParam(required = false) Integer minVisits,
             @RequestParam(required = false) Integer maxVisits,
             @RequestParam(required = false) Boolean marketingConsent,
+            @RequestParam(required = false) Integer minPoints,
+            @RequestParam(required = false) Integer maxPoints,
             @RequestParam(defaultValue = "RECORDS") ClientDirectoryService.ExportPurpose purpose) {
         SegmentFilter filter = new SegmentFilter(services, serviceMatch, group, lastVisitBefore, lastVisitAfter, notSeenForMonths,
-                minVisits, maxVisits, marketingConsent);
+                minVisits, maxVisits, marketingConsent, minPoints, maxPoints);
         return CsvResponses.of(directory.export(filter, purpose, q, "clients"));
     }
 

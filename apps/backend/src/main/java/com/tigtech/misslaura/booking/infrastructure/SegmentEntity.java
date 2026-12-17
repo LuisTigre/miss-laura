@@ -70,6 +70,12 @@ public class SegmentEntity {
     @Column(name = "marketing_consent")
     private Boolean marketingConsent;
 
+    @Column(name = "min_points")
+    private Integer minPoints;
+
+    @Column(name = "max_points")
+    private Integer maxPoints;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -82,7 +88,7 @@ public class SegmentEntity {
 
     public SegmentFilter filter() {
         return new SegmentFilter(serviceIds, serviceMatch, groupId, lastVisitBefore, lastVisitAfter, notSeenMonths, minVisits,
-                maxVisits, marketingConsent);
+                maxVisits, marketingConsent, minPoints, maxPoints);
     }
 
     public void applyFilter(SegmentFilter filter) {
@@ -95,5 +101,7 @@ public class SegmentEntity {
         minVisits = filter.minVisits();
         maxVisits = filter.maxVisits();
         marketingConsent = filter.marketingConsent();
+        minPoints = filter.minPoints();
+        maxPoints = filter.maxPoints();
     }
 }

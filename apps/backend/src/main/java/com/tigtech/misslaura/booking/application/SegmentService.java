@@ -111,6 +111,9 @@ public class SegmentService {
         if ((filter.minVisits() != null && filter.minVisits() < 0) || (filter.maxVisits() != null && filter.maxVisits() < 0)) {
             throw ApplicationException.badRequest("The number of visits cannot be negative.");
         }
+        if ((filter.minPoints() != null && filter.maxPoints() != null && filter.minPoints() > filter.maxPoints())) {
+            throw ApplicationException.badRequest("The lowest points balance cannot be above the highest.");
+        }
         if (filter.minVisits() != null && filter.maxVisits() != null && filter.minVisits() > filter.maxVisits()) {
             throw ApplicationException.badRequest("The fewest visits cannot be more than the most visits.");
         }

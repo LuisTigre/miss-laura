@@ -96,4 +96,14 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
             and a.createdAt < :before
             """)
     boolean hasEarlierBooking(@Param("clientId") UUID clientId, @Param("excluded") UUID excluded, @Param("before") Instant before);
+
+    @Query("select a.client.id from AppointmentEntity a where a.id = :id")
+    Optional<UUID> clientIdOf(@Param("id") UUID id);
+
+    /** True when the client has another completed appointment (so this one is not her first completed visit). */
+    @Query("""
+            select count(a) > 0 from AppointmentEntity a
+            where a.client.id = :clientId and a.id <> :excluded and a.status = com.tigtech.misslaura.booking.domain.AppointmentStatus.COMPLETED
+            """)
+    boolean hasOtherCompleted(@Param("clientId") UUID clientId, @Param("excluded") UUID excluded);
 }

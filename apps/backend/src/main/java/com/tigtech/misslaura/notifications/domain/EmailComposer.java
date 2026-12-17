@@ -17,6 +17,11 @@ public final class EmailComposer {
     }
 
     public static EmailMessage compose(NotificationKind kind, AppointmentSnapshot a, BusinessInfo b, String to) {
+        return compose(kind, a, b, to, null);
+    }
+
+    /** As above; {@code loyalty} is shown in the client's confirmation and reminder only, and is null when there is nothing to say. */
+    public static EmailMessage compose(NotificationKind kind, AppointmentSnapshot a, BusinessInfo b, String to, LoyaltyNote loyalty) {
         DateTimeFormatter longFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy 'at' HH:mm", Locale.ENGLISH).withZone(b.zone());
         DateTimeFormatter shortFormat = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH).withZone(b.zone());
         String when = longFormat.format(a.startAt());
@@ -157,6 +162,12 @@ public final class EmailComposer {
             extra.append("</ul>");
         }
         boolean paymentKind = kind == NotificationKind.CLIENT_CONFIRMATION || kind == NotificationKind.CLIENT_REMINDER;
+        String loyaltySentence = paymentKind && loyalty != null ? loyalty.sentence() : null;
+        if (loyaltySentence != null) {
+            text.append("\nYour loyalty points:\n").append(loyaltySentence).append("\n");
+            extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">Your loyalty points</p><p style=\"margin:0;line-height:1.5\">")
+                    .append(esc(loyaltySentence)).append("</p>");
+        }
         boolean settled = a.paidCents() > 0 && a.paidCents() >= a.totalCents();
         if (paymentKind && "MANUAL".equals(content.paymentMode()) && notBlank(content.manualPaymentInstructions()) && !settled) {
             text.append("\nHow to pay:\n").append(content.manualPaymentInstructions().trim()).append("\n");

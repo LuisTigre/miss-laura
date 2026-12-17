@@ -102,6 +102,13 @@ public class ClientEntity {
     @Column(name = "marketing_consent_source", length = 16)
     private ConsentSource marketingConsentSource;
 
+    /** Birthday as day and month only (no year); used for nothing but birthday points. */
+    @Column(name = "birthday_month")
+    private Integer birthdayMonth;
+
+    @Column(name = "birthday_day")
+    private Integer birthdayDay;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -151,6 +158,6 @@ public class ClientEntity {
 
     public ClientView toView() {
         return new ClientView(id, fullName, phone, email, instagram, notes, createdAt, groupId, bookingBlocked, ruleSet(),
-                marketingConsent, marketingConsentAt, marketingConsentSource);
+                marketingConsent, marketingConsentAt, marketingConsentSource, birthdayMonth, birthdayDay);
     }
 }

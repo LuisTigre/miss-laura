@@ -14,6 +14,8 @@ package com.tigtech.misslaura.shared.events;
  * @param confirmationMessage      replaces the default opening of the confirmation email; null for the default
  * @param welcomeMessage           the paragraph added to the first booking's confirmation; null for the default
  * @param firstBooking             true when the client had no other booking before this one
+ * @param loyaltyEligible          true when this booking proved who the client is, so a message to her may show her loyalty points;
+ *                                 the balance itself is looked up when the message is sent
  */
 public record BookingContent(
         String linkName,
@@ -24,8 +26,9 @@ public record BookingContent(
         String answersSummary,
         String confirmationMessage,
         String welcomeMessage,
-        boolean firstBooking
+        boolean firstBooking,
+        boolean loyaltyEligible
 ) {
 
-    public static final BookingContent NONE = new BookingContent(null, true, null, null, null, null, null, null, false);
+    public static final BookingContent NONE = new BookingContent(null, true, null, null, null, null, null, null, false, false);
 }

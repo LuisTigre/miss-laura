@@ -71,6 +71,6 @@ class AppointmentEvents {
                 && !appointments.hasEarlierBooking(a.getClient().getId(), a.getId(), a.getCreatedAt());
         return new BookingContent(linkName, rules.showPrices(), a.getAgreedPriceCents(),
                 a.getPaymentMode() == null ? null : a.getPaymentMode().name(), rules.manualPaymentInstructions(),
-                summary.isBlank() ? null : summary, rules.confirmationMessage(), rules.welcomeMessage(), first);
+                summary.isBlank() ? null : summary, rules.confirmationMessage(), rules.welcomeMessage(), first, a.isLoyaltyVisible());
     }
 }

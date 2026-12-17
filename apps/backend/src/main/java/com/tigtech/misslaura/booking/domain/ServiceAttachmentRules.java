@@ -25,6 +25,11 @@ public final class ServiceAttachmentRules {
         return agreedPriceCents != null ? agreedPriceCents : price(bookedPriceCents, done);
     }
 
+    /** The total after a loyalty discount; the discount can never push it below zero. */
+    public static int afterDiscount(int totalCents, int discountCents) {
+        return Math.max(0, totalCents - Math.max(0, discountCents));
+    }
+
     /**
      * The length the appointment would have if it lasted as long as its attached services together. Only an appointment
      * that still holds a future time can change length; a completed, past, cancelled or no-show appointment never

@@ -48,13 +48,16 @@ public class AppointmentManagementService {
     private final AppointmentEvents events;
     private final PaymentService payments;
     private final ClientPriceService clientPrices;
+    private final LoyaltyService loyalty;
     private final Clock clock;
 
     public AppointmentManagementService(AppointmentRepository appointments, ClientRepository clientRepository,
                                         ClientService clients, CatalogService catalog, ClientGroupService groups, RulesResolver rules,
                                         CalendarDirectory calendars, BusinessSettingsService settings, AvailabilityService availability,
-                                        AppointmentEvents events, PaymentService payments, ClientPriceService clientPrices, Clock clock) {
+                                        AppointmentEvents events, PaymentService payments, ClientPriceService clientPrices, LoyaltyService loyalty,
+                                        Clock clock) {
         this.clientPrices = clientPrices;
+        this.loyalty = loyalty;
         this.appointments = appointments;
         this.clientRepository = clientRepository;
         this.clients = clients;
@@ -136,6 +139,7 @@ public class AppointmentManagementService {
         appointment.setClientNotes(BookingService.blankToNull(command.notes()));
         appointment.setOwnerNotes(BookingService.blankToNull(command.ownerNotes()));
         appointment.setSource(AppointmentSource.OWNER);
+        appointment.setLoyaltyVisible(true);
         appointment.setCancelToken(BookingService.newCancelToken());
         AppointmentEntity saved = saveChecked(appointment);
         events.confirmed(saved);
@@ -209,6 +213,11 @@ public class AppointmentManagementService {
         appointment.setStatus(target);
         appointment.setCancelledAt(target == AppointmentStatus.CANCELLED ? clock.instant() : null);
         AppointmentEntity saved = saveChecked(appointment);
+        if (target == AppointmentStatus.COMPLETED) {
+            loyalty.onCompleted(saved);
+        } else {
+            loyalty.onStatusChanged(saved, current, target);
+        }
         if (target == AppointmentStatus.CANCELLED) {
             if (current != AppointmentStatus.AWAITING_PAYMENT) {
                 events.cancelled(saved, false);

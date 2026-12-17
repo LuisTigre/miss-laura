@@ -112,7 +112,7 @@ public class CalendarSyncService {
         return new AppointmentSnapshot(a.id(), a.serviceName(), a.startAt(), a.endAt(), a.priceCents(), a.depositCents(), a.paidCents(), "PLN",
                 a.clientName(), a.clientPhone(), a.clientEmail(), a.clientNotes(), a.cancelToken(), a.source() == AppointmentSource.OWNER,
                 new BookingContent(null, true, a.agreedPriceCents(), a.paymentMode() == null ? null : a.paymentMode().name(), null,
-                        answersSummary(a), null, null, false));
+                        answersSummary(a), null, null, false, false));
     }
 
     private static String answersSummary(AppointmentView a) {

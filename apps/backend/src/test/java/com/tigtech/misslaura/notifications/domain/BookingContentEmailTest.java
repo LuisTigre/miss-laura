@@ -24,7 +24,7 @@ class BookingContentEmailTest {
 
     private static BookingContent content(boolean showPrices, Integer agreed, String mode, String instructions, String answers,
                                           String confirmation, String welcome, boolean first) {
-        return new BookingContent(LINK, showPrices, agreed, mode, instructions, answers, confirmation, welcome, first);
+        return new BookingContent(LINK, showPrices, agreed, mode, instructions, answers, confirmation, welcome, first, false);
     }
 
     private static final BookingContent PLAIN = content(true, null, null, null, null, null, null, false);
