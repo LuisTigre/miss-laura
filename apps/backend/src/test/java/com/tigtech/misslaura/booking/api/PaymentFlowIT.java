@@ -15,7 +15,7 @@ import com.tigtech.misslaura.catalog.application.ServiceCommand;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.notifications.application.NotificationTestConfig;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.MutableClock;
 import com.tigtech.misslaura.support.TestClockConfig;
@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestClockConfig.class, PaymentTestConfig.class, NotificationTestConfig.class})
+@Import({TestClockConfig.class, PaymentTestConfig.class, NotificationTestConfig.class, BookingFixture.class})
 @Transactional
 class PaymentFlowIT {
 
@@ -62,7 +62,7 @@ class PaymentFlowIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     AppointmentRepository appointments;
     @Autowired
@@ -89,12 +89,12 @@ class PaymentFlowIT {
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)) {
             week.add(new WeeklyRange(day, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
     }
 
     private ResultActions book(String startAt, String email) throws Exception {
         return mvc.perform(post("/api/public/appointments").contentType(MediaType.APPLICATION_JSON).content("""
-                {"serviceSlug": "braids", "startAt": "%s", "fullName": "Anna Kowalska", "phone": "+48 600 100 200", "email": "%s"}
+                {"linkSlug": "braids", "startAt": "%s", "fullName": "Anna Kowalska", "phone": "+48 600 100 200", "email": "%s"}
                 """.formatted(startAt, email)));
     }
 
@@ -124,7 +124,7 @@ class PaymentFlowIT {
         assertThat(gateway.checkouts.get(0).successUrl()).contains("/booking/").endsWith("?paid=1");
         assertThat(notifications.findAll()).isEmpty();
         book(TUESDAY_9, "other@example.com").andExpect(status().isConflict());
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-05"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-05&to=2027-01-05"))
                 .andExpect(jsonPath("$.days['2027-01-05']").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(TUESDAY_9))));
     }
 
@@ -266,9 +266,10 @@ class PaymentFlowIT {
     @Test
     void servicesWithoutADepositAreConfirmedStraightAway() throws Exception {
         catalog.create(new ServiceCommand("Take-down", "take-down", null, 60, 8000, 0, "PLN", "#16a34a", true));
+        fixture.syncServices(fixture.group());
 
         mvc.perform(post("/api/public/appointments").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"serviceSlug": "take-down", "startAt": "%s", "fullName": "Anna", "phone": "+48 600 100 200"}
+                        {"linkSlug": "take-down", "startAt": "%s", "fullName": "Anna", "phone": "+48 600 100 200"}
                         """.formatted(TUESDAY_9)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))

@@ -2,7 +2,7 @@ package com.tigtech.misslaura.scheduling.domain;
 
 import java.time.ZoneId;
 
-/** The booking rules from the business settings that shape the free slots. */
+/** The resolved rules that shape the free slots. */
 public record AvailabilityRules(
         ZoneId zone,
         int slotIntervalMinutes,

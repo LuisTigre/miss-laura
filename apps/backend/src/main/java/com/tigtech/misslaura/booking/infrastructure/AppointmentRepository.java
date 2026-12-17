@@ -35,6 +35,39 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
                                                      @Param("excluded") UUID excluded);
 
     @Query("""
+            select a from AppointmentEntity a
+            where a.calendarId = :calendarId and a.status in :statuses and a.startAt < :to and a.endAt > :from
+            """)
+    List<AppointmentEntity> findOverlappingOnCalendar(@Param("calendarId") UUID calendarId, @Param("from") Instant from,
+                                                      @Param("to") Instant to, @Param("statuses") Collection<AppointmentStatus> statuses);
+
+    @Query("""
+            select a from AppointmentEntity a
+            where a.calendarId = :calendarId and a.status in :statuses and a.startAt < :to and a.endAt > :from and a.id <> :excluded
+            """)
+    List<AppointmentEntity> findOverlappingOnCalendarExcluding(@Param("calendarId") UUID calendarId, @Param("from") Instant from,
+                                                               @Param("to") Instant to, @Param("statuses") Collection<AppointmentStatus> statuses,
+                                                               @Param("excluded") UUID excluded);
+
+    /** Appointments of a group that still hold a time from {@code now} on. */
+    @Query("""
+            select a from AppointmentEntity a
+            where a.groupId = :groupId and a.status in :statuses and a.guardEndAt > :now
+            order by a.startAt
+            """)
+    List<AppointmentEntity> findHoldingOfGroupFrom(@Param("groupId") UUID groupId, @Param("now") Instant now,
+                                                   @Param("statuses") Collection<AppointmentStatus> statuses);
+
+    /** Appointments on a calendar that still hold a time from {@code now} on. */
+    @Query("""
+            select a from AppointmentEntity a
+            where a.calendarId = :calendarId and a.status in :statuses and a.guardEndAt > :now
+            order by a.startAt
+            """)
+    List<AppointmentEntity> findHoldingOnCalendarFrom(@Param("calendarId") UUID calendarId, @Param("now") Instant now,
+                                                      @Param("statuses") Collection<AppointmentStatus> statuses);
+
+    @Query("""
             select a from AppointmentEntity a join fetch a.client
             where a.startAt < :to and a.endAt > :from
             order by a.startAt

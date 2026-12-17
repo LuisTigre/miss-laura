@@ -28,23 +28,13 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceView> listActive() {
-        return services.findByActiveTrueOrderBySortOrderAscNameAsc().stream().map(ServiceEntity::toView).toList();
-    }
-
-    @Transactional(readOnly = true)
     public List<ServiceView> listAll() {
         return services.findAllByOrderBySortOrderAscNameAsc().stream().map(ServiceEntity::toView).toList();
     }
 
     @Transactional(readOnly = true)
-    public Optional<ServiceView> findActiveBySlug(String slug) {
-        return services.findBySlugAndActiveTrue(slug).map(ServiceEntity::toView);
-    }
-
-    @Transactional(readOnly = true)
     public Optional<ServiceView> findById(UUID id) {
-        return services.findById(id).map(ServiceEntity::toView);
+        return id == null ? Optional.empty() : services.findById(id).map(ServiceEntity::toView);
     }
 
     @Transactional(readOnly = true)
@@ -127,10 +117,11 @@ public class CatalogService {
         entity.setDepositCents(command.depositCents());
         entity.setCurrency(currency);
         entity.setColor(color);
+        entity.setSchedulingMode(command.schedulingMode());
         entity.setActive(command.active());
     }
 
-    static String slugify(String name) {
+    public static String slugify(String name) {
         String ascii = Normalizer.normalize(name.replace('ł', 'l').replace('Ł', 'L'), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
         String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");

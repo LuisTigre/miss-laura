@@ -35,6 +35,10 @@ public class TimeBlockEntity {
     @Column(length = 200)
     private String reason;
 
+    /** Null: the whole business is closed. Set: only that calendar is off. */
+    @Column(name = "calendar_id")
+    private UUID calendarId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -46,6 +50,6 @@ public class TimeBlockEntity {
     }
 
     public TimeBlockView toView() {
-        return new TimeBlockView(id, startAt, endAt, reason);
+        return new TimeBlockView(id, startAt, endAt, reason, calendarId);
     }
 }

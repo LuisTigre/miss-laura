@@ -43,21 +43,23 @@ class OwnerCatalogIT {
         mvc.perform(get("/api/owner/services").with(Users.owner()))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].slug").value("knotless-braids"))
-                .andExpect(jsonPath("$[0].active").value(true));
+                .andExpect(jsonPath("$[0].active").value(true))
+                .andExpect(jsonPath("$[0].schedulingMode").value("FIXED_SLOTS"))
+                .andExpect(jsonPath("$[0].usedBy", hasSize(0)));
 
         mvc.perform(put("/api/owner/services/" + id).with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Knotless braids XL", "slug": "knotless", "description": "new", "durationMinutes": 240,
-                                 "priceCents": 30000, "currency": "PLN", "color": "#112233", "active": true}"""))
+                                 "priceCents": 30000, "currency": "PLN", "color": "#112233", "active": true,
+                                 "schedulingMode": "FLEXIBLE"}"""))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.schedulingMode").value("FLEXIBLE"))
                 .andExpect(jsonPath("$.slug").value("knotless"))
                 .andExpect(jsonPath("$.durationMinutes").value(240));
 
-        mvc.perform(get("/api/public/services/knotless")).andExpect(status().isOk());
         mvc.perform(delete("/api/owner/services/" + id).with(Users.owner()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
-        mvc.perform(get("/api/public/services/knotless")).andExpect(status().isNotFound());
         mvc.perform(get("/api/owner/services").with(Users.owner())).andExpect(jsonPath("$", hasSize(1)));
     }
 
@@ -90,7 +92,6 @@ class OwnerCatalogIT {
         mvc.perform(post("/api/owner/services").with(Users.owner()).contentType(MediaType.APPLICATION_JSON).content(body.formatted(10000)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.depositCents").value(10000));
-        mvc.perform(get("/api/public/services/braids")).andExpect(jsonPath("$.depositCents").value(10000));
         mvc.perform(post("/api/owner/services").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
                         .content(body.formatted(30001).replace("braids", "braids-2")))
                 .andExpect(status().isBadRequest());
@@ -108,7 +109,7 @@ class OwnerCatalogIT {
                         .content("{\"ids\": [\"" + b + "\", \"" + a + "\"]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].slug").value("bbb"));
-        mvc.perform(get("/api/public/services"))
+        mvc.perform(get("/api/owner/services").with(Users.owner()))
                 .andExpect(jsonPath("$[0].slug").value("bbb"))
                 .andExpect(jsonPath("$[1].slug").value("aaa"));
         mvc.perform(put("/api/owner/services/order").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)

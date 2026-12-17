@@ -3,10 +3,13 @@ package com.tigtech.misslaura.booking.api;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
+import java.util.UUID;
 
 public record PublicBookingRequest(
-        @Schema(description = "Slug of the service, from /api/public/services", example = "box-braids")
-        String serviceSlug,
+        @Schema(description = "Slug of the booking link the client is using", example = "afro-braids-k3m9x2")
+        String linkSlug,
+        @Schema(description = "The chosen service; needed only when the link lets the client choose, ignored otherwise")
+        UUID serviceId,
         @Schema(description = "Start of the chosen slot, exactly as returned by /api/public/availability", example = "2027-01-05T08:00:00Z")
         Instant startAt,
         String fullName,

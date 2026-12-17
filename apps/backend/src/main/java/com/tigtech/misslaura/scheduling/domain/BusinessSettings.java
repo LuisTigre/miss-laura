@@ -1,8 +1,12 @@
 package com.tigtech.misslaura.scheduling.domain;
 
-import java.time.ZoneId;
+import com.tigtech.misslaura.catalog.domain.RuleSet;
+import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 
-/** The business details and booking rules. There is exactly one set. */
+import java.time.ZoneId;
+import java.util.UUID;
+
+/** The business details and the default booking rules that groups, links and clients can override. There is exactly one set. */
 public record BusinessSettings(
         String businessName,
         String timeZone,
@@ -13,14 +17,19 @@ public record BusinessSettings(
         int cancellationNoticeHours,
         String bookingIntro,
         String contactPhone,
-        String instagramHandle
+        String instagramHandle,
+        boolean showPrices,
+        ServiceSelection serviceSelection,
+        UUID defaultServiceId,
+        int timeOnlyDurationMinutes
 ) {
 
     public ZoneId zone() {
         return ZoneId.of(timeZone);
     }
 
-    public AvailabilityRules availabilityRules() {
-        return new AvailabilityRules(zone(), slotIntervalMinutes, bufferMinutes, minNoticeMinutes, maxAdvanceDays);
+    public RuleSet ruleSet() {
+        return new RuleSet(showPrices, minNoticeMinutes, maxAdvanceDays, cancellationNoticeHours, bufferMinutes,
+                serviceSelection, defaultServiceId, timeOnlyDurationMinutes);
     }
 }

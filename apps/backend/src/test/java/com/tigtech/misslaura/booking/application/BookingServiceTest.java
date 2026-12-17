@@ -3,7 +3,18 @@ package com.tigtech.misslaura.booking.application;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentEntity;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
 import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
+import com.tigtech.misslaura.catalog.application.BookingLinkService;
 import com.tigtech.misslaura.catalog.application.CatalogService;
+import com.tigtech.misslaura.catalog.application.ClientGroupService;
+import com.tigtech.misslaura.catalog.application.RulesResolver;
+import com.tigtech.misslaura.catalog.domain.BookingLinkContext;
+import com.tigtech.misslaura.catalog.domain.BookingLinkView;
+import com.tigtech.misslaura.catalog.domain.ClientGroupView;
+import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
+import com.tigtech.misslaura.catalog.domain.OfferedService;
+import com.tigtech.misslaura.catalog.domain.RuleSet;
+import com.tigtech.misslaura.catalog.domain.SchedulingMode;
+import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
@@ -14,15 +25,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -33,22 +43,39 @@ class BookingServiceTest {
 
     private static final Instant START = Instant.parse("2027-01-05T08:00:00Z");
 
+    private static BookingService service(PublicLinkService publicLinks, AvailabilityService availability, ClientService clients,
+                                          AppointmentRepository appointments, Clock clock) {
+        return new BookingService(mock(CatalogService.class), publicLinks, mock(BookingLinkService.class), mock(ClientGroupService.class),
+                mock(RulesResolver.class), availability, mock(BusinessSettingsService.class), clients, appointments,
+                mock(AppointmentEvents.class), mock(PaymentService.class), clock);
+    }
+
     @Test
     void aRaceLostToTheDatabaseConstraintIsReportedAsAConflict() {
-        CatalogService catalog = mock(CatalogService.class);
+        UUID calendarId = UUID.randomUUID();
+        UUID groupId = UUID.randomUUID();
+        ServiceView braids = new ServiceView(UUID.randomUUID(), "Braids", "braids", null, 120, 30000, 0, "PLN", "#c2410c",
+                SchedulingMode.FLEXIBLE, true, 0);
+        var group = new ClientGroupView(groupId, "Everyone", "everyone", "#c2410c", null, 0, true, 0, calendarId, RuleSet.EMPTY, START);
+        var link = new BookingLinkView(UUID.randomUUID(), groupId, "Braids", "braids", null, null, false, true, 0, RuleSet.EMPTY,
+                Set.of(), null, null, 0, null, null, null, null, START);
+        var offered = new OfferedService(braids, 30000, 0);
+        var rules = new EffectiveBookingRules(true, 0, 60, 24, 0, ServiceSelection.PRESET, braids.id(), 60);
+        var resolved = new PublicLinkService.Resolved(new BookingLinkContext(link, group, List.of(offered)), rules, Optional.empty());
+        var selection = new PublicLinkService.Selection(offered, SchedulingMode.FLEXIBLE, 120);
+        PublicLinkService publicLinks = mock(PublicLinkService.class);
+        when(publicLinks.resolve("braids")).thenReturn(resolved);
+        when(publicLinks.select(resolved, null)).thenReturn(selection);
         AvailabilityService availability = mock(AvailabilityService.class);
+        when(availability.isSlotFree(any(), any())).thenReturn(true);
         ClientService clients = mock(ClientService.class);
+        when(clients.findOrCreate(any(), any(), any(), any(), any())).thenReturn(new ClientEntity());
         AppointmentRepository appointments = mock(AppointmentRepository.class);
-        ServiceView service = new ServiceView(UUID.randomUUID(), "Braids", "braids", null, 120, 30000, 0, "PLN", "#c2410c", true, 0);
-        when(catalog.findActiveBySlug("braids")).thenReturn(Optional.of(service));
-        when(availability.isSlotFree(anyInt(), any(), anyBoolean(), isNull())).thenReturn(true);
-        when(clients.findOrCreate(any(), any(), any(), any())).thenReturn(new ClientEntity());
         when(appointments.saveAndFlush(any(AppointmentEntity.class))).thenThrow(new DataIntegrityViolationException("exclusion"));
-        var booking = new BookingService(catalog, availability, mock(BusinessSettingsService.class), clients, appointments,
-                mock(AppointmentEvents.class), mock(PaymentService.class), Clock.fixed(START.minusSeconds(86400), ZoneOffset.UTC));
+        var booking = service(publicLinks, availability, clients, appointments, Clock.fixed(START.minusSeconds(86400), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> booking.bookPublic(new PublicBookingCommand(
-                "braids", START, "Anna", "600100200", null, null, null)))
+                "braids", null, START, "Anna", "600100200", null, null, null)))
                 .isInstanceOf(ApplicationException.class)
                 .extracting("status").isEqualTo(409);
     }
@@ -57,15 +84,14 @@ class BookingServiceTest {
     void aFilledHoneypotSavesNothing() {
         AppointmentRepository appointments = mock(AppointmentRepository.class);
         ClientService clients = mock(ClientService.class);
-        CatalogService catalog = mock(CatalogService.class);
-        var booking = new BookingService(catalog, mock(AvailabilityService.class), mock(BusinessSettingsService.class),
-                clients, appointments, mock(AppointmentEvents.class), mock(PaymentService.class), Clock.fixed(START, ZoneOffset.UTC));
+        var booking = service(mock(PublicLinkService.class), mock(AvailabilityService.class), clients, appointments,
+                Clock.fixed(START, ZoneOffset.UTC));
 
-        var summary = booking.bookPublic(new PublicBookingCommand("braids", START, "Bot", null, null, null, "http://spam"));
+        var summary = booking.bookPublic(new PublicBookingCommand("braids", null, START, "Bot", null, null, null, "http://spam"));
 
         assertThat(summary.appointment().cancelToken()).isNotBlank();
         verify(appointments, never()).saveAndFlush(any());
         verify(appointments, never()).save(any());
-        verify(clients, never()).findOrCreate(any(), any(), any(), any());
+        verify(clients, never()).findOrCreate(any(), any(), any(), any(), any());
     }
 }

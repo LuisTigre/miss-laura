@@ -18,6 +18,10 @@ public class ApplicationException extends RuntimeException {
         return new ApplicationException(400, message);
     }
 
+    public static ApplicationException forbidden(String message) {
+        return new ApplicationException(403, message);
+    }
+
     public static ApplicationException notFound(String message) {
         return new ApplicationException(404, message);
     }

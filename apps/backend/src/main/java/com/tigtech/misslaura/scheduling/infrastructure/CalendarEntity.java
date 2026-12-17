@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.scheduling.infrastructure;
 
+import com.tigtech.misslaura.scheduling.domain.CalendarView;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -12,28 +13,30 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
-import java.time.LocalTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "weekly_hours")
+@Table(name = "calendar")
 @Getter
 @Setter
 @NoArgsConstructor
-public class WeeklyHoursEntity {
+public class CalendarEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "day_of_week", nullable = false)
-    private short dayOfWeek;
+    @Column(nullable = false, length = 120)
+    private String name;
 
-    @Column(name = "start_time", nullable = false)
-    private LocalTime startTime;
+    @Column(nullable = false, length = 7)
+    private String color = "#c2410c";
 
-    @Column(name = "end_time", nullable = false)
-    private LocalTime endTime;
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -43,5 +46,9 @@ public class WeeklyHoursEntity {
         if (createdAt == null) {
             createdAt = Instant.now();
         }
+    }
+
+    public CalendarView toView() {
+        return new CalendarView(id, name, color, active, sortOrder, createdAt);
     }
 }

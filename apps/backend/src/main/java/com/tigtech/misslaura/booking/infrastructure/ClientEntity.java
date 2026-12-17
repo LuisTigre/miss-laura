@@ -1,8 +1,12 @@
 package com.tigtech.misslaura.booking.infrastructure;
 
 import com.tigtech.misslaura.booking.domain.ClientView;
+import com.tigtech.misslaura.catalog.domain.RuleSet;
+import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -41,6 +45,33 @@ public class ClientEntity {
     @Column(columnDefinition = "text")
     private String notes;
 
+    /** The client group whose rules and slots she inherits. */
+    @Column(name = "group_id")
+    private UUID groupId;
+
+    /** When true the server refuses online bookings from her phone or email, whatever link is used. */
+    @Column(name = "booking_blocked", nullable = false)
+    private boolean bookingBlocked;
+
+    @Column(name = "show_prices")
+    private Boolean showPrices;
+
+    @Column(name = "min_notice_minutes")
+    private Integer minNoticeMinutes;
+
+    @Column(name = "max_advance_days")
+    private Integer maxAdvanceDays;
+
+    @Column(name = "cancellation_notice_hours")
+    private Integer cancellationNoticeHours;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "service_selection", length = 16)
+    private ServiceSelection serviceSelection;
+
+    @Column(name = "default_service_id")
+    private UUID defaultServiceId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -51,7 +82,22 @@ public class ClientEntity {
         }
     }
 
+    /** The client level of the rule chain: her own overrides, null where she inherits. */
+    public RuleSet ruleSet() {
+        return new RuleSet(showPrices, minNoticeMinutes, maxAdvanceDays, cancellationNoticeHours, null, serviceSelection,
+                defaultServiceId, null);
+    }
+
+    public void applyRules(RuleSet rules) {
+        showPrices = rules.showPrices();
+        minNoticeMinutes = rules.minNoticeMinutes();
+        maxAdvanceDays = rules.maxAdvanceDays();
+        cancellationNoticeHours = rules.cancellationNoticeHours();
+        serviceSelection = rules.serviceSelection();
+        defaultServiceId = rules.defaultServiceId();
+    }
+
     public ClientView toView() {
-        return new ClientView(id, fullName, phone, email, instagram, notes, createdAt);
+        return new ClientView(id, fullName, phone, email, instagram, notes, createdAt, groupId, bookingBlocked, ruleSet());
     }
 }

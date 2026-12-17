@@ -1,0 +1,79 @@
+package com.tigtech.misslaura.catalog.infrastructure;
+
+import com.tigtech.misslaura.catalog.domain.ClientGroupView;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "client_group")
+@Getter
+@Setter
+@NoArgsConstructor
+public class ClientGroupEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false, length = 120)
+    private String name;
+
+    @Column(nullable = false, unique = true, length = 80)
+    private String slug;
+
+    @Column(nullable = false, length = 7)
+    private String color = "#c2410c";
+
+    @Column(columnDefinition = "text")
+    private String description;
+
+    @Column(nullable = false)
+    private int priority;
+
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
+
+    @Column(name = "calendar_id", nullable = false)
+    private UUID calendarId;
+
+    @Embedded
+    private RuleColumns rules = new RuleColumns();
+
+    /** Hibernate leaves an embeddable null when all its columns are null; the rules are then simply all inherited. */
+    public RuleColumns getRules() {
+        if (rules == null) {
+            rules = new RuleColumns();
+        }
+        return rules;
+    }
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+    }
+
+    public ClientGroupView toView() {
+        return new ClientGroupView(id, name, slug, color, description, priority, active, sortOrder, calendarId,
+                getRules().toRuleSet(), createdAt);
+    }
+}

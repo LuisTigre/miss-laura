@@ -7,6 +7,9 @@ import com.tigtech.misslaura.shared.domain.ApplicationException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -37,7 +40,9 @@ public class OwnerAppointmentController {
     }
 
     public record CreateRequest(
-            @NotNull UUID serviceId,
+            @Schema(description = "Defaults to the client's group, then to a group offering the service") UUID groupId,
+            @Schema(description = "Defaults to the group's calendar") UUID calendarId,
+            @Schema(description = "Optional: a booking without a service needs durationMinutes or uses the group's default length") UUID serviceId,
             @NotNull Instant startAt,
             UUID clientId,
             @Size(max = 160) String fullName,
@@ -45,7 +50,8 @@ public class OwnerAppointmentController {
             @Size(max = 200) String email,
             @Size(max = 1000) String notes,
             String ownerNotes,
-            Integer priceCents
+            Integer priceCents,
+            @Min(1) @Max(1440) Integer durationMinutes
     ) {
     }
 
@@ -80,11 +86,11 @@ public class OwnerAppointmentController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Book an appointment for a client",
-            description = "Minimum notice is ignored; working hours, blocked times and other appointments still apply (409 otherwise).")
+            description = "Any time that is free on the calendar works, inside the group's slots or not; minimum notice is ignored. 409 when the time is taken or off.")
     public OwnerAppointmentResponse create(@Valid @RequestBody CreateRequest request) {
         return OwnerAppointmentResponse.from(appointments.create(new OwnerBookingCommand(
-                request.serviceId(), request.startAt(), request.clientId(), request.fullName(), request.phone(),
-                request.email(), request.notes(), request.ownerNotes(), request.priceCents())));
+                request.groupId(), request.calendarId(), request.serviceId(), request.startAt(), request.clientId(), request.fullName(), request.phone(),
+                request.email(), request.notes(), request.ownerNotes(), request.priceCents(), request.durationMinutes())));
     }
 
     @PostMapping("/{id}/reschedule")

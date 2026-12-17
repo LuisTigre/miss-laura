@@ -2,9 +2,15 @@ package com.tigtech.misslaura.booking.api;
 
 import com.tigtech.misslaura.booking.application.ClientService;
 import com.tigtech.misslaura.booking.domain.ClientView;
+import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
+import com.tigtech.misslaura.catalog.domain.RuleSet;
+import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,15 +36,44 @@ public class OwnerClientController {
         this.clients = clients;
     }
 
-    public record ClientResponse(UUID id, String fullName, String phone, String email, String instagram, String notes,
-                                 Instant createdAt) {
+    /** The client-level rules; a null field means "inherit". */
+    public record ClientRulesBody(
+            Boolean showPrices,
+            @Min(0) Integer minNoticeMinutes,
+            @Min(1) @Max(730) Integer maxAdvanceDays,
+            @Min(0) Integer cancellationNoticeHours,
+            ServiceSelection serviceSelection,
+            UUID defaultServiceId
+    ) {
 
-        static ClientResponse from(ClientView c) {
-            return new ClientResponse(c.id(), c.fullName(), c.phone(), c.email(), c.instagram(), c.notes(), c.createdAt());
+        static ClientRulesBody of(RuleSet r) {
+            return new ClientRulesBody(r.showPrices(), r.minNoticeMinutes(), r.maxAdvanceDays(), r.cancellationNoticeHours(),
+                    r.serviceSelection(), r.defaultServiceId());
+        }
+
+        RuleSet toRuleSet() {
+            return new RuleSet(showPrices, minNoticeMinutes, maxAdvanceDays, cancellationNoticeHours, null, serviceSelection,
+                    defaultServiceId, null);
         }
     }
 
-    public record ClientDetailResponse(ClientResponse client, List<OwnerAppointmentResponse> appointments) {
+    public record ClientResponse(UUID id, String fullName, String phone, String email, String instagram, String notes,
+                                 Instant createdAt, UUID groupId, boolean bookingBlocked, ClientRulesBody rules) {
+
+        static ClientResponse from(ClientView c) {
+            return new ClientResponse(c.id(), c.fullName(), c.phone(), c.email(), c.instagram(), c.notes(), c.createdAt(),
+                    c.groupId(), c.bookingBlocked(), ClientRulesBody.of(c.rules()));
+        }
+    }
+
+    public record ClientDetailResponse(ClientResponse client, List<OwnerAppointmentResponse> appointments,
+                                       @Schema(description = "What she inherits where her own rules are empty") ClientRulesBody inheritedRules) {
+    }
+
+    public record GroupRequest(@Schema(description = "Null removes her from any group") UUID groupId) {
+    }
+
+    public record BlockedRequest(boolean blocked) {
     }
 
     public record ClientRequest(
@@ -60,8 +95,11 @@ public class OwnerClientController {
     @Operation(summary = "A client with their booking history, newest first")
     public ClientDetailResponse get(@PathVariable UUID id) {
         ClientService.ClientDetail detail = clients.get(id);
+        EffectiveBookingRules inherited = clients.inheritedRules(detail.client());
         return new ClientDetailResponse(ClientResponse.from(detail.client()),
-                detail.appointments().stream().map(OwnerAppointmentResponse::from).toList());
+                detail.appointments().stream().map(OwnerAppointmentResponse::from).toList(),
+                new ClientRulesBody(inherited.showPrices(), inherited.minNoticeMinutes(), inherited.maxAdvanceDays(),
+                        inherited.cancellationNoticeHours(), inherited.serviceSelection(), inherited.defaultServiceId()));
     }
 
     @PutMapping("/{id}")
@@ -69,5 +107,25 @@ public class OwnerClientController {
     public ClientResponse update(@PathVariable UUID id, @Valid @RequestBody ClientRequest request) {
         return ClientResponse.from(clients.update(id, new ClientService.ClientUpdate(
                 request.fullName(), request.phone(), request.email(), request.instagram(), request.notes())));
+    }
+
+    @PutMapping("/{id}/group")
+    @Operation(summary = "Put a client in a group (or take her out)")
+    public ClientResponse assignGroup(@PathVariable UUID id, @RequestBody GroupRequest request) {
+        return ClientResponse.from(clients.assignGroup(id, request.groupId()));
+    }
+
+    @PutMapping("/{id}/booking-blocked")
+    @Operation(summary = "Block or unblock online booking for a client",
+            description = "While blocked, a booking with her phone or email is refused on every link, and blocking revokes her personal links. "
+                    + "Her existing bookings stay as they are and she can still cancel them.")
+    public ClientResponse setBlocked(@PathVariable UUID id, @RequestBody BlockedRequest request) {
+        return ClientResponse.from(clients.setBookingBlocked(id, request.blocked()));
+    }
+
+    @PutMapping("/{id}/rules")
+    @Operation(summary = "Replace the rules that apply to this client only", description = "A null field inherits; false and 0 are real values.")
+    public ClientResponse updateRules(@PathVariable UUID id, @Valid @RequestBody ClientRulesBody request) {
+        return ClientResponse.from(clients.updateRules(id, request.toRuleSet()));
     }
 }

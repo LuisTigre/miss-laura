@@ -12,7 +12,7 @@ import com.tigtech.misslaura.notifications.domain.NotificationSettings;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.MutableClock;
 import com.tigtech.misslaura.support.TestClockConfig;
@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** "Now" is Monday 2027-01-04 08:00 Warsaw. Tuesday 09:00 Warsaw is 08:00Z, so the reminder is due at 2027-01-04T08:00Z. */
 @SpringBootTest
 @ActiveProfiles("test")
-@Import({TestClockConfig.class, NotificationTestConfig.class})
+@Import({TestClockConfig.class, NotificationTestConfig.class, BookingFixture.class})
 @Transactional
 class SmsReminderIT {
 
@@ -46,7 +46,7 @@ class SmsReminderIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     AppointmentManagementService management;
     @Autowired
@@ -76,7 +76,7 @@ class SmsReminderIT {
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)) {
             week.add(new WeeklyRange(day, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
         smsReminders(true);
     }
 

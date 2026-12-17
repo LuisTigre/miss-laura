@@ -93,6 +93,8 @@ CREATE TABLE booking.booking_link (
     group_id                    uuid         NOT NULL REFERENCES booking.client_group (id),
     name                        varchar(120) NOT NULL,
     slug                        varchar(120) NOT NULL UNIQUE,
+    -- The random, unguessable tail of the slug (the owner edits only the readable part before it); null for legacy links.
+    slug_suffix                 varchar(12),
     description                 text,
     listed                      boolean      NOT NULL DEFAULT false,
     active                      boolean      NOT NULL DEFAULT true,

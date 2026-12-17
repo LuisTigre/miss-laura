@@ -1,8 +1,11 @@
 package com.tigtech.misslaura.catalog.infrastructure;
 
+import com.tigtech.misslaura.catalog.domain.SchedulingMode;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -50,6 +53,10 @@ public class ServiceEntity {
     @Column(nullable = false, length = 7)
     private String color = "#c2410c";
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "scheduling_mode", nullable = false, length = 16)
+    private SchedulingMode schedulingMode = SchedulingMode.FIXED_SLOTS;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -67,6 +74,6 @@ public class ServiceEntity {
     }
 
     public ServiceView toView() {
-        return new ServiceView(id, name, slug, description, durationMinutes, priceCents, depositCents, currency, color, active, sortOrder);
+        return new ServiceView(id, name, slug, description, durationMinutes, priceCents, depositCents, currency, color, schedulingMode, active, sortOrder);
     }
 }
