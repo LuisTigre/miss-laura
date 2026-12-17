@@ -222,10 +222,12 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
         </div>
       </div>
 
-      <div className="mt-5 text-[13px] text-text-dimmed">
-        <p className="mb-1.5">Questions? Reach {business.name}:</p>
-        <ContactLine business={business} />
-      </div>
+      {(business.contactPhone || business.instagramHandle) && (
+        <div className="mt-5 text-[13px] text-text-dimmed">
+          <p className="mb-1.5">Questions? Reach {business.name}:</p>
+          <ContactLine business={business} />
+        </div>
+      )}
       <Link to="/book" className="mt-6 inline-block text-[14px] font-semibold text-brand">
         Book another service
       </Link>

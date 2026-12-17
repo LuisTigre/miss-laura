@@ -83,9 +83,11 @@ export default function CancelBooking() {
         <div className="mt-5 rounded-2xl border border-hud-border bg-card-bg p-4 text-[14px]">
           <p className="font-semibold">This booking can no longer be cancelled online</p>
           <p className="mt-1 text-text-dimmed">{booking.cancellationMessage ?? 'Please contact us directly.'}</p>
-          <div className="mt-3">
-            <ContactLine business={business} />
-          </div>
+          {(business.contactPhone || business.instagramHandle) && (
+            <div className="mt-3">
+              <ContactLine business={business} />
+            </div>
+          )}
         </div>
       )}
       {error && (

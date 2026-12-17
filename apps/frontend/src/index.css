@@ -88,7 +88,9 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-input, select, textarea, button { font: inherit; }
+@layer base {
+  input, select, textarea, button { font: inherit; }
+}
 
 /* Cross-hatch for blocked time on the calendar. */
 .blocked-pattern {
