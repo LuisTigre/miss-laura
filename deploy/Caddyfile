@@ -1,0 +1,20 @@
+# HTTPS certificates are requested and renewed automatically for APP_DOMAIN.
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Only the API is public: /actuator and the API docs stay inside the Docker network.
+	handle /api/* {
+		reverse_proxy misslaura-backend:8081
+	}
+
+	handle {
+		reverse_proxy misslaura-frontend:80
+	}
+}
