@@ -8,6 +8,7 @@ import { HeaderActionsProvider } from './contexts/HeaderActionsContext';
 import CalendarPage from './pages/owner/CalendarPage';
 import AppointmentsPage from './pages/owner/AppointmentsPage';
 import ServicesPage from './pages/owner/ServicesPage';
+import ServiceImportPage from './pages/owner/ServiceImportPage';
 import AvailabilityPage from './pages/owner/AvailabilityPage';
 import ClientsPage from './pages/owner/ClientsPage';
 import ReviewsPage from './pages/owner/ReviewsPage';
@@ -29,6 +30,7 @@ function OwnerPanel() {
                 <Route path="/" element={<CalendarPage />} />
                 <Route path="/appointments" element={<AppointmentsPage />} />
                 <Route path="/services" element={<ServicesPage />} />
+                <Route path="/services/import" element={<ServiceImportPage />} />
                 <Route path="/availability" element={<AvailabilityPage />} />
                 <Route path="/clients" element={<ClientsPage />} />
                 <Route path="/reviews" element={<ReviewsPage />} />

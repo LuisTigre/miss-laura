@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { listServices, reorderServices } from '../../api/owner';
 import type { OwnerService } from '../../api/types';
 import ServiceSheet from '../../components/owner/ServiceSheet';
@@ -48,6 +49,20 @@ export default function ServicesPage() {
           <div className="truncate text-[12px] text-text-dimmed">{bookingLink()}</div>
         </div>
         <CopyButton text={bookingLink()} label="Copy" />
+      </div>
+
+      <div className="flex items-center justify-between gap-3 border-b border-hud-border px-4 py-3">
+        <div className="min-w-0">
+          <div className="text-[14px] font-bold">Importar serviços</div>
+          <div className="text-[12px] text-text-dimmed">Adicione vários serviços de uma só vez a partir de um ficheiro CSV ou XLSX.</div>
+        </div>
+        <Link
+          to="/services/import"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-hud-border bg-hover px-3 text-[13px] font-bold text-text-main hover:bg-hud-border"
+        >
+          <span className="material-symbols-outlined text-[18px]">upload_file</span>
+          Importar
+        </Link>
       </div>
 
       {data.error && <ErrorNotice message={data.error} onRetry={data.reload} />}
