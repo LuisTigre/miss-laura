@@ -24,7 +24,50 @@ class SurveyAnswerValidatorTest {
 
     private static SurveyQuestionView question(UUID id, String label, SurveyQuestionType type, List<String> options, boolean required,
                                                int order, UUID showIf, String showIfAnswer, boolean active) {
-        return new SurveyQuestionView(id, label, null, type, options, required, order, active, showIf, showIfAnswer);
+        return new SurveyQuestionView(id, label, null, type, options, required, order, active, showIf, showIfAnswer, null, null, null);
+    }
+
+    private static SurveyView single(SurveyQuestionView question) {
+        return new SurveyView(UUID.randomUUID(), "One question", null, SurveyPosition.AFTER_TIME, true,
+                Instant.parse("2027-01-01T00:00:00Z"), List.of(question));
+    }
+
+    @Test
+    void aNumberMustBeInsideItsRangeWhenOneIsSet() {
+        UUID id = UUID.randomUUID();
+        SurveyView survey = single(new SurveyQuestionView(id, "How many people?", null, SurveyQuestionType.NUMBER, List.of(), true, 0,
+                true, null, null, new java.math.BigDecimal("1"), new java.math.BigDecimal("4.00"), null));
+
+        assertThat(SurveyAnswerValidator.validate(survey, answers(id, "4")).get(id).answer()).isEqualTo("4");
+        assertThat(SurveyAnswerValidator.validate(survey, answers(id, 1)).get(id).answer()).isEqualTo("1");
+        assertThatThrownBy(() -> SurveyAnswerValidator.validate(survey, answers(id, "0")))
+                .isInstanceOf(ApplicationException.class).hasMessageContaining("at least 1");
+        assertThatThrownBy(() -> SurveyAnswerValidator.validate(survey, answers(id, "5")))
+                .isInstanceOf(ApplicationException.class).hasMessageContaining("at most 4");
+    }
+
+    @Test
+    void aDateQuestionAsksForADateATimeOrBoth() {
+        UUID date = UUID.randomUUID();
+        UUID time = UUID.randomUUID();
+        UUID both = UUID.randomUUID();
+        SurveyView survey = new SurveyView(UUID.randomUUID(), "Dates", null, SurveyPosition.AFTER_TIME, true,
+                Instant.parse("2027-01-01T00:00:00Z"), List.of(
+                new SurveyQuestionView(date, "Last visit", null, SurveyQuestionType.DATE, List.of(), false, 0, true, null, null, null, null, null),
+                new SurveyQuestionView(time, "Arrival time", null, SurveyQuestionType.DATE, List.of(), false, 1, true, null, null, null, null,
+                        SurveyDateMode.TIME),
+                new SurveyQuestionView(both, "Event", null, SurveyQuestionType.DATE, List.of(), false, 2, true, null, null, null, null,
+                        SurveyDateMode.DATE_TIME)));
+
+        var stored = SurveyAnswerValidator.validate(survey, answers(date, "2027-02-03", time, "09:30", both, "2027-02-03T14:05"));
+
+        assertThat(stored.get(date).answer()).isEqualTo("2027-02-03");
+        assertThat(stored.get(time).answer()).isEqualTo("09:30");
+        assertThat(stored.get(both).answer()).isEqualTo("2027-02-03 14:05");
+        assertThatThrownBy(() -> SurveyAnswerValidator.validate(survey, answers(time, "2027-02-03")))
+                .isInstanceOf(ApplicationException.class);
+        assertThatThrownBy(() -> SurveyAnswerValidator.validate(survey, answers(both, "2027-02-03")))
+                .isInstanceOf(ApplicationException.class);
     }
 
     private static final SurveyView SURVEY = new SurveyView(UUID.randomUUID(), "New client intake", "Tell us a bit", SurveyPosition.AFTER_TIME, true,

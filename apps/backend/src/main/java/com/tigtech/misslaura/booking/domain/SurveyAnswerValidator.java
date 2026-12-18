@@ -4,6 +4,9 @@ import com.tigtech.misslaura.shared.domain.ApplicationException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -151,7 +154,15 @@ public final class SurveyAnswerValidator {
             if (number.abs().compareTo(new BigDecimal("1000000000000")) >= 0) {
                 throw invalid(question);
             }
-            return List.of(number.stripTrailingZeros().toPlainString());
+            if (question.numberMin() != null && number.compareTo(question.numberMin()) < 0) {
+                throw ApplicationException.badRequest("The answer to \"" + question.label() + "\" must be at least "
+                        + plain(question.numberMin()) + ".");
+            }
+            if (question.numberMax() != null && number.compareTo(question.numberMax()) > 0) {
+                throw ApplicationException.badRequest("The answer to \"" + question.label() + "\" must be at most "
+                        + plain(question.numberMax()) + ".");
+            }
+            return List.of(plain(number));
         } catch (NumberFormatException e) {
             throw invalid(question);
         }
@@ -164,11 +175,24 @@ public final class SurveyAnswerValidator {
         if (s.isBlank()) {
             return List.of();
         }
+        String trimmed = s.trim();
         try {
-            return List.of(LocalDate.parse(s.trim()).toString());
+            return List.of(switch (question.effectiveDateMode()) {
+                case DATE -> LocalDate.parse(trimmed).toString();
+                case TIME -> LocalTime.parse(trimmed).format(HOUR_MINUTE);
+                // Sent as 2026-12-18T14:30 by the page; kept as "2026-12-18 14:30" so it reads well in emails and lists.
+                case DATE_TIME -> LocalDateTime.parse(trimmed.replace(' ', 'T')).format(DATE_HOUR_MINUTE);
+            });
         } catch (DateTimeParseException e) {
             throw invalid(question);
         }
+    }
+
+    private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter DATE_HOUR_MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    private static String plain(BigDecimal number) {
+        return number.stripTrailingZeros().toPlainString();
     }
 
     private static void mustBeAnOption(SurveyQuestionView question, String value) {

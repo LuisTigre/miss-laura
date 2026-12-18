@@ -54,6 +54,15 @@ public final class SurveyDefinitionRules {
             } else if (question.options() != null && !question.options().isEmpty()) {
                 throw ApplicationException.badRequest("\"" + question.label() + "\" cannot have options.");
             }
+            if (question.type() != SurveyQuestionType.NUMBER && (question.numberMin() != null || question.numberMax() != null)) {
+                throw ApplicationException.badRequest("Only a Number question can have a smallest or largest answer.");
+            }
+            if (question.numberMin() != null && question.numberMax() != null && question.numberMin().compareTo(question.numberMax()) > 0) {
+                throw ApplicationException.badRequest("In \"" + question.label() + "\" the smallest answer is bigger than the largest.");
+            }
+            if (question.type() != SurveyQuestionType.DATE && question.dateMode() != null) {
+                throw ApplicationException.badRequest("Only a Date question can ask for a date or a time.");
+            }
             if (question.showIfQuestionId() != null) {
                 SurveyQuestionView controlling = earlier.get(question.showIfQuestionId());
                 if (controlling == null) {

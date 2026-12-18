@@ -1,8 +1,10 @@
 package com.tigtech.misslaura.booking.application;
 
 import com.tigtech.misslaura.booking.domain.StoredAnswer;
+import com.tigtech.misslaura.booking.domain.SurveyDateMode;
 import com.tigtech.misslaura.booking.domain.SurveyDefinitionRules;
 import com.tigtech.misslaura.booking.domain.SurveyPosition;
+import com.tigtech.misslaura.booking.domain.SurveyQuestionType;
 import com.tigtech.misslaura.booking.domain.SurveyQuestionView;
 import com.tigtech.misslaura.booking.domain.SurveyView;
 import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
@@ -186,8 +188,13 @@ public class SurveyService {
             if (q.showIfQuestionId() != null && showIf == null) {
                 throw ApplicationException.badRequest("A condition points at a question that is not in this survey.");
             }
+            // A range belongs to a Number question and a date mode to a Date question; switching type drops them.
+            boolean number = q.type() == SurveyQuestionType.NUMBER;
+            boolean date = q.type() == SurveyQuestionType.DATE;
             views.add(new SurveyQuestionView(id, trim(q.label()), blankToNull(q.helpText()), q.type(), cleanOptions(q.options()),
-                    q.required(), order++, q.active(), showIf, blankToNull(q.showIfAnswer())));
+                    q.required(), order++, q.active(), showIf, blankToNull(q.showIfAnswer()),
+                    number ? q.numberMin() : null, number ? q.numberMax() : null,
+                    date ? (q.dateMode() == null ? SurveyDateMode.DATE : q.dateMode()) : null));
         }
         SurveyDefinitionRules.validate(command.name(), views);
 
@@ -221,6 +228,9 @@ public class SurveyService {
             e.setActive(v.active());
             e.setSortOrder(v.sortOrder());
             e.setShowIfAnswer(v.showIfAnswer());
+            e.setNumberMin(v.numberMin());
+            e.setNumberMax(v.numberMax());
+            e.setDateMode(v.dateMode());
             e.setShowIfQuestionId(null);
             questions.save(e);
             if (v.showIfQuestionId() != null) {
@@ -262,6 +272,9 @@ public class SurveyService {
         e.setActive(active);
         e.setShowIfQuestionId(showIf);
         e.setShowIfAnswer(showIfAnswer);
+        e.setNumberMin(q.numberMin());
+        e.setNumberMax(q.numberMax());
+        e.setDateMode(q.dateMode());
     }
 
     private static SurveyView view(SurveyEntity s, List<SurveyQuestionView> questions) {

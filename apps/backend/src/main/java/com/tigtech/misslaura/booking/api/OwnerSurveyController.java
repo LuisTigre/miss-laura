@@ -3,6 +3,7 @@ package com.tigtech.misslaura.booking.api;
 import com.tigtech.misslaura.booking.application.SurveyCommand;
 import com.tigtech.misslaura.booking.application.SurveyService;
 import com.tigtech.misslaura.booking.domain.SurveyPosition;
+import com.tigtech.misslaura.booking.domain.SurveyDateMode;
 import com.tigtech.misslaura.booking.domain.SurveyQuestionType;
 import com.tigtech.misslaura.booking.domain.SurveyView;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,7 +50,10 @@ public class OwnerSurveyController {
             @Schema(description = "false hides the question from new bookings; its past answers stay") Boolean active,
             @Schema(description = "Show only when this earlier question has the answer showIfAnswer (may be a temporary id)")
             UUID showIfQuestionId,
-            @Size(max = 300) String showIfAnswer
+            @Size(max = 300) String showIfAnswer,
+            @Schema(description = "Number questions only: the smallest answer allowed (optional)") BigDecimal numberMin,
+            @Schema(description = "Number questions only: the largest answer allowed (optional)") BigDecimal numberMax,
+            @Schema(description = "Date questions only: DATE, TIME or DATE_TIME (default DATE)") SurveyDateMode dateMode
     ) {
     }
 
@@ -63,7 +68,8 @@ public class OwnerSurveyController {
         SurveyCommand toCommand() {
             List<SurveyCommand.QuestionCommand> questions = (this.questions == null ? List.<QuestionBody>of() : this.questions).stream()
                     .map(q -> new SurveyCommand.QuestionCommand(q.id(), q.label(), q.helpText(), q.type(), q.options(), q.required(),
-                            q.active() == null || q.active(), q.showIfQuestionId(), q.showIfAnswer()))
+                            q.active() == null || q.active(), q.showIfQuestionId(), q.showIfAnswer(),
+                            q.numberMin(), q.numberMax(), q.dateMode()))
                     .toList();
             return new SurveyCommand(name, intro, position, active == null || active, questions);
         }
@@ -73,7 +79,8 @@ public class OwnerSurveyController {
     }
 
     public record QuestionResponse(UUID id, String label, String helpText, SurveyQuestionType type, List<String> options,
-                                   boolean required, boolean active, UUID showIfQuestionId, String showIfAnswer) {
+                                   boolean required, boolean active, UUID showIfQuestionId, String showIfAnswer,
+                                   BigDecimal numberMin, BigDecimal numberMax, SurveyDateMode dateMode) {
     }
 
     public record SurveyResponse(UUID id, String name, String intro, SurveyPosition position, boolean active,
@@ -82,7 +89,8 @@ public class OwnerSurveyController {
         static SurveyResponse of(SurveyView s, SurveyService.Usage usage) {
             return new SurveyResponse(s.id(), s.name(), s.intro(), s.position(), s.active(),
                     s.questions().stream().map(q -> new QuestionResponse(q.id(), q.label(), q.helpText(), q.type(), q.options(),
-                            q.required(), q.active(), q.showIfQuestionId(), q.showIfAnswer())).toList(),
+                            q.required(), q.active(), q.showIfQuestionId(), q.showIfAnswer(),
+                            q.numberMin(), q.numberMax(), q.dateMode())).toList(),
                     new UsageBody(usage.groups(), usage.links(), usage.clients(), usage.business()));
         }
     }

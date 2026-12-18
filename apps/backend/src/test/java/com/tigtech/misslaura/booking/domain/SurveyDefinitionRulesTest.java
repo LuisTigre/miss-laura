@@ -12,7 +12,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SurveyDefinitionRulesTest {
 
     private static SurveyQuestionView q(UUID id, String label, SurveyQuestionType type, List<String> options, UUID showIf, String answer) {
-        return new SurveyQuestionView(id, label, null, type, options, false, 0, true, showIf, answer);
+        return new SurveyQuestionView(id, label, null, type, options, false, 0, true, showIf, answer, null, null, null);
+    }
+
+    @Test
+    void aRangeAndADateModeBelongToTheirOwnTypes() {
+        java.math.BigDecimal one = java.math.BigDecimal.ONE;
+        java.math.BigDecimal ten = java.math.BigDecimal.TEN;
+        assertThatCode(() -> SurveyDefinitionRules.validate("Intake", List.of(
+                new SurveyQuestionView(A, "People", null, SurveyQuestionType.NUMBER, List.of(), false, 0, true, null, null, one, ten, null),
+                new SurveyQuestionView(B, "When", null, SurveyQuestionType.DATE, List.of(), false, 1, true, null, null, null, null,
+                        SurveyDateMode.DATE_TIME)))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> SurveyDefinitionRules.validate("Intake", List.of(
+                new SurveyQuestionView(A, "People", null, SurveyQuestionType.NUMBER, List.of(), false, 0, true, null, null, ten, one, null))))
+                .isInstanceOf(ApplicationException.class).hasMessageContaining("smallest answer is bigger");
+        assertThatThrownBy(() -> SurveyDefinitionRules.validate("Intake", List.of(
+                new SurveyQuestionView(A, "Name", null, SurveyQuestionType.SHORT_TEXT, List.of(), false, 0, true, null, null, one, null, null))))
+                .isInstanceOf(ApplicationException.class);
+        assertThatThrownBy(() -> SurveyDefinitionRules.validate("Intake", List.of(
+                new SurveyQuestionView(A, "Name", null, SurveyQuestionType.SHORT_TEXT, List.of(), false, 0, true, null, null, null, null,
+                        SurveyDateMode.TIME))))
+                .isInstanceOf(ApplicationException.class);
     }
 
     private static final UUID A = UUID.randomUUID();

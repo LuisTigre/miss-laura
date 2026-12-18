@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.booking.infrastructure;
 
+import com.tigtech.misslaura.booking.domain.SurveyDateMode;
 import com.tigtech.misslaura.booking.domain.SurveyQuestionType;
 import com.tigtech.misslaura.booking.domain.SurveyQuestionView;
 import jakarta.persistence.Column;
@@ -14,6 +15,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -61,8 +63,18 @@ public class SurveyQuestionEntity {
     @Column(name = "show_if_answer", length = 300)
     private String showIfAnswer;
 
+    @Column(name = "number_min", precision = 15, scale = 2)
+    private BigDecimal numberMin;
+
+    @Column(name = "number_max", precision = 15, scale = 2)
+    private BigDecimal numberMax;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "date_mode", length = 16)
+    private SurveyDateMode dateMode;
+
     public SurveyQuestionView toView() {
         return new SurveyQuestionView(id, label, helpText, type, List.copyOf(options == null ? List.of() : options), required,
-                sortOrder, active, showIfQuestionId, showIfAnswer);
+                sortOrder, active, showIfQuestionId, showIfAnswer, numberMin, numberMax, dateMode);
     }
 }

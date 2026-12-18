@@ -2,6 +2,7 @@ package com.tigtech.misslaura.booking.api;
 
 import com.tigtech.misslaura.booking.application.LoyaltyService;
 import com.tigtech.misslaura.booking.application.PublicLinkService;
+import com.tigtech.misslaura.booking.domain.SurveyDateMode;
 import com.tigtech.misslaura.booking.domain.SurveyQuestionType;
 import com.tigtech.misslaura.booking.domain.SurveyPosition;
 import com.tigtech.misslaura.booking.domain.SurveyView;
@@ -30,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -73,7 +75,9 @@ public class PublicLinkController {
     public record PublicQuestion(
             UUID id, String label, String helpText, SurveyQuestionType type, List<String> options, boolean required,
             @Schema(description = "Show this question only when the earlier question showIfQuestionId has the answer showIfAnswer")
-            UUID showIfQuestionId, String showIfAnswer
+            UUID showIfQuestionId, String showIfAnswer,
+            @Schema(description = "Number questions: the allowed range, each end optional") BigDecimal numberMin, BigDecimal numberMax,
+            @Schema(description = "Date questions: DATE, TIME or DATE_TIME") SurveyDateMode dateMode
     ) {
     }
 
@@ -82,7 +86,8 @@ public class PublicLinkController {
         static PublicSurvey of(SurveyView s) {
             return new PublicSurvey(s.id(), s.intro(), s.position(), s.activeQuestions().stream()
                     .map(q -> new PublicQuestion(q.id(), q.label(), q.helpText(), q.type(), q.options(), q.required(),
-                            q.showIfQuestionId(), q.showIfAnswer())).toList());
+                            q.showIfQuestionId(), q.showIfAnswer(), q.numberMin(), q.numberMax(),
+                            q.type() == SurveyQuestionType.DATE ? q.effectiveDateMode() : null)).toList());
         }
     }
 

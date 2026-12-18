@@ -1,8 +1,10 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.booking.domain.SurveyDateMode;
 import com.tigtech.misslaura.booking.domain.SurveyPosition;
 import com.tigtech.misslaura.booking.domain.SurveyQuestionType;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,6 +15,7 @@ import java.util.UUID;
 public record SurveyCommand(String name, String intro, SurveyPosition position, boolean active, List<QuestionCommand> questions) {
 
     public record QuestionCommand(UUID id, String label, String helpText, SurveyQuestionType type, List<String> options,
-                                  boolean required, boolean active, UUID showIfQuestionId, String showIfAnswer) {
+                                  boolean required, boolean active, UUID showIfQuestionId, String showIfAnswer,
+                                  BigDecimal numberMin, BigDecimal numberMax, SurveyDateMode dateMode) {
     }
 }
