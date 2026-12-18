@@ -172,11 +172,11 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
           Clear all
         </button>
       </div>
-      <ul>
+      <ul className="flex flex-col gap-1.5 bg-sunken py-1.5">
         {week.map((ranges, day) => {
           const problem = dayProblem(ranges);
           return (
-            <li key={DAY_NAMES[day]} className="px-4 py-3 odd:bg-hover">
+            <li key={DAY_NAMES[day]} className="bg-elevated px-4 py-3">
               <div className="flex items-center justify-between">
                 <span className="text-[15px] font-bold">{DAY_NAMES[day]}</span>
                 <div className="flex items-center gap-1">
