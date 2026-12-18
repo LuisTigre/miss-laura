@@ -286,7 +286,6 @@ export default function GroupSheet({
                         <span className="block truncate text-[14px] font-semibold">{s.name}</span>
                         <span className="block text-[12px] text-text-dimmed">
                           Catalog price {formatMoney(s.priceCents, s.currency)}
-                          {s.schedulingMode === 'FIXED_SLOTS' ? ' · fixed times' : ' · open windows'}
                         </span>
                       </span>
                     </label>

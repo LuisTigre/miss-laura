@@ -59,7 +59,6 @@ export default function ServicesPage() {
                 <span className="block text-[12px] text-text-dimmed">
                   {formatDuration(service.durationMinutes)} · {formatMoney(service.priceCents, service.currency)}
                   {service.depositCents > 0 && ` · ${formatMoney(service.depositCents, service.currency)} deposit`}
-                  {` · ${service.schedulingMode === 'FIXED_SLOTS' ? 'Fixed times' : 'Open windows'}`}
                   {!service.active && ' · Hidden'}
                 </span>
               </span>

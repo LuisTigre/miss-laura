@@ -33,6 +33,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -306,6 +307,12 @@ class OwnerAppointmentIT {
     @Test
     void ownerAvailabilityIgnoresMinimumNoticeAndExcludesTheMovedAppointment() throws Exception {
         String id = createAndGetId(TUESDAY_9, "Anna", "600100200");
+        // Without a service the owner's free times are the group's time slots.
+        mvc.perform(put("/api/owner/groups/" + fixture.group().id() + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"slots": [{"dayOfWeek": 1, "startTime": "10:00", "endTime": "12:00"},
+                                           {"dayOfWeek": 2, "startTime": "09:00", "endTime": "11:00"}]}"""))
+                .andExpect(status().isOk());
 
         // Monday 10:00 Warsaw is two hours from "now": not for the public, but fine for the owner.
         mvc.perform(get("/api/owner/availability?groupId=" + fixture.group().id() + "&durationMinutes=120&from=2027-01-04&to=2027-01-05").with(Users.owner()))

@@ -5,7 +5,6 @@ import BlockSheet from '../../components/owner/BlockSheet';
 import OverrideSheet from '../../components/owner/OverrideSheet';
 import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
 import WeeklySlots from '../../components/owner/WeeklySlots';
-import WeeklyWindows from '../../components/owner/WeeklyWindows';
 import Button from '../../components/ui/Button';
 import Chips from '../../components/ui/Chips';
 import EmptyState from '../../components/ui/EmptyState';
@@ -41,7 +40,7 @@ export default function AvailabilityPage() {
     <div className="mx-auto w-full max-w-3xl pb-6">
       <div className="px-4 pt-4">
         <SectionLabel>Group</SectionLabel>
-        <p className="mb-2 mt-1 text-[13px] text-text-dimmed">Each group has its own time slots and open windows.</p>
+        <p className="mb-2 mt-1 text-[13px] text-text-dimmed">Each group has its own time slots. Clients can only book these slots.</p>
         {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
         {groups.loading && !groups.data && <Spinner />}
         {group && (
@@ -72,11 +71,6 @@ export default function AvailabilityPage() {
           </div>
           <WeeklySlots key={`slots-${group.id}`} groupId={group.id} />
 
-          <div className="px-4 pb-2 pt-6">
-            <SectionLabel>Open windows</SectionLabel>
-            <p className="mt-1 text-[13px] text-text-dimmed">For flexible services and time-only bookings. Add two ranges for a lunch break.</p>
-          </div>
-          <WeeklyWindows key={`windows-${group.id}`} groupId={group.id} />
 
           <div className="flex items-center justify-between px-4 pb-2 pt-6">
             <SectionLabel>Changes for a date</SectionLabel>

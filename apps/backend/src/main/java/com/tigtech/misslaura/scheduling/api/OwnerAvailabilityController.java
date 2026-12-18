@@ -70,7 +70,7 @@ public class OwnerAvailabilityController {
         }
         ClientGroupView group = groups.get(groupId);
         EffectiveBookingRules effective = rules.forLink(group, null, null);
-        SchedulingMode mode = SchedulingMode.FLEXIBLE;
+        SchedulingMode mode = SchedulingMode.FIXED_SLOTS;
         int duration = effective.timeOnlyDurationMinutes();
         if (serviceId != null) {
             ServiceView service = catalog.get(serviceId);

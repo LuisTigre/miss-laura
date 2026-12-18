@@ -23,7 +23,6 @@ import type {
   Group,
   GroupInput,
   GroupServiceRow,
-  HoursRange,
   LinkInput,
   MoveCheck,
   PersonalLinkInput,
@@ -76,11 +75,6 @@ export const getGroupSlots = (groupId: string) =>
   api.get<{ slots: SlotTime[] }>(`/api/owner/groups/${groupId}/slots`).then((r) => r.data.slots);
 export const saveGroupSlots = (groupId: string, slots: SlotTime[]) =>
   api.put<{ slots: SlotTime[] }>(`/api/owner/groups/${groupId}/slots`, { slots }).then((r) => r.data.slots);
-export const getGroupWindows = (groupId: string) =>
-  api.get<{ windows: HoursRange[] }>(`/api/owner/groups/${groupId}/open-windows`).then((r) => r.data.windows);
-export const saveGroupWindows = (groupId: string, windows: HoursRange[]) =>
-  api.put<{ windows: HoursRange[] }>(`/api/owner/groups/${groupId}/open-windows`, { windows }).then((r) => r.data.windows);
-
 export const listSlotOverrides = (from: string, to: string, groupId?: string) =>
   api.get<SlotOverride[]>('/api/owner/slot-overrides', { params: { from, to, groupId } }).then((r) => r.data);
 export const saveSlotOverride = (date: string, groupId: string | null, closed: boolean, startTimes: string[]) =>
