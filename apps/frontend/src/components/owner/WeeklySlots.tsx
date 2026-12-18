@@ -103,7 +103,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
     const ok = await confirmDialog({
       title: "Repeat Monday's slots on all days?",
       message: "Every other day gets Monday's time slots in place of its own. Nothing changes for clients until you save.",
-      confirmLabel: 'Repeat all',
+      confirmLabel: 'Repeat to all',
       danger: false,
     });
     if (!ok) return;
@@ -147,17 +147,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
 
   return (
     <div>
-      <div className="flex justify-end gap-1 px-4 pb-2">
-        <button
-          type="button"
-          onClick={copyMonday}
-          disabled={week[0].length === 0}
-          aria-label="Repeat Monday's time slots on every day"
-          className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover disabled:opacity-40 disabled:hover:bg-transparent"
-        >
-          <span className="material-symbols-outlined text-[18px]">repeat</span>
-          Repeat all
-        </button>
+      <div className="flex justify-end px-4 pb-2">
         <button
           type="button"
           onClick={clearAll}
@@ -185,6 +175,17 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center">
+                  {day === 0 && ranges.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={copyMonday}
+                      aria-label="Repeat Monday's time slots on every day"
+                      className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">repeat</span>
+                      Repeat to all
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => update(day, [...ranges, nextSlot(ranges)])}
