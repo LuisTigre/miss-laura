@@ -149,7 +149,6 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                     value={range.endTime}
                     onChange={(v) => update(day, ranges.map((r, j) => (j === i ? { ...r, endTime: v } : r)))}
                   />
-                  <span className="min-w-[4.5rem] text-[12px] font-semibold text-text-dimmed">{length(range)}</span>
                   <button
                     type="button"
                     aria-label={`Remove time slot ${range.startTime} – ${range.endTime} on ${DAY_NAMES[day]}`}
@@ -158,6 +157,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                   >
                     <span className="material-symbols-outlined text-[20px]">delete</span>
                   </button>
+                  {length(range) && <span className="w-full text-[12px] font-semibold text-text-dimmed">{length(range)}</span>}
                 </div>
               ))}
               {problem && <p className="mt-2 text-[12px] font-semibold text-danger">Fix this: {problem}</p>}
