@@ -1,6 +1,12 @@
 package com.tigtech.misslaura.scheduling.application;
 
 import com.tigtech.misslaura.catalog.application.ClientGroupService;
+import com.tigtech.misslaura.catalog.domain.ClientGroupView;
+import com.tigtech.misslaura.scheduling.domain.DefaultSlot;
+import com.tigtech.misslaura.scheduling.domain.SlotEdit;
+import com.tigtech.misslaura.scheduling.domain.SlotRuleEdit;
+import com.tigtech.misslaura.scheduling.infrastructure.GroupSlotRuleEntity;
+import com.tigtech.misslaura.scheduling.infrastructure.GroupSlotRuleRepository;
 import com.tigtech.misslaura.scheduling.domain.SlotOverride;
 import com.tigtech.misslaura.scheduling.domain.SlotOverrideView;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
@@ -19,12 +25,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.UUID;
 
-/** The fixed slots, open windows and date overrides of each client group. */
+/** The fixed slots (the Default group's, and each other group's restrictions on them), open windows and date overrides. */
 @Service
 public class SlotService {
 
@@ -32,36 +44,152 @@ public class SlotService {
     private final OpenWindowRepository windows;
     private final SlotOverrideRepository overrides;
     private final ClientGroupService groups;
+    private final GroupSlotRuleRepository rules;
 
     public SlotService(SlotTemplateRepository templates, OpenWindowRepository windows, SlotOverrideRepository overrides,
-                       ClientGroupService groups) {
+                       ClientGroupService groups, GroupSlotRuleRepository rules) {
+        this.rules = rules;
         this.templates = templates;
         this.windows = windows;
         this.overrides = overrides;
         this.groups = groups;
     }
 
+    /**
+     * The fixed slots a group offers: the Default group's own slots, or for any other group the Default slots as its
+     * restrictions leave them (a slot turned off is gone, a shortened one keeps only its shorter range).
+     */
     @Transactional(readOnly = true)
     public List<WeeklyRange> fixedSlots(UUID groupId) {
-        return templates.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(groupId).stream()
-                .map(t -> new WeeklyRange(DayOfWeek.of(t.getDayOfWeek()), t.getStartTime(), t.getEndTime())).toList();
+        return slotsWithIds(groupId).stream().map(SlotEdit::range).toList();
     }
 
-    /** Replaces the whole week of fixed slots. Exact duplicates are merged; slots on the same day must not overlap. */
+    /** As {@link #fixedSlots}, each with the id of the Default slot it comes from. */
+    @Transactional(readOnly = true)
+    public List<SlotEdit> slotsWithIds(UUID groupId) {
+        ClientGroupView group = groups.get(groupId);
+        if (group.defaultGroup() || groups.defaultGroup().isEmpty()) {
+            return templates.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(groupId).stream().map(SlotService::edit).toList();
+        }
+        return defaultSlots(groupId).stream()
+                .flatMap(s -> s.offered().map(range -> new SlotEdit(s.slotId(), range)).stream()).toList();
+    }
+
+    /** Every Default slot, with what this group offers of it. For the Default group itself, every slot is whole. */
+    @Transactional(readOnly = true)
+    public List<DefaultSlot> defaultSlots(UUID groupId) {
+        ClientGroupView group = groups.get(groupId);
+        ClientGroupView base = groups.defaultGroup().orElse(group);
+        Map<UUID, GroupSlotRuleEntity> bySlot = group.defaultGroup() ? Map.of()
+                : rules.findByGroupId(groupId).stream().collect(Collectors.toMap(GroupSlotRuleEntity::getSlotId, r -> r, (a, b) -> b));
+        List<DefaultSlot> result = new ArrayList<>();
+        for (SlotTemplateEntity t : templates.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(base.id())) {
+            WeeklyRange range = edit(t).range();
+            GroupSlotRuleEntity rule = bySlot.get(t.getId());
+            if (rule == null) {
+                result.add(new DefaultSlot(t.getId(), range, true, range.start(), range.end()));
+            } else if (!rule.isEnabled()) {
+                result.add(new DefaultSlot(t.getId(), range, false, range.start(), range.end()));
+            } else {
+                // A Default slot made shorter later cuts the group's range with it.
+                LocalTime start = latest(rule.getStartTime(), range.start());
+                LocalTime end = earliest(rule.getEndTime(), range.end());
+                result.add(end.isAfter(start) ? new DefaultSlot(t.getId(), range, true, start, end)
+                        : new DefaultSlot(t.getId(), range, false, range.start(), range.end()));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Saves the Default group's slots: a slot with an id is changed in place (the groups' restrictions on it stay), one
+     * without is added, and a slot left out is removed with every restriction on it. Slots on one day must not overlap.
+     */
     @Transactional
-    public List<WeeklyRange> replaceFixedSlots(UUID groupId, List<WeeklyRange> slots) {
-        groups.get(groupId);
-        List<WeeklyRange> sorted = noOverlaps(slots.stream().distinct().toList(), "Time slots on the same day cannot overlap.");
-        templates.deleteByGroup(groupId);
-        for (WeeklyRange slot : sorted) {
-            SlotTemplateEntity entity = new SlotTemplateEntity();
+    public List<SlotEdit> replaceFixedSlots(UUID groupId, List<SlotEdit> slots) {
+        ClientGroupView group = groups.get(groupId);
+        if (!group.defaultGroup()) {
+            throw ApplicationException.badRequest(
+                    "Time slots are set on the Default group. This group follows them: turn its slots off or shorten them instead.");
+        }
+        Map<WeeklyRange, SlotEdit> unique = new LinkedHashMap<>();
+        for (SlotEdit slot : slots) {
+            unique.putIfAbsent(slot.range(), slot);
+        }
+        noOverlaps(List.copyOf(unique.keySet()), "Time slots on the same day cannot overlap.");
+        Map<UUID, SlotTemplateEntity> existing = templates.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(groupId).stream()
+                .collect(Collectors.toMap(SlotTemplateEntity::getId, t -> t));
+        Set<UUID> kept = new HashSet<>();
+        for (SlotEdit slot : unique.values()) {
+            if (slot.id() != null && existing.containsKey(slot.id())) {
+                kept.add(slot.id());
+            }
+        }
+        List<UUID> removed = existing.keySet().stream().filter(id -> !kept.contains(id)).toList();
+        if (!removed.isEmpty()) {
+            rules.deleteBySlots(removed);
+            templates.deleteAllByIdInBatch(removed);
+        }
+        Set<UUID> updated = new HashSet<>();
+        for (SlotEdit slot : unique.values()) {
+            SlotTemplateEntity entity = slot.id() != null && kept.contains(slot.id()) && updated.add(slot.id())
+                    ? templates.findById(slot.id()).orElseThrow() : new SlotTemplateEntity();
             entity.setGroupId(groupId);
-            entity.setDayOfWeek((short) slot.day().getValue());
-            entity.setStartTime(slot.start());
-            entity.setEndTime(slot.end());
+            entity.setDayOfWeek((short) slot.range().day().getValue());
+            entity.setStartTime(slot.range().start());
+            entity.setEndTime(slot.range().end());
             templates.save(entity);
         }
-        return fixedSlots(groupId);
+        templates.flush();
+        return slotsWithIds(groupId);
+    }
+
+    /**
+     * Saves which Default slots a group offers, and for each one on, the range inside it. A slot not sent keeps the
+     * whole Default slot. The Default group itself has no restrictions.
+     */
+    @Transactional
+    public List<DefaultSlot> replaceSlotRules(UUID groupId, List<SlotRuleEdit> edits) {
+        ClientGroupView group = groups.get(groupId);
+        if (group.defaultGroup()) {
+            throw ApplicationException.badRequest("The Default group has no restrictions: change its time slots instead.");
+        }
+        ClientGroupView base = groups.defaultGroup().orElseThrow(() -> ApplicationException.badRequest("Create the Default group first."));
+        Map<UUID, WeeklyRange> baseSlots = templates.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(base.id()).stream()
+                .collect(Collectors.toMap(SlotTemplateEntity::getId, t -> edit(t).range()));
+        Map<UUID, GroupSlotRuleEntity> wanted = new LinkedHashMap<>();
+        for (SlotRuleEdit e : edits) {
+            WeeklyRange range = baseSlots.get(e.slotId());
+            if (range == null) {
+                throw ApplicationException.badRequest("A Default time slot has changed meanwhile. Reload the page and try again.");
+            }
+            GroupSlotRuleEntity rule = new GroupSlotRuleEntity();
+            rule.setGroupId(groupId);
+            rule.setSlotId(e.slotId());
+            rule.setEnabled(e.enabled());
+            if (e.enabled()) {
+                LocalTime start = e.start() == null ? range.start() : e.start();
+                LocalTime end = e.end() == null ? range.end() : e.end();
+                if (!end.isAfter(start)) {
+                    throw ApplicationException.badRequest("Each time slot must end after it starts.");
+                }
+                if (start.isBefore(range.start()) || end.isAfter(range.end())) {
+                    throw ApplicationException.badRequest("A group's time slot must stay inside the Default slot (%s – %s)."
+                            .formatted(range.start(), range.end()));
+                }
+                if (start.equals(range.start()) && end.equals(range.end())) {
+                    wanted.remove(e.slotId());
+                    continue;
+                }
+                rule.setStartTime(start);
+                rule.setEndTime(end);
+            }
+            wanted.put(e.slotId(), rule);
+        }
+        rules.deleteByGroup(groupId);
+        rules.saveAll(wanted.values());
+        rules.flush();
+        return defaultSlots(groupId);
     }
 
     @Transactional(readOnly = true)
@@ -131,15 +259,17 @@ public class SlotService {
         overrides.deleteById(id);
     }
 
-    /** A duplicated group gets the same fixed slots and open windows (date overrides are one-offs and stay behind). */
+    /** A duplicated group gets the same restrictions on the Default slots and the same open windows (date overrides are one-offs and stay behind). */
     @EventListener
     void onGroupDuplicated(GroupDuplicated event) {
-        for (SlotTemplateEntity t : templates.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(event.sourceGroupId())) {
-            SlotTemplateEntity copy = new SlotTemplateEntity();
+        for (GroupSlotRuleEntity r : rules.findByGroupId(event.sourceGroupId())) {
+            GroupSlotRuleEntity copy = new GroupSlotRuleEntity();
             copy.setGroupId(event.newGroupId());
-            copy.setDayOfWeek(t.getDayOfWeek());
-            copy.setStartTime(t.getStartTime());
-            templates.save(copy);
+            copy.setSlotId(r.getSlotId());
+            copy.setEnabled(r.isEnabled());
+            copy.setStartTime(r.getStartTime());
+            copy.setEndTime(r.getEndTime());
+            rules.save(copy);
         }
         for (OpenWindowEntity w : windows.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(event.sourceGroupId())) {
             OpenWindowEntity copy = new OpenWindowEntity();
@@ -149,6 +279,18 @@ public class SlotService {
             copy.setEndTime(w.getEndTime());
             windows.save(copy);
         }
+    }
+
+    private static SlotEdit edit(SlotTemplateEntity t) {
+        return new SlotEdit(t.getId(), new WeeklyRange(DayOfWeek.of(t.getDayOfWeek()), t.getStartTime(), t.getEndTime()));
+    }
+
+    private static LocalTime latest(LocalTime a, LocalTime b) {
+        return a == null ? b : a.isAfter(b) ? a : b;
+    }
+
+    private static LocalTime earliest(LocalTime a, LocalTime b) {
+        return a == null ? b : a.isBefore(b) ? a : b;
     }
 
     private static List<WeeklyRange> noOverlaps(List<WeeklyRange> ranges, String message) {

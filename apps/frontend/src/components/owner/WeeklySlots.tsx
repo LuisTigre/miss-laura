@@ -9,9 +9,10 @@ import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
 import TimeField from '../ui/TimeField';
 import { confirmDialog } from '../Shared/confirmDialog';
-import DayMenu from './DayMenu';
 
 interface Range {
+  /** The saved slot's id, so a change keeps the groups' restrictions on it. */
+  id?: string;
   startTime: string;
   endTime: string;
 }
@@ -23,12 +24,12 @@ const toTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart
 
 function toWeek(slots: SlotTime[]): Week {
   const week: Week = Array.from({ length: 7 }, () => []);
-  for (const s of slots) week[s.dayOfWeek - 1].push({ startTime: s.startTime.slice(0, 5), endTime: s.endTime.slice(0, 5) });
+  for (const s of slots) week[s.dayOfWeek - 1].push({ id: s.id, startTime: s.startTime.slice(0, 5), endTime: s.endTime.slice(0, 5) });
   return week.map((day) => day.sort((a, b) => a.startTime.localeCompare(b.startTime)));
 }
 
 function fromWeek(week: Week): SlotTime[] {
-  return week.flatMap((day, i) => day.map((r) => ({ dayOfWeek: i + 1, startTime: r.startTime, endTime: r.endTime })));
+  return week.flatMap((day, i) => day.map((r) => ({ id: r.id, dayOfWeek: i + 1, startTime: r.startTime, endTime: r.endTime })));
 }
 
 /** "6 h", "4 h 30 min": how long some minutes last. */
@@ -68,8 +69,8 @@ function isBad(ranges: Range[], i: number): boolean {
 }
 
 /**
- * The weekly time slots of a group, for services on fixed times. Each slot is a range (for example 10:00 – 16:00): a
- * client picks a slot and her booking holds the whole range on the calendar.
+ * The Default group's weekly time slots, which every other group follows. Each slot is a range (for example
+ * 10:00 – 16:00): a client picks a slot and her booking holds the whole range on the calendar.
  */
 export default function WeeklySlots({ groupId }: { groupId: string }) {
   const loaded = useAsync(() => getGroupSlots(groupId), `slots-week:${groupId}`);
@@ -97,9 +98,18 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
     setJustSaved(false);
     setError(null);
   };
-  const copyToWeek = (day: number) => {
-    setWeek(week.map(() => week[day].map((r) => ({ ...r }))));
+  /** Monday's slots on every day. Monday keeps its own slots; the other days get new ones. */
+  const copyMonday = async () => {
+    const ok = await confirmDialog({
+      title: 'Copy Monday to all days?',
+      message: "Every other day gets Monday's time slots in place of its own. Nothing changes for clients until you save.",
+      confirmLabel: 'Copy to all days',
+      danger: false,
+    });
+    if (!ok) return;
+    setWeek(week.map((ranges, day) => (day === 0 ? ranges : week[0].map((r) => ({ startTime: r.startTime, endTime: r.endTime })))));
     setJustSaved(false);
+    setError(null);
   };
   const dirty = JSON.stringify(week) !== saved;
 
@@ -137,7 +147,16 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
 
   return (
     <div>
-      <div className="flex justify-end px-4 pb-2">
+      <div className="flex justify-end gap-1 px-4 pb-2">
+        <button
+          type="button"
+          onClick={copyMonday}
+          disabled={week[0].length === 0}
+          className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover disabled:opacity-40 disabled:hover:bg-transparent"
+        >
+          <span className="material-symbols-outlined text-[18px]">content_copy</span>
+          Copy Monday to all days
+        </button>
         <button
           type="button"
           onClick={clearAll}
@@ -149,12 +168,12 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
           Clear all
         </button>
       </div>
-      <ul className="flex flex-col gap-2 bg-sunken py-2">
+      <ul className="divide-y divide-hud-border border-y border-hud-border">
         {week.map((ranges, day) => {
           const problem = dayProblem(ranges);
           const total = ranges.reduce((sum, r) => sum + Math.max(minutesOf(r), 0), 0);
           return (
-            <li key={DAY_NAMES[day]} className="bg-elevated px-4 pb-3 pt-2.5">
+            <li key={DAY_NAMES[day]} className="px-4 pb-3 pt-2.5">
               <div className="flex min-h-9 items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[15px] font-bold leading-tight">{DAY_NAMES[day]}</p>
@@ -174,7 +193,6 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     Add
                   </button>
-                  <DayMenu day={DAY_NAMES[day]} disabled={ranges.length === 0} onCopyToWeek={() => copyToWeek(day)} />
                 </div>
               </div>
               {ranges.length > 0 && (
@@ -183,7 +201,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                     <div
                       key={i}
                       className={`flex h-12 items-center gap-1 rounded-xl border bg-sunken pl-2 pr-1 ${
-                        isBad(ranges, i) ? 'border-danger/60' : 'border-transparent'
+                        isBad(ranges, i) ? 'border-danger/60' : 'border-hud-border'
                       }`}
                     >
                       <TimeField

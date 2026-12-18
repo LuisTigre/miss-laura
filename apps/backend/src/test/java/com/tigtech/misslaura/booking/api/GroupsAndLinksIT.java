@@ -88,14 +88,18 @@ class GroupsAndLinksIT {
         return JsonPath.read(json, "$.id");
     }
 
+    /** A group offering the service; the first one is the Default group and sets the slots every other group follows. */
     private String newGroup(String name, String calendarId) throws Exception {
-        String group = id(owner(post("/api/owner/groups"), """
+        String created = owner(post("/api/owner/groups"), """
                 {"name": "%s", "color": "#16a34a", "description": "", "priority": 0, "active": true, "calendarId": "%s", "rules": {}}"""
-                .formatted(name, calendarId)));
+                .formatted(name, calendarId));
+        String group = id(created);
         owner(put("/api/owner/groups/" + group + "/services"), """
                 {"services": [{"serviceId": "%s"}]}""".formatted(serviceId));
-        owner(put("/api/owner/groups/" + group + "/slots"), """
-                {"slots": [{"dayOfWeek": 2, "startTime": "10:00", "endTime": "13:00"}, {"dayOfWeek": 2, "startTime": "14:00", "endTime": "17:00"}]}""");
+        if (JsonPath.<Boolean>read(created, "$.defaultGroup")) {
+            owner(put("/api/owner/groups/" + group + "/slots"), """
+                    {"slots": [{"dayOfWeek": 2, "startTime": "10:00", "endTime": "13:00"}, {"dayOfWeek": 2, "startTime": "14:00", "endTime": "17:00"}]}""");
+        }
         return group;
     }
 
@@ -131,26 +135,67 @@ class GroupsAndLinksIT {
 
     @Test
     void deletingAGroupTakesItsLinksAndSlotsButKeepsItsAppointments() throws Exception {
-        book(linkA, TEN, "Ama Mensah", "+48 600 100 200").andExpect(status().isCreated());
+        book(linkB, TEN, "Ama Mensah", "+48 600 100 200").andExpect(status().isCreated());
 
-        mvc.perform(delete("/api/owner/groups/" + groupA).with(Users.owner())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/owner/groups/" + groupB).with(Users.owner())).andExpect(status().isNoContent());
 
-        mvc.perform(get("/api/owner/groups/" + groupA).with(Users.owner())).andExpect(status().isNotFound());
-        mvc.perform(get("/api/public/links/" + linkA)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/owner/groups/" + groupB).with(Users.owner())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/public/links/" + linkB)).andExpect(status().isNotFound());
         // The appointment stays; on Postgres its group and link become null (checked against the migrations by hand).
         Object kept = entityManager.createNativeQuery("SELECT count(*) FROM booking.appointment").getSingleResult();
         assertThat(((Number) kept).longValue()).isEqualTo(1);
-        free(linkB).andExpect(status().isOk());
+        free(linkA).andExpect(status().isOk());
     }
 
     @Test
-    void theLastGroupCannotBeDeleted() throws Exception {
-        String body = mvc.perform(get("/api/owner/groups").with(Users.owner())).andReturn().getResponse().getContentAsString();
-        java.util.List<String> ids = JsonPath.read(body, "$[*].id");
-        for (String id : ids.subList(0, ids.size() - 1)) {
-            mvc.perform(delete("/api/owner/groups/" + id).with(Users.owner())).andExpect(status().isNoContent());
-        }
-        mvc.perform(delete("/api/owner/groups/" + ids.get(ids.size() - 1)).with(Users.owner())).andExpect(status().isConflict());
+    void theDefaultGroupCannotBeDeleted() throws Exception {
+        mvc.perform(get("/api/owner/groups/" + groupA).with(Users.owner())).andExpect(jsonPath("$.defaultGroup").value(true));
+        mvc.perform(get("/api/owner/groups/" + groupB).with(Users.owner())).andExpect(jsonPath("$.defaultGroup").value(false));
+        mvc.perform(delete("/api/owner/groups/" + groupA).with(Users.owner())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void otherGroupsFollowTheDefaultSlotsWithTheirOwnRestrictions() throws Exception {
+        // Group B starts with both Default slots; it cannot set slots of its own.
+        free(linkB).andExpect(jsonPath("$.days['" + DAY + "']", hasItem(TEN))).andExpect(jsonPath("$.days['" + DAY + "']", hasItem(TWO_PM)));
+        send(put("/api/owner/groups/" + groupB + "/slots"), "{\"slots\": []}").andExpect(status().isBadRequest());
+
+        String rules = mvc.perform(get("/api/owner/groups/" + groupB + "/slot-rules").with(Users.owner()))
+                .andExpect(jsonPath("$.slots", hasSize(2))).andReturn().getResponse().getContentAsString();
+        String morning = JsonPath.read(rules, "$.slots[0].slotId");
+        String afternoon = JsonPath.read(rules, "$.slots[1].slotId");
+
+        // Outside the Default slot is refused; the morning is shortened to 11:00-12:00 and the afternoon turned off.
+        send(put("/api/owner/groups/" + groupB + "/slot-rules"), """
+                {"slots": [{"slotId": "%s", "enabled": true, "startTime": "09:00", "endTime": "12:00"}]}""".formatted(morning))
+                .andExpect(status().isBadRequest());
+        send(put("/api/owner/groups/" + groupB + "/slot-rules"), """
+                {"slots": [{"slotId": "%s", "enabled": true, "startTime": "11:00", "endTime": "12:00"},
+                           {"slotId": "%s", "enabled": false}]}""".formatted(morning, afternoon))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slots[0].startTime").value("11:00"))
+                .andExpect(jsonPath("$.slots[1].enabled").value(false));
+        free(linkB).andExpect(jsonPath("$.slots['" + DAY + "']", hasSize(1)))
+                .andExpect(jsonPath("$.slots['" + DAY + "'][0].startAt").value("2027-01-05T10:00:00Z"))
+                .andExpect(jsonPath("$.slots['" + DAY + "'][0].endAt").value("2027-01-05T11:00:00Z"));
+
+        // Moving the Default morning slot in place keeps the restriction, cut to the new range; group A is unaffected.
+        send(put("/api/owner/groups/" + groupA + "/slots"), """
+                {"slots": [{"id": "%s", "dayOfWeek": 2, "startTime": "11:30", "endTime": "13:00"},
+                           {"id": "%s", "dayOfWeek": 2, "startTime": "14:00", "endTime": "17:00"}]}""".formatted(morning, afternoon))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/owner/groups/" + groupB + "/slots").with(Users.owner()))
+                .andExpect(jsonPath("$.slots", hasSize(1)))
+                .andExpect(jsonPath("$.slots[0].startTime").value("11:30"))
+                .andExpect(jsonPath("$.slots[0].endTime").value("12:00"));
+        free(linkA).andExpect(jsonPath("$.days['" + DAY + "']", hasItem(TWO_PM)));
+
+        // Removing a Default slot removes it from every group.
+        send(put("/api/owner/groups/" + groupA + "/slots"), """
+                {"slots": [{"id": "%s", "dayOfWeek": 2, "startTime": "14:00", "endTime": "17:00"}]}""".formatted(afternoon))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/owner/groups/" + groupB + "/slot-rules").with(Users.owner())).andExpect(jsonPath("$.slots", hasSize(1)));
+        free(linkB).andExpect(jsonPath("$.slots['" + DAY + "']", empty()));
     }
 
     @Test

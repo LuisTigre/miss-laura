@@ -11,6 +11,8 @@ public interface ClientGroupRepository extends JpaRepository<ClientGroupEntity, 
 
     List<ClientGroupEntity> findAllByOrderBySortOrderAscNameAsc();
 
+    java.util.Optional<ClientGroupEntity> findFirstByDefaultGroupTrue();
+
     Optional<ClientGroupEntity> findBySlug(String slug);
 
     boolean existsBySlug(String slug);

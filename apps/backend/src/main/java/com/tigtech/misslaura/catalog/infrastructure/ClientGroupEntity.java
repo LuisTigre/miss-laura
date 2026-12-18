@@ -48,6 +48,10 @@ public class ClientGroupEntity {
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
+    /** The one group whose time slots every other group follows. */
+    @Column(name = "is_default", nullable = false)
+    private boolean defaultGroup;
+
     @Column(name = "calendar_id", nullable = false)
     private UUID calendarId;
 
@@ -74,6 +78,6 @@ public class ClientGroupEntity {
 
     public ClientGroupView toView() {
         return new ClientGroupView(id, name, slug, color, description, priority, active, sortOrder, calendarId,
-                getRules().toRuleSet(), createdAt);
+                getRules().toRuleSet(), createdAt, defaultGroup);
     }
 }

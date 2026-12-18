@@ -200,6 +200,8 @@ export interface HoursRange {
 
 /** A fixed time slot: a booking on it holds the whole range, from startTime to endTime. */
 export interface SlotTime {
+  /** The slot's id, sent back to change a Default slot in place; absent on a new slot. */
+  id?: string;
   /** 1 = Monday ... 7 = Sunday */
   dayOfWeek: number;
   startTime: string;
@@ -302,6 +304,17 @@ export interface GroupServiceRow {
   depositCents: number | null;
 }
 
+/** One Default slot as a group sees it: whether the group offers it, and the part it offers. */
+export interface DefaultSlot {
+  slotId: string;
+  dayOfWeek: number;
+  defaultStartTime: string;
+  defaultEndTime: string;
+  enabled: boolean;
+  startTime: string;
+  endTime: string;
+}
+
 export interface Group {
   id: string;
   name: string;
@@ -316,6 +329,8 @@ export interface Group {
   inherited: EffectiveRules;
   services: GroupServiceRow[];
   createdAt: string;
+  /** The group that holds the owner's time slots; every other group follows them. */
+  defaultGroup: boolean;
 }
 
 export interface GroupInput {

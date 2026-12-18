@@ -4,9 +4,10 @@ import type { SlotOverride, TimeBlock } from '../../api/types';
 import BlockSheet from '../../components/owner/BlockSheet';
 import OverrideSheet from '../../components/owner/OverrideSheet';
 import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
+import GroupSlotRules from '../../components/owner/GroupSlotRules';
 import WeeklySlots from '../../components/owner/WeeklySlots';
 import Button from '../../components/ui/Button';
-import Chips from '../../components/ui/Chips';
+import { inputClass } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import SectionLabel from '../../components/ui/SectionLabel';
@@ -27,8 +28,9 @@ export default function AvailabilityPage() {
 
   useHeaderAction('Add time off', () => setAdding(true));
 
-  const groupList = groups.data ?? [];
-  const group = groupList.find((g) => g.id === pickedGroup) ?? groupList.find((g) => g.active) ?? groupList[0];
+  // Default first: every other group follows its time slots.
+  const groupList = [...(groups.data ?? [])].sort((a, b) => Number(b.defaultGroup) - Number(a.defaultGroup));
+  const group = groupList.find((g) => g.id === pickedGroup) ?? groupList[0];
   const calendar = calendars.data?.find((c) => c.id === group?.calendarId);
   const overrides = useAsync(
     () => (group ? listSlotOverrides(todayKey(), addDays(todayKey(), 731), group.id) : Promise.resolve([])),
@@ -40,19 +42,30 @@ export default function AvailabilityPage() {
     <div className="mx-auto w-full max-w-3xl pb-6">
       <div className="px-4 pt-4">
         <SectionLabel>Group</SectionLabel>
-        <p className="mb-2 mt-1 text-[13px] text-text-dimmed">Each group has its own time slots. Clients can only book these slots.</p>
+        <p className="mb-2 mt-1 text-[13px] text-text-dimmed">
+          Set your hours on Default. Every other group follows them, and can only turn slots off or make them shorter.
+        </p>
         {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
         {groups.loading && !groups.data && <Spinner />}
         {group && (
-          <>
-            <Chips
-              label="Group"
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full" style={{ background: group.color }} aria-hidden />
+            <select
+              aria-label="Group"
+              className={`${inputClass} appearance-none pl-9 pr-10 font-semibold`}
               value={group.id}
-              onChange={setPickedGroup}
-              options={groupList.map((g) => ({ value: g.id, label: g.name, color: g.color }))}
-            />
-            <p className="mt-2 text-[12px] text-text-dimmed">Books into the calendar {calendar?.name ?? '…'}.</p>
-          </>
+              onChange={(e) => setPickedGroup(e.target.value)}
+            >
+              {groupList.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                  {g.defaultGroup ? ' (your hours)' : ''}
+                  {!g.active ? ' (inactive)' : ''}
+                </option>
+              ))}
+            </select>
+            <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-dimmed">expand_more</span>
+          </div>
         )}
         {groups.data && groupList.length === 0 && (
           <EmptyState icon="diversity_3" title="No groups yet">
@@ -66,10 +79,16 @@ export default function AvailabilityPage() {
           <div className="px-4 pb-2 pt-6">
             <SectionLabel>Time slots</SectionLabel>
             <p className="mt-1 text-[13px] text-text-dimmed">
-              For services on fixed times. Each slot has a start and an end: a client picks a slot, and her booking holds the whole slot.
+              {group.defaultGroup
+                ? 'Your hours. A client picks a slot, and her booking holds the whole slot. Every group follows these slots.'
+                : `${group.name} follows your Default slots. Turn off what ${group.name} cannot book, or make a slot shorter.`}
             </p>
           </div>
-          <WeeklySlots key={`slots-${group.id}`} groupId={group.id} />
+          {group.defaultGroup ? (
+            <WeeklySlots key={`slots-${group.id}`} groupId={group.id} />
+          ) : (
+            <GroupSlotRules key={`rules-${group.id}`} groupId={group.id} groupName={group.name} />
+          )}
 
 
           <div className="flex items-center justify-between px-4 pb-2 pt-6">

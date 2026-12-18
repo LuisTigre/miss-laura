@@ -76,14 +76,16 @@ public class OwnerGroupController {
             RuleBody rules,
             RuleBody inherited,
             List<GroupServiceBody> services,
-            Instant createdAt
+            Instant createdAt,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "The group whose time slots every other group follows")
+            boolean defaultGroup
     ) {
     }
 
     private GroupResponse respond(ClientGroupView g) {
         List<GroupServiceBody> services = groups.servicesOf(g.id()).stream().map(OwnerGroupController::body).toList();
         return new GroupResponse(g.id(), g.name(), g.slug(), g.color(), g.description(), g.priority(), g.active(), g.sortOrder(),
-                g.calendarId(), RuleBody.of(g.rules()), RuleBody.of(rules.inheritedByGroup()), services, g.createdAt());
+                g.calendarId(), RuleBody.of(g.rules()), RuleBody.of(rules.inheritedByGroup()), services, g.createdAt(), g.defaultGroup());
     }
 
     private static GroupServiceBody body(GroupServiceView s) {
@@ -120,7 +122,7 @@ public class OwnerGroupController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete a group with its links, services and time slots",
-            description = "Booked appointments stay. Clients of the group are left without a group. The last group cannot be deleted.")
+            description = "Booked appointments stay. Clients of the group are left without a group. The Default group cannot be deleted.")
     public void delete(@PathVariable UUID id) {
         groups.delete(id);
     }

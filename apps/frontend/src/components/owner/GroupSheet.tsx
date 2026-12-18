@@ -244,6 +244,7 @@ export default function GroupSheet({
             <Field label="Description (only you see it)">
               <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
             </Field>
+            {calendarList.length > 1 && (
             <Field label="Calendar" hint="The diary this group books into. Two groups on one calendar can never double-book each other.">
               <select className={inputClass} value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
                 {calendarList.map((c) => (
@@ -254,6 +255,7 @@ export default function GroupSheet({
                 ))}
               </select>
             </Field>
+            )}
             {move && move.overlaps.length === 0 && move.upcomingCount > 0 && (
               <p className="rounded-xl bg-hover px-3.5 py-2.5 text-[13px] text-text-dimmed">
                 {move.upcomingCount} upcoming {move.upcomingCount === 1 ? 'appointment' : 'appointments'} will move to {calendarName}.

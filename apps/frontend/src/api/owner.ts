@@ -20,6 +20,7 @@ import type {
   LoyaltySettings,
   ClientPrice,
   ClientRules,
+  DefaultSlot,
   Group,
   GroupInput,
   GroupServiceRow,
@@ -74,6 +75,10 @@ export const checkCalendarMove = (groupId: string, calendarId: string) =>
 
 export const getGroupSlots = (groupId: string) =>
   api.get<{ slots: SlotTime[] }>(`/api/owner/groups/${groupId}/slots`).then((r) => r.data.slots);
+export const getSlotRules = (groupId: string) =>
+  api.get<{ slots: DefaultSlot[] }>(`/api/owner/groups/${groupId}/slot-rules`).then((r) => r.data.slots);
+export const saveSlotRules = (groupId: string, slots: { slotId: string; enabled: boolean; startTime: string | null; endTime: string | null }[]) =>
+  api.put<{ slots: DefaultSlot[] }>(`/api/owner/groups/${groupId}/slot-rules`, { slots }).then((r) => r.data.slots);
 export const saveGroupSlots = (groupId: string, slots: SlotTime[]) =>
   api.put<{ slots: SlotTime[] }>(`/api/owner/groups/${groupId}/slots`, { slots }).then((r) => r.data.slots);
 export const listSlotOverrides = (from: string, to: string, groupId?: string) =>

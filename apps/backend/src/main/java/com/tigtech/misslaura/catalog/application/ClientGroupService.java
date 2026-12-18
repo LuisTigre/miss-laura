@@ -79,6 +79,12 @@ public class ClientGroupService {
         return find(id).orElseThrow(() -> ApplicationException.notFound("Group not found."));
     }
 
+    /** The group whose time slots every other group follows, if there is any group yet. */
+    @Transactional(readOnly = true)
+    public Optional<ClientGroupView> defaultGroup() {
+        return groups.findFirstByDefaultGroupTrue().map(ClientGroupEntity::toView);
+    }
+
     @Transactional(readOnly = true)
     public List<ClientGroupView> onCalendar(UUID calendarId) {
         return groups.findByCalendarId(calendarId).stream().map(ClientGroupEntity::toView).toList();
@@ -103,6 +109,7 @@ public class ClientGroupService {
         ClientGroupEntity entity = new ClientGroupEntity();
         apply(entity, command, null);
         entity.setSortOrder(groups.maxSortOrder() + 1);
+        entity.setDefaultGroup(groups.findFirstByDefaultGroupTrue().isEmpty());
         return groups.save(entity).toView();
     }
 
@@ -145,14 +152,14 @@ public class ClientGroupService {
 
     /**
      * Deletes a group with its booking links (personal links included), services, time slots and loyalty terms.
-     * Appointments already booked stay, without the group; its clients and segments are left without a group. The last
-     * group cannot go: clients without a group book on the first one.
+     * Appointments already booked stay, without the group; its clients and segments are left without a group. The Default
+     * group cannot go: every other group's time slots come from it.
      */
     @Transactional
     public void delete(UUID id) {
         ClientGroupEntity entity = groups.findById(id).orElseThrow(() -> ApplicationException.notFound("Group not found."));
-        if (groups.count() <= 1) {
-            throw ApplicationException.conflict("Keep at least one group. Add another group before deleting this one.");
+        if (entity.isDefaultGroup()) {
+            throw ApplicationException.conflict("The Default group cannot be deleted: every other group's time slots come from it.");
         }
         links.deleteAll(links.findByGroupIdOrderBySortOrderAscNameAsc(id));
         links.flush();

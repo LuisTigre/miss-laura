@@ -1,7 +1,10 @@
 package com.tigtech.misslaura.scheduling.api;
 
 import com.tigtech.misslaura.scheduling.application.SlotService;
+import com.tigtech.misslaura.scheduling.domain.DefaultSlot;
+import com.tigtech.misslaura.scheduling.domain.SlotEdit;
 import com.tigtech.misslaura.scheduling.domain.SlotOverrideView;
+import com.tigtech.misslaura.scheduling.domain.SlotRuleEdit;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +47,7 @@ public class OwnerSlotController {
     }
 
     public record SlotBody(
+            @Schema(description = "The slot's id; send it back to change a slot in place, leave it out for a new one") UUID id,
             @Schema(description = "1 = Monday ... 7 = Sunday") @Min(1) @Max(7) int dayOfWeek,
             @Schema(example = "10:00") @NotBlank String startTime,
             @Schema(description = "A booking on this slot holds the whole range", example = "16:00") @NotBlank String endTime
@@ -54,6 +58,24 @@ public class OwnerSlotController {
     }
 
     public record SlotsResponse(List<SlotBody> slots) {
+    }
+
+    public record SlotRuleBody(
+            @NotNull UUID slotId,
+            @Schema(description = "False: the group does not offer this Default slot") boolean enabled,
+            @Schema(description = "A later start inside the Default slot; null keeps the Default start", example = "10:00") String startTime,
+            @Schema(description = "An earlier end inside the Default slot; null keeps the Default end", example = "14:00") String endTime
+    ) {
+    }
+
+    public record SlotRulesRequest(@NotNull List<@Valid SlotRuleBody> slots) {
+    }
+
+    public record DefaultSlotBody(UUID slotId, int dayOfWeek, String defaultStartTime, String defaultEndTime, boolean enabled,
+                                  String startTime, String endTime) {
+    }
+
+    public record SlotRulesResponse(List<DefaultSlotBody> slots) {
     }
 
     public record WindowBody(
@@ -86,17 +108,37 @@ public class OwnerSlotController {
     }
 
     @GetMapping("/groups/{groupId}/slots")
-    @Operation(summary = "The fixed time slots of a group, per weekday", description = "Start and end, as wall-clock times in the business time zone.")
+    @Operation(summary = "The fixed time slots a group offers, per weekday",
+            description = "The Default group's own slots, or another group's Default slots as its restrictions leave them. "
+                    + "Start and end are wall-clock times in the business time zone; the id is the Default slot's.")
     public SlotsResponse slots(@PathVariable UUID groupId) {
-        return respondSlots(slots.fixedSlots(groupId));
+        return respondSlots(slots.slotsWithIds(groupId));
     }
 
     @PutMapping("/groups/{groupId}/slots")
-    @Operation(summary = "Replace the fixed time slots of a group", description = "Slots on the same day must not overlap.")
+    @Operation(summary = "Save the Default group's time slots",
+            description = "Slots on the same day must not overlap. A slot sent with its id is changed in place and keeps the groups' "
+                    + "restrictions on it; a slot left out is removed. Other groups follow these slots and cannot set their own.")
     public SlotsResponse replaceSlots(@PathVariable UUID groupId, @Valid @RequestBody SlotsRequest request) {
-        List<WeeklyRange> ranges = request.slots().stream().map(s -> range(s.dayOfWeek(), s.startTime(), s.endTime(),
-                "Each time slot must end after it starts.")).toList();
-        return respondSlots(slots.replaceFixedSlots(groupId, ranges));
+        List<SlotEdit> edits = request.slots().stream().map(s -> new SlotEdit(s.id(), range(s.dayOfWeek(), s.startTime(), s.endTime(),
+                "Each time slot must end after it starts."))).toList();
+        return respondSlots(slots.replaceFixedSlots(groupId, edits));
+    }
+
+    @GetMapping("/groups/{groupId}/slot-rules")
+    @Operation(summary = "Every Default slot, with what this group offers of it")
+    public SlotRulesResponse slotRules(@PathVariable UUID groupId) {
+        return respondRules(slots.defaultSlots(groupId));
+    }
+
+    @PutMapping("/groups/{groupId}/slot-rules")
+    @Operation(summary = "Save a group's restrictions on the Default slots",
+            description = "Turn a Default slot off, or keep a shorter range inside it. A slot not sent stays whole.")
+    public SlotRulesResponse replaceSlotRules(@PathVariable UUID groupId, @Valid @RequestBody SlotRulesRequest request) {
+        List<SlotRuleEdit> edits = request.slots().stream().map(r -> new SlotRuleEdit(r.slotId(), r.enabled(),
+                r.startTime() == null || r.startTime().isBlank() ? null : time(r.startTime()),
+                r.endTime() == null || r.endTime().isBlank() ? null : time(r.endTime()))).toList();
+        return respondRules(slots.replaceSlotRules(groupId, edits));
     }
 
     @GetMapping("/groups/{groupId}/open-windows")
@@ -140,8 +182,14 @@ public class OwnerSlotController {
         slots.deleteOverride(id);
     }
 
-    private static SlotsResponse respondSlots(List<WeeklyRange> ranges) {
-        return new SlotsResponse(ranges.stream().map(r -> new SlotBody(r.day().getValue(), r.start().toString(), r.end().toString())).toList());
+    private static SlotsResponse respondSlots(List<SlotEdit> slots) {
+        return new SlotsResponse(slots.stream().map(s -> new SlotBody(s.id(), s.range().day().getValue(), s.range().start().toString(),
+                s.range().end().toString())).toList());
+    }
+
+    private static SlotRulesResponse respondRules(List<DefaultSlot> slots) {
+        return new SlotRulesResponse(slots.stream().map(s -> new DefaultSlotBody(s.slotId(), s.base().day().getValue(),
+                s.base().start().toString(), s.base().end().toString(), s.enabled(), s.start().toString(), s.end().toString())).toList());
     }
 
     private static WeeklyRange range(int dayOfWeek, String startTime, String endTime, String endBeforeStart) {

@@ -15,6 +15,8 @@ public record ClientGroupView(
         int sortOrder,
         UUID calendarId,
         RuleSet rules,
-        Instant createdAt
+        Instant createdAt,
+        /** The group that holds the owner's time slots; every other group follows them with its own restrictions. */
+        boolean defaultGroup
 ) {
 }

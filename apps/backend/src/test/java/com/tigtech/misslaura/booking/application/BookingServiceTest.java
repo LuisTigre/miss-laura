@@ -58,7 +58,7 @@ class BookingServiceTest {
         UUID groupId = UUID.randomUUID();
         ServiceView braids = new ServiceView(UUID.randomUUID(), "Braids", "braids", null, 120, 30000, 0, "PLN", "#c2410c",
                 SchedulingMode.FLEXIBLE, true, 0);
-        var group = new ClientGroupView(groupId, "Everyone", "everyone", "#c2410c", null, 0, true, 0, calendarId, RuleSet.EMPTY, START);
+        var group = new ClientGroupView(groupId, "Everyone", "everyone", "#c2410c", null, 0, true, 0, calendarId, RuleSet.EMPTY, START, true);
         var link = new BookingLinkView(UUID.randomUUID(), groupId, "Braids", "braids", null, null, false, true, 0, RuleSet.EMPTY,
                 Set.of(), null, null, 0, null, null, null, null, START);
         var offered = new OfferedService(braids, 30000, 0);
