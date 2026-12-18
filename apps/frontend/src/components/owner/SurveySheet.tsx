@@ -18,19 +18,19 @@ const POSITION_OPTIONS: { value: SurveyPosition; label: string }[] = [
   { value: 'AFTER_TIME', label: 'After the time' },
 ];
 
-/** An editable question: the options are one per line while typing. */
+/** An editable question: the options are typed in one box, separated by commas. */
 interface Draft extends Omit<SurveyQuestion, 'options'> {
   optionsText: string;
 }
 
 function toDraft(q: SurveyQuestion): Draft {
   const { options, ...rest } = q;
-  return { ...rest, optionsText: options.join('\n') };
+  return { ...rest, optionsText: options.join(', ') };
 }
 
 function optionsOf(q: Draft): string[] {
   return q.optionsText
-    .split('\n')
+    .split(/[,\n]/)
     .map((o) => o.trim())
     .filter((o, i, all) => o !== '' && all.indexOf(o) === i);
 }
@@ -99,8 +99,13 @@ function QuestionCard({
           </select>
         </Field>
         {HAS_OPTIONS.has(q.type) && (
-          <Field label="Choices" hint="One per line, at least two.">
-            <textarea className={`${inputClass} min-h-20 resize-y`} value={q.optionsText} onChange={(e) => onChange({ ...q, optionsText: e.target.value })} />
+          <Field label="Choices" hint="Separate them with commas, at least two. For example: Short, Medium, Long">
+            <input
+              className={inputClass}
+              placeholder="Short, Medium, Long"
+              value={q.optionsText}
+              onChange={(e) => onChange({ ...q, optionsText: e.target.value })}
+            />
           </Field>
         )}
         <Field label="Help text" hint="Optional, shown under the question.">
