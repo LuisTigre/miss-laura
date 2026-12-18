@@ -113,8 +113,27 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
     }
   };
 
+  const empty = week.every((ranges) => ranges.length === 0);
+  const clearAll = () => {
+    setWeek(week.map(() => []));
+    setJustSaved(false);
+    setError(null);
+  };
+
   return (
     <div>
+      <div className="flex justify-end px-4 pb-2">
+        <button
+          type="button"
+          onClick={clearAll}
+          disabled={empty}
+          className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-40 disabled:hover:bg-transparent"
+          aria-label="Clear all time slots of the week"
+        >
+          <span className="material-symbols-outlined text-[18px]">delete_sweep</span>
+          Clear all
+        </button>
+      </div>
       <ul className="divide-y divide-hud-border border-y border-hud-border">
         {week.map((ranges, day) => {
           const problem = dayProblem(ranges);
@@ -171,6 +190,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
             {error}
           </p>
         )}
+        {dirty && empty && <p className="text-center text-[13px] text-text-dimmed">All time slots cleared. Save to confirm, or leave the page to keep them.</p>}
         {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">Time slots saved.</p>}
         <Button block disabled={!dirty || busy} onClick={save}>
           {busy ? 'Saving…' : 'Save time slots'}
