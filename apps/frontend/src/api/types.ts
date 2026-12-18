@@ -304,15 +304,13 @@ export interface GroupServiceRow {
   depositCents: number | null;
 }
 
-/** One Default slot as a group sees it: whether the group offers it, and the part it offers. */
+/** One Default slot as a group sees it: whether the group offers it. */
 export interface DefaultSlot {
   slotId: string;
   dayOfWeek: number;
-  defaultStartTime: string;
-  defaultEndTime: string;
-  enabled: boolean;
   startTime: string;
   endTime: string;
+  enabled: boolean;
 }
 
 export interface Group {

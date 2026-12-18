@@ -57,7 +57,8 @@ export default function CalendarPage() {
   const [view, setView] = useState<View>(() => (window.matchMedia('(min-width: 768px)').matches ? 'week' : 'day'));
   const [anchor, setAnchor] = useState<DayKey>(todayKey());
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [calendarFilter, setCalendarFilter] = useState('all');
+  // Every group books into the owner's one agenda, so the calendar shows them all; only groups can be filtered.
+  const calendarFilter = 'all';
   const [groupFilter, setGroupFilter] = useState('all');
   const [now, setNow] = useState(() => new Date());
 
@@ -82,7 +83,6 @@ export default function CalendarPage() {
   useHeaderAction('New appointment', () => setSheet({ kind: 'new' }));
 
   const groups = useMemo(() => data.data?.groups ?? [], [data.data]);
-  const calendars = (data.data?.calendars ?? []).filter((c) => c.active);
   const colorOf = useMemo(() => {
     const byGroup = new Map(groups.map((g) => [g.id, g.color]));
     return (a: OwnerAppointment) => (a.groupId ? byGroup.get(a.groupId) : undefined) ?? 'var(--brand)';
@@ -156,28 +156,16 @@ export default function CalendarPage() {
             ]}
           />
         </div>
-        {calendars.length > 1 && (
-          <div className="mt-2">
-            <Chips
-              label="Calendar"
-              value={calendarFilter}
-              onChange={(next) => {
-                setCalendarFilter(next);
-                setGroupFilter('all');
-              }}
-              options={[{ value: 'all', label: 'All calendars' }, ...calendars.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
-            />
-          </div>
-        )}
         {groups.length > 1 && (
           <div className="mt-2">
             <Chips
+              small
               label="Group"
               value={groupFilter}
               onChange={setGroupFilter}
               options={[
                 { value: 'all', label: 'All groups' },
-                ...groups.filter((g) => calendarFilter === 'all' || g.calendarId === calendarFilter).map((g) => ({ value: g.id, label: g.name, color: g.color })),
+                ...groups.map((g) => ({ value: g.id, label: g.name, color: g.color })),
               ]}
             />
           </div>

@@ -62,17 +62,14 @@ public class OwnerSlotController {
 
     public record SlotRuleBody(
             @NotNull UUID slotId,
-            @Schema(description = "False: the group does not offer this Default slot") boolean enabled,
-            @Schema(description = "A later start inside the Default slot; null keeps the Default start", example = "10:00") String startTime,
-            @Schema(description = "An earlier end inside the Default slot; null keeps the Default end", example = "14:00") String endTime
+            @Schema(description = "False: the group does not offer this Default slot") boolean enabled
     ) {
     }
 
     public record SlotRulesRequest(@NotNull List<@Valid SlotRuleBody> slots) {
     }
 
-    public record DefaultSlotBody(UUID slotId, int dayOfWeek, String defaultStartTime, String defaultEndTime, boolean enabled,
-                                  String startTime, String endTime) {
+    public record DefaultSlotBody(UUID slotId, int dayOfWeek, String startTime, String endTime, boolean enabled) {
     }
 
     public record SlotRulesResponse(List<DefaultSlotBody> slots) {
@@ -126,18 +123,16 @@ public class OwnerSlotController {
     }
 
     @GetMapping("/groups/{groupId}/slot-rules")
-    @Operation(summary = "Every Default slot, with what this group offers of it")
+    @Operation(summary = "Every Default slot, with whether this group offers it")
     public SlotRulesResponse slotRules(@PathVariable UUID groupId) {
         return respondRules(slots.defaultSlots(groupId));
     }
 
     @PutMapping("/groups/{groupId}/slot-rules")
     @Operation(summary = "Save a group's restrictions on the Default slots",
-            description = "Turn a Default slot off, or keep a shorter range inside it. A slot not sent stays whole.")
+            description = "Turn Default slots on or off for this group. A slot not sent stays on.")
     public SlotRulesResponse replaceSlotRules(@PathVariable UUID groupId, @Valid @RequestBody SlotRulesRequest request) {
-        List<SlotRuleEdit> edits = request.slots().stream().map(r -> new SlotRuleEdit(r.slotId(), r.enabled(),
-                r.startTime() == null || r.startTime().isBlank() ? null : time(r.startTime()),
-                r.endTime() == null || r.endTime().isBlank() ? null : time(r.endTime()))).toList();
+        List<SlotRuleEdit> edits = request.slots().stream().map(r -> new SlotRuleEdit(r.slotId(), r.enabled())).toList();
         return respondRules(slots.replaceSlotRules(groupId, edits));
     }
 
@@ -188,8 +183,8 @@ public class OwnerSlotController {
     }
 
     private static SlotRulesResponse respondRules(List<DefaultSlot> slots) {
-        return new SlotRulesResponse(slots.stream().map(s -> new DefaultSlotBody(s.slotId(), s.base().day().getValue(),
-                s.base().start().toString(), s.base().end().toString(), s.enabled(), s.start().toString(), s.end().toString())).toList());
+        return new SlotRulesResponse(slots.stream().map(s -> new DefaultSlotBody(s.slotId(), s.range().day().getValue(),
+                s.range().start().toString(), s.range().end().toString(), s.enabled())).toList());
     }
 
     private static WeeklyRange range(int dayOfWeek, String startTime, String endTime, String endBeforeStart) {

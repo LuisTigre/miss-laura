@@ -43,7 +43,7 @@ export default function AvailabilityPage() {
       <div className="px-4 pt-4">
         <SectionLabel>Group</SectionLabel>
         <p className="mb-2 mt-1 text-[13px] text-text-dimmed">
-          Set your hours on Default. Every other group follows them, and can only turn slots off or make them shorter.
+          Set your hours on Default. Every other group follows them, and can only turn days or slots off.
         </p>
         {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
         {groups.loading && !groups.data && <Spinner />}
@@ -81,7 +81,7 @@ export default function AvailabilityPage() {
             <p className="mt-1 text-[13px] text-text-dimmed">
               {group.defaultGroup
                 ? 'Your hours. A client picks a slot, and her booking holds the whole slot. Every group follows these slots.'
-                : `${group.name} follows your Default slots. Turn off what ${group.name} cannot book, or make a slot shorter.`}
+                : `${group.name} follows your Default slots. Turn off the days or slots ${group.name} cannot book.`}
             </p>
           </div>
           {group.defaultGroup ? (

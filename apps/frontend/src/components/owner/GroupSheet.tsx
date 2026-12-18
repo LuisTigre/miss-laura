@@ -244,18 +244,6 @@ export default function GroupSheet({
             <Field label="Description (only you see it)">
               <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
             </Field>
-            {calendarList.length > 1 && (
-            <Field label="Calendar" hint="The diary this group books into. Two groups on one calendar can never double-book each other.">
-              <select className={inputClass} value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
-                {calendarList.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                    {!c.active ? ' (archived)' : ''}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            )}
             {move && move.overlaps.length === 0 && move.upcomingCount > 0 && (
               <p className="rounded-xl bg-hover px-3.5 py-2.5 text-[13px] text-text-dimmed">
                 {move.upcomingCount} upcoming {move.upcomingCount === 1 ? 'appointment' : 'appointments'} will move to {calendarName}.
@@ -390,11 +378,14 @@ export default function GroupSheet({
             <Button block disabled={busy || (move?.overlaps.length ?? 0) > 0} onClick={save}>
               {busy ? 'Saving…' : group ? 'Save group' : 'Create group'}
             </Button>
+            {group && tab === 'details' && group.defaultGroup && (
+              <p className="text-center text-[12px] text-text-dimmed">Default holds your hours, so it cannot be deleted.</p>
+            )}
             {group && tab === 'details' && (
               <button
                 type="button"
                 onClick={remove}
-                disabled={busy}
+                disabled={busy || group.defaultGroup}
                 className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[14px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[18px]">delete</span>

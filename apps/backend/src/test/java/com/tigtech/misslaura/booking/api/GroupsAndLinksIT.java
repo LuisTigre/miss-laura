@@ -165,21 +165,17 @@ class GroupsAndLinksIT {
         String morning = JsonPath.read(rules, "$.slots[0].slotId");
         String afternoon = JsonPath.read(rules, "$.slots[1].slotId");
 
-        // Outside the Default slot is refused; the morning is shortened to 11:00-12:00 and the afternoon turned off.
+        // Group B turns the afternoon off and keeps the morning.
         send(put("/api/owner/groups/" + groupB + "/slot-rules"), """
-                {"slots": [{"slotId": "%s", "enabled": true, "startTime": "09:00", "endTime": "12:00"}]}""".formatted(morning))
-                .andExpect(status().isBadRequest());
-        send(put("/api/owner/groups/" + groupB + "/slot-rules"), """
-                {"slots": [{"slotId": "%s", "enabled": true, "startTime": "11:00", "endTime": "12:00"},
-                           {"slotId": "%s", "enabled": false}]}""".formatted(morning, afternoon))
+                {"slots": [{"slotId": "%s", "enabled": true}, {"slotId": "%s", "enabled": false}]}""".formatted(morning, afternoon))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.slots[0].startTime").value("11:00"))
+                .andExpect(jsonPath("$.slots[0].enabled").value(true))
                 .andExpect(jsonPath("$.slots[1].enabled").value(false));
         free(linkB).andExpect(jsonPath("$.slots['" + DAY + "']", hasSize(1)))
-                .andExpect(jsonPath("$.slots['" + DAY + "'][0].startAt").value("2027-01-05T10:00:00Z"))
-                .andExpect(jsonPath("$.slots['" + DAY + "'][0].endAt").value("2027-01-05T11:00:00Z"));
+                .andExpect(jsonPath("$.slots['" + DAY + "'][0].startAt").value(TEN))
+                .andExpect(jsonPath("$.slots['" + DAY + "'][0].endAt").value("2027-01-05T12:00:00Z"));
 
-        // Moving the Default morning slot in place keeps the restriction, cut to the new range; group A is unaffected.
+        // Moving the Default morning slot in place: group B follows it, and keeps the afternoon off; group A is unaffected.
         send(put("/api/owner/groups/" + groupA + "/slots"), """
                 {"slots": [{"id": "%s", "dayOfWeek": 2, "startTime": "11:30", "endTime": "13:00"},
                            {"id": "%s", "dayOfWeek": 2, "startTime": "14:00", "endTime": "17:00"}]}""".formatted(morning, afternoon))
@@ -187,15 +183,15 @@ class GroupsAndLinksIT {
         mvc.perform(get("/api/owner/groups/" + groupB + "/slots").with(Users.owner()))
                 .andExpect(jsonPath("$.slots", hasSize(1)))
                 .andExpect(jsonPath("$.slots[0].startTime").value("11:30"))
-                .andExpect(jsonPath("$.slots[0].endTime").value("12:00"));
+                .andExpect(jsonPath("$.slots[0].endTime").value("13:00"));
         free(linkA).andExpect(jsonPath("$.days['" + DAY + "']", hasItem(TWO_PM)));
 
         // Removing a Default slot removes it from every group.
         send(put("/api/owner/groups/" + groupA + "/slots"), """
-                {"slots": [{"id": "%s", "dayOfWeek": 2, "startTime": "14:00", "endTime": "17:00"}]}""".formatted(afternoon))
+                {"slots": [{"id": "%s", "dayOfWeek": 2, "startTime": "11:30", "endTime": "13:00"}]}""".formatted(morning))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/owner/groups/" + groupB + "/slot-rules").with(Users.owner())).andExpect(jsonPath("$.slots", hasSize(1)));
-        free(linkB).andExpect(jsonPath("$.slots['" + DAY + "']", empty()));
+        free(linkB).andExpect(jsonPath("$.slots['" + DAY + "']", hasSize(1)));
     }
 
     @Test

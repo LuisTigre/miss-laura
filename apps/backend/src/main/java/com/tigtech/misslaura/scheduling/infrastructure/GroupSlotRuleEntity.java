@@ -11,10 +11,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalTime;
 import java.util.UUID;
 
-/** A group's restriction on one Default slot: off, or a shorter range inside it. No row means the group has the whole slot. */
+/** A Default slot that a group does not offer. No row means the group offers the slot. */
 @Entity
 @Table(name = "group_slot_rule", uniqueConstraints = @UniqueConstraint(columnNames = {"group_id", "slot_id"}))
 @Getter
@@ -32,12 +31,7 @@ public class GroupSlotRuleEntity {
     @Column(name = "slot_id", nullable = false)
     private UUID slotId;
 
+    /** Always false in practice: a row marks a Default slot the group does not offer. */
     @Column(nullable = false)
     private boolean enabled = true;
-
-    @Column(name = "start_time")
-    private LocalTime startTime;
-
-    @Column(name = "end_time")
-    private LocalTime endTime;
 }
