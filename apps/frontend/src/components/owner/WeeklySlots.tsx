@@ -101,9 +101,9 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
   /** Monday's slots on every day. Monday keeps its own slots; the other days get new ones. */
   const copyMonday = async () => {
     const ok = await confirmDialog({
-      title: 'Copy Monday to all days?',
+      title: "Repeat Monday's slots on all days?",
       message: "Every other day gets Monday's time slots in place of its own. Nothing changes for clients until you save.",
-      confirmLabel: 'Copy to all days',
+      confirmLabel: 'Repeat all',
       danger: false,
     });
     if (!ok) return;
@@ -152,10 +152,11 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
           type="button"
           onClick={copyMonday}
           disabled={week[0].length === 0}
+          aria-label="Repeat Monday's time slots on every day"
           className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover disabled:opacity-40 disabled:hover:bg-transparent"
         >
-          <span className="material-symbols-outlined text-[18px]">content_copy</span>
-          Copy Monday to all days
+          <span className="material-symbols-outlined text-[18px]">repeat</span>
+          Repeat all
         </button>
         <button
           type="button"
