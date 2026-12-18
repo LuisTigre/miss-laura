@@ -94,7 +94,7 @@ class GroupsAndLinksIT {
         owner(put("/api/owner/groups/" + group + "/services"), """
                 {"services": [{"serviceId": "%s"}]}""".formatted(serviceId));
         owner(put("/api/owner/groups/" + group + "/slots"), """
-                {"slots": [{"dayOfWeek": 2, "startTime": "10:00"}, {"dayOfWeek": 2, "startTime": "14:00"}]}""");
+                {"slots": [{"dayOfWeek": 2, "startTime": "10:00", "endTime": "13:00"}, {"dayOfWeek": 2, "startTime": "14:00", "endTime": "17:00"}]}""");
         return group;
     }
 
@@ -117,6 +117,15 @@ class GroupsAndLinksIT {
 
     private void expectGone(ResultActions result) throws Exception {
         result.andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value(GONE));
+    }
+
+    @Test
+    void aBookingOnAFixedSlotHoldsTheWholeSlotRange() throws Exception {
+        free(linkA).andExpect(jsonPath("$.slots['" + DAY + "'][0].startAt").value(TEN))
+                .andExpect(jsonPath("$.slots['" + DAY + "'][0].endAt").value("2027-01-05T12:00:00Z"));
+
+        book(linkA, TEN, "Ama Mensah", "+48 600 100 200").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.endAt").value("2027-01-05T12:00:00Z"));
     }
 
     @Test

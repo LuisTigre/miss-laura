@@ -4,7 +4,6 @@ import com.tigtech.misslaura.catalog.application.ClientGroupService;
 import com.tigtech.misslaura.scheduling.domain.SlotOverride;
 import com.tigtech.misslaura.scheduling.domain.SlotOverrideView;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
-import com.tigtech.misslaura.scheduling.domain.WeeklyTime;
 import com.tigtech.misslaura.scheduling.infrastructure.OpenWindowEntity;
 import com.tigtech.misslaura.scheduling.infrastructure.OpenWindowRepository;
 import com.tigtech.misslaura.scheduling.infrastructure.SlotOverrideEntity;
@@ -43,23 +42,23 @@ public class SlotService {
     }
 
     @Transactional(readOnly = true)
-    public List<WeeklyTime> fixedSlots(UUID groupId) {
+    public List<WeeklyRange> fixedSlots(UUID groupId) {
         return templates.findByGroupIdOrderByDayOfWeekAscStartTimeAsc(groupId).stream()
-                .map(t -> new WeeklyTime(DayOfWeek.of(t.getDayOfWeek()), t.getStartTime())).toList();
+                .map(t -> new WeeklyRange(DayOfWeek.of(t.getDayOfWeek()), t.getStartTime(), t.getEndTime())).toList();
     }
 
-    /** Replaces the whole week of fixed slots. Duplicates are merged. */
+    /** Replaces the whole week of fixed slots. Exact duplicates are merged; slots on the same day must not overlap. */
     @Transactional
-    public List<WeeklyTime> replaceFixedSlots(UUID groupId, List<WeeklyTime> slots) {
+    public List<WeeklyRange> replaceFixedSlots(UUID groupId, List<WeeklyRange> slots) {
         groups.get(groupId);
-        TreeSet<WeeklyTime> unique = new TreeSet<>(Comparator.comparing(WeeklyTime::day).thenComparing(WeeklyTime::time));
-        unique.addAll(slots);
+        List<WeeklyRange> sorted = noOverlaps(slots.stream().distinct().toList(), "Time slots on the same day cannot overlap.");
         templates.deleteByGroup(groupId);
-        for (WeeklyTime slot : unique) {
+        for (WeeklyRange slot : sorted) {
             SlotTemplateEntity entity = new SlotTemplateEntity();
             entity.setGroupId(groupId);
             entity.setDayOfWeek((short) slot.day().getValue());
-            entity.setStartTime(slot.time());
+            entity.setStartTime(slot.start());
+            entity.setEndTime(slot.end());
             templates.save(entity);
         }
         return fixedSlots(groupId);
@@ -75,14 +74,7 @@ public class SlotService {
     @Transactional
     public List<WeeklyRange> replaceOpenWindows(UUID groupId, List<WeeklyRange> ranges) {
         groups.get(groupId);
-        List<WeeklyRange> sorted = ranges.stream().sorted(Comparator.comparing(WeeklyRange::day).thenComparing(WeeklyRange::start)).toList();
-        for (int i = 1; i < sorted.size(); i++) {
-            WeeklyRange previous = sorted.get(i - 1);
-            WeeklyRange current = sorted.get(i);
-            if (previous.day() == current.day() && current.start().isBefore(previous.end())) {
-                throw ApplicationException.badRequest("Open hours on the same day cannot overlap.");
-            }
-        }
+        List<WeeklyRange> sorted = noOverlaps(ranges, "Open hours on the same day cannot overlap.");
         windows.deleteByGroup(groupId);
         for (WeeklyRange range : sorted) {
             OpenWindowEntity entity = new OpenWindowEntity();
@@ -157,5 +149,17 @@ public class SlotService {
             copy.setEndTime(w.getEndTime());
             windows.save(copy);
         }
+    }
+
+    private static List<WeeklyRange> noOverlaps(List<WeeklyRange> ranges, String message) {
+        List<WeeklyRange> sorted = ranges.stream().sorted(Comparator.comparing(WeeklyRange::day).thenComparing(WeeklyRange::start)).toList();
+        for (int i = 1; i < sorted.size(); i++) {
+            WeeklyRange previous = sorted.get(i - 1);
+            WeeklyRange current = sorted.get(i);
+            if (previous.day() == current.day() && current.start().isBefore(previous.end())) {
+                throw ApplicationException.badRequest(message);
+            }
+        }
+        return sorted;
     }
 }

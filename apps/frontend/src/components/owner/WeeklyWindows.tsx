@@ -7,7 +7,7 @@ import { DAY_NAMES } from '../../lib/weekdays';
 import Button from '../ui/Button';
 import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
-import { inputClass } from '../ui/classes';
+import TimeField from '../ui/TimeField';
 import DayMenu from './DayMenu';
 
 interface Range {
@@ -103,29 +103,23 @@ export default function WeeklyWindows({ groupId }: { groupId: string }) {
               </div>
             </div>
             {ranges.map((range, i) => (
-              <div key={i} className="mt-2 flex items-center gap-2">
-                <input
-                  type="time"
-                  step={900}
-                  aria-label={`${DAY_NAMES[day]} opens`}
-                  className={`${inputClass} py-2`}
+              <div key={i} className="mt-2 flex flex-wrap items-center gap-2">
+                <TimeField
+                  label={`${DAY_NAMES[day]} opens`}
                   value={range.startTime}
-                  onChange={(e) => update(day, ranges.map((r, j) => (j === i ? { ...r, startTime: e.target.value } : r)))}
+                  onChange={(v) => update(day, ranges.map((r, j) => (j === i ? { ...r, startTime: v } : r)))}
                 />
                 <span className="text-text-dimmed">–</span>
-                <input
-                  type="time"
-                  step={900}
-                  aria-label={`${DAY_NAMES[day]} closes`}
-                  className={`${inputClass} py-2`}
+                <TimeField
+                  label={`${DAY_NAMES[day]} closes`}
                   value={range.endTime}
-                  onChange={(e) => update(day, ranges.map((r, j) => (j === i ? { ...r, endTime: e.target.value } : r)))}
+                  onChange={(v) => update(day, ranges.map((r, j) => (j === i ? { ...r, endTime: v } : r)))}
                 />
                 <button
                   type="button"
                   aria-label={`Remove range on ${DAY_NAMES[day]}`}
                   onClick={() => update(day, ranges.filter((_, j) => j !== i))}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-danger"
+                  className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-danger"
                 >
                   <span className="material-symbols-outlined text-[20px]">delete</span>
                 </button>

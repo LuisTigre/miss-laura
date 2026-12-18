@@ -16,6 +16,7 @@ import com.tigtech.misslaura.catalog.domain.SchedulingMode;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
+import com.tigtech.misslaura.scheduling.domain.Slot;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -69,7 +70,7 @@ class BookingServiceTest {
         when(publicLinks.select(resolved, null)).thenReturn(selection);
         when(publicLinks.paymentModes(any())).thenReturn(java.util.Set.of(com.tigtech.misslaura.catalog.domain.PaymentMode.ONLINE));
         AvailabilityService availability = mock(AvailabilityService.class);
-        when(availability.isSlotFree(any(), any())).thenReturn(true);
+        when(availability.freeSlotAt(any(), any())).thenReturn(Optional.of(new Slot(START, START.plusSeconds(3600))));
         ClientService clients = mock(ClientService.class);
         when(clients.findOrCreate(any(), any(), any(), any(), any())).thenReturn(new ClientEntity());
         AppointmentRepository appointments = mock(AppointmentRepository.class);

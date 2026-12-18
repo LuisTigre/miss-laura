@@ -42,17 +42,19 @@ class OwnerSchedulingIT {
         mvc.perform(put("/api/owner/groups/" + group + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"slots": [
-                                  {"dayOfWeek": 2, "startTime": "15:00"},
-                                  {"dayOfWeek": 2, "startTime": "10:00"},
-                                  {"dayOfWeek": 1, "startTime": "10:00"}]}"""))
+                                  {"dayOfWeek": 2, "startTime": "15:00", "endTime": "19:00"},
+                                  {"dayOfWeek": 2, "startTime": "10:00", "endTime": "14:00"},
+                                  {"dayOfWeek": 1, "startTime": "10:00", "endTime": "16:00"}]}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slots", hasSize(3)))
                 .andExpect(jsonPath("$.slots[0].dayOfWeek").value(1))
                 .andExpect(jsonPath("$.slots[1].startTime").value("10:00"))
-                .andExpect(jsonPath("$.slots[2].startTime").value("15:00"));
+                .andExpect(jsonPath("$.slots[1].endTime").value("14:00"))
+                .andExpect(jsonPath("$.slots[2].startTime").value("15:00"))
+                .andExpect(jsonPath("$.slots[2].endTime").value("19:00"));
 
         mvc.perform(put("/api/owner/groups/" + group + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"slots\": [{\"dayOfWeek\": 5, \"startTime\": \"11:00\"}]}"))
+                        .content("{\"slots\": [{\"dayOfWeek\": 5, \"startTime\": \"11:00\", \"endTime\": \"13:00\"}]}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/owner/groups/" + group + "/slots").with(Users.owner()))
                 .andExpect(jsonPath("$.slots", hasSize(1)))
@@ -63,10 +65,22 @@ class OwnerSchedulingIT {
     void invalidSlotsAndWindowsAreRejected() throws Exception {
         String group = groupId();
         mvc.perform(put("/api/owner/groups/" + group + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"slots\": [{\"dayOfWeek\": 9, \"startTime\": \"10:00\"}]}"))
+                        .content("{\"slots\": [{\"dayOfWeek\": 9, \"startTime\": \"10:00\", \"endTime\": \"12:00\"}]}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(put("/api/owner/groups/" + group + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"slots\": [{\"dayOfWeek\": 2, \"startTime\": \"ten\"}]}"))
+                        .content("{\"slots\": [{\"dayOfWeek\": 2, \"startTime\": \"ten\", \"endTime\": \"12:00\"}]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/owner/groups/" + group + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"slots\": [{\"dayOfWeek\": 2, \"startTime\": \"10:00\"}]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/owner/groups/" + group + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"slots\": [{\"dayOfWeek\": 2, \"startTime\": \"14:00\", \"endTime\": \"10:00\"}]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/owner/groups/" + group + "/slots").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"slots": [
+                                  {"dayOfWeek": 2, "startTime": "10:00", "endTime": "16:00"},
+                                  {"dayOfWeek": 2, "startTime": "15:00", "endTime": "19:00"}]}"""))
                 .andExpect(status().isBadRequest());
         mvc.perform(put("/api/owner/groups/" + group + "/open-windows").with(Users.owner()).contentType(MediaType.APPLICATION_JSON)
                         .content("""

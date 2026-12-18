@@ -3,7 +3,6 @@ package com.tigtech.misslaura.scheduling.api;
 import com.tigtech.misslaura.scheduling.application.SlotService;
 import com.tigtech.misslaura.scheduling.domain.SlotOverrideView;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
-import com.tigtech.misslaura.scheduling.domain.WeeklyTime;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -46,7 +45,8 @@ public class OwnerSlotController {
 
     public record SlotBody(
             @Schema(description = "1 = Monday ... 7 = Sunday") @Min(1) @Max(7) int dayOfWeek,
-            @Schema(example = "10:00") @NotBlank String startTime
+            @Schema(example = "10:00") @NotBlank String startTime,
+            @Schema(description = "A booking on this slot holds the whole range", example = "16:00") @NotBlank String endTime
     ) {
     }
 
@@ -86,16 +86,17 @@ public class OwnerSlotController {
     }
 
     @GetMapping("/groups/{groupId}/slots")
-    @Operation(summary = "The fixed start times of a group, per weekday", description = "Wall-clock times in the business time zone.")
+    @Operation(summary = "The fixed time slots of a group, per weekday", description = "Start and end, as wall-clock times in the business time zone.")
     public SlotsResponse slots(@PathVariable UUID groupId) {
         return respondSlots(slots.fixedSlots(groupId));
     }
 
     @PutMapping("/groups/{groupId}/slots")
-    @Operation(summary = "Replace the fixed start times of a group")
+    @Operation(summary = "Replace the fixed time slots of a group", description = "Slots on the same day must not overlap.")
     public SlotsResponse replaceSlots(@PathVariable UUID groupId, @Valid @RequestBody SlotsRequest request) {
-        List<WeeklyTime> times = request.slots().stream().map(s -> new WeeklyTime(DayOfWeek.of(s.dayOfWeek()), time(s.startTime()))).toList();
-        return respondSlots(slots.replaceFixedSlots(groupId, times));
+        List<WeeklyRange> ranges = request.slots().stream().map(s -> range(s.dayOfWeek(), s.startTime(), s.endTime(),
+                "Each time slot must end after it starts.")).toList();
+        return respondSlots(slots.replaceFixedSlots(groupId, ranges));
     }
 
     @GetMapping("/groups/{groupId}/open-windows")
@@ -108,14 +109,8 @@ public class OwnerSlotController {
     @Operation(summary = "Replace the open windows of a group",
             description = "Several windows per day are allowed; they must not overlap. A group with none offers no flexible times.")
     public WindowsResponse replaceWindows(@PathVariable UUID groupId, @Valid @RequestBody WindowsRequest request) {
-        List<WeeklyRange> ranges = request.windows().stream().map(w -> {
-            LocalTime start = time(w.startTime());
-            LocalTime end = time(w.endTime());
-            if (!end.isAfter(start)) {
-                throw ApplicationException.badRequest("Closing time must be after opening time.");
-            }
-            return new WeeklyRange(DayOfWeek.of(w.dayOfWeek()), start, end);
-        }).toList();
+        List<WeeklyRange> ranges = request.windows().stream().map(w -> range(w.dayOfWeek(), w.startTime(), w.endTime(),
+                "Closing time must be after opening time.")).toList();
         return respondWindows(slots.replaceOpenWindows(groupId, ranges));
     }
 
@@ -145,8 +140,17 @@ public class OwnerSlotController {
         slots.deleteOverride(id);
     }
 
-    private static SlotsResponse respondSlots(List<WeeklyTime> times) {
-        return new SlotsResponse(times.stream().map(t -> new SlotBody(t.day().getValue(), t.time().toString())).toList());
+    private static SlotsResponse respondSlots(List<WeeklyRange> ranges) {
+        return new SlotsResponse(ranges.stream().map(r -> new SlotBody(r.day().getValue(), r.start().toString(), r.end().toString())).toList());
+    }
+
+    private static WeeklyRange range(int dayOfWeek, String startTime, String endTime, String endBeforeStart) {
+        LocalTime start = time(startTime);
+        LocalTime end = time(endTime);
+        if (!end.isAfter(start)) {
+            throw ApplicationException.badRequest(endBeforeStart);
+        }
+        return new WeeklyRange(DayOfWeek.of(dayOfWeek), start, end);
     }
 
     private static WindowsResponse respondWindows(List<WeeklyRange> ranges) {

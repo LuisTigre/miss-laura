@@ -19,6 +19,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 
@@ -75,12 +76,18 @@ public class AvailabilityService {
                 slots.overridesFor(query.groupId(), from, to), linkTimes, blocks, booked, rules, clock.instant()));
     }
 
+    /** The free slot that starts exactly at {@code start}, with its end: a fixed slot ends where its range ends. */
+    @Transactional
+    public Optional<Slot> freeSlotAt(SlotQuery query, Instant start) {
+        ZoneId zone = settingsService.get().zone();
+        LocalDate day = start.atZone(zone).toLocalDate();
+        return freeSlots(query, day, day).getOrDefault(day, List.of()).stream().filter(slot -> slot.start().equals(start)).findFirst();
+    }
+
     /** True when the service can start exactly at {@code start}. */
     @Transactional
     public boolean isSlotFree(SlotQuery query, Instant start) {
-        ZoneId zone = settingsService.get().zone();
-        LocalDate day = start.atZone(zone).toLocalDate();
-        return freeSlots(query, day, day).getOrDefault(day, List.of()).stream().anyMatch(slot -> slot.start().equals(start));
+        return freeSlotAt(query, start).isPresent();
     }
 
     /**

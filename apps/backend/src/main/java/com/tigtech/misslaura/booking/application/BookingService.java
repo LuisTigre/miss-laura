@@ -23,6 +23,7 @@ import com.tigtech.misslaura.catalog.domain.OfferedService;
 import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.AvailabilityService;
+import com.tigtech.misslaura.scheduling.domain.Slot;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -112,9 +113,8 @@ public class BookingService {
             throw ApplicationException.forbidden(BLOCKED);
         }
         PublicLinkService.Selection selection = publicLinks.select(resolved, command.serviceId());
-        if (!availability.isSlotFree(publicLinks.query(resolved, selection), command.startAt())) {
-            throw ApplicationException.conflict(SLOT_TAKEN);
-        }
+        Slot slot = availability.freeSlotAt(publicLinks.query(resolved, selection), command.startAt())
+                .orElseThrow(() -> ApplicationException.conflict(SLOT_TAKEN));
         EffectiveBookingRules form = resolved.rules();
         Integer agreedPrice = agreedPriceOf(form, command.agreedPriceCents());
         SurveyView survey = form.surveyId() == null ? null : surveys.forClient(form.surveyId());
@@ -140,7 +140,7 @@ public class BookingService {
         appointment.setGroupId(group.id());
         appointment.setBookingLinkId(resolved.context().link().id());
         appointment.setClient(client);
-        appointment.place(command.startAt(), command.startAt().plus(Duration.ofMinutes(selection.durationMinutes())),
+        appointment.place(slot.start(), slot.end(),
                 Duration.ofMinutes(resolved.rules().bufferMinutes()));
         boolean needsOnlineDeposit = paymentMode == PaymentMode.ONLINE && deposit > 0 && payments.onlineEnabled();
         appointment.setStatus(needsOnlineDeposit ? AppointmentStatus.AWAITING_PAYMENT : AppointmentStatus.CONFIRMED);

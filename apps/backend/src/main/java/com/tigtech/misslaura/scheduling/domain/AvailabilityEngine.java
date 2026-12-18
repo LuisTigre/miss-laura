@@ -13,14 +13,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 /**
  * Turns the fixed slots, open windows, overrides, time off and booked appointments of one client group into the
  * free start times of a service.
  *
- * <p>A candidate start comes from the fixed slots of the weekday ({@code FIXED_SLOTS}) or from the slot grid inside
- * an open window ({@code FLEXIBLE}). It is offered when it overlaps no time off and no appointment of the same
+ * <p>A candidate comes from the fixed slots of the weekday ({@code FIXED_SLOTS}: a range, held whole by a booking) or
+ * from the slot grid inside an open window ({@code FLEXIBLE}: the service's own length). It is offered when it overlaps
+ * no time off and no appointment of the same
  * calendar (including that appointment's buffer), starts at least the minimum notice after {@code now}, and no
  * later than the maximum advance.
  *
@@ -53,42 +53,39 @@ public final class AvailabilityEngine {
     }
 
     private static List<Slot> slotsForDay(AvailabilityRequest request, LocalDate date, Instant earliestStart) {
-        Duration service = Duration.ofMinutes(request.durationMinutes());
-        TreeSet<Instant> starts = new TreeSet<>();
-        for (Instant start : candidateStarts(request, date)) {
-            if (!start.isBefore(earliestStart) && isFree(request, start, start.plus(service))) {
-                starts.add(start);
+        // One slot per start: a fixed slot and a start from an override never meet on the same day, so the first wins.
+        TreeMap<Instant, Slot> free = new TreeMap<>();
+        for (Slot candidate : candidates(request, date)) {
+            if (!candidate.start().isBefore(earliestStart) && isFree(request, candidate.start(), candidate.end())) {
+                free.putIfAbsent(candidate.start(), candidate);
             }
         }
-        List<Slot> slots = new ArrayList<>(starts.size());
-        for (Instant start : starts) {
-            slots.add(new Slot(start, start.plus(service)));
-        }
-        return slots;
+        return List.copyOf(free.values());
     }
 
-    private static List<Instant> candidateStarts(AvailabilityRequest request, LocalDate date) {
+    private static List<Slot> candidates(AvailabilityRequest request, LocalDate date) {
         Optional<SlotOverride> override = overrideFor(request, date);
         boolean closed = override.map(SlotOverride::closed).orElse(false);
         List<LocalTime> linkTimes = request.linkStartTimes().get(date);
+        ZoneId zone = request.rules().zone();
+        Duration service = Duration.ofMinutes(request.durationMinutes());
 
         if (request.mode() == SchedulingMode.FIXED_SLOTS) {
-            List<LocalTime> times;
             if (linkTimes != null) {
-                times = linkTimes;
-            } else if (closed) {
-                times = List.of();
-            } else if (override.isPresent()) {
-                times = override.get().startTimes();
-            } else {
-                times = request.fixedSlots().stream().filter(s -> s.day() == date.getDayOfWeek()).map(WeeklyTime::time).toList();
+                return startsLasting(zone, date, linkTimes, service);
             }
-            return fixedStarts(request.rules().zone(), date, times);
+            if (closed) {
+                return List.of();
+            }
+            if (override.isPresent()) {
+                return startsLasting(zone, date, override.get().startTimes(), service);
+            }
+            return weeklySlots(zone, date, request.fixedSlots());
         }
         if (closed) {
             return List.of();
         }
-        return flexibleStarts(request, date);
+        return flexibleStarts(request, date).stream().map(start -> new Slot(start, start.plus(service))).toList();
     }
 
     /** The override made for the group itself wins over an all-groups one. */
@@ -106,16 +103,35 @@ public final class AvailabilityEngine {
         return Optional.ofNullable(allGroups);
     }
 
-    private static List<Instant> fixedStarts(ZoneId zone, LocalDate date, List<LocalTime> times) {
-        List<Instant> starts = new ArrayList<>();
+    /** Start times that come without an end hold the requested duration. */
+    private static List<Slot> startsLasting(ZoneId zone, LocalDate date, List<LocalTime> times, Duration length) {
+        List<Slot> slots = new ArrayList<>();
         for (LocalTime time : times) {
-            ZonedDateTime start = date.atTime(time).atZone(zone);
-            // A wall-clock time that falls into the spring-forward gap does not exist that day.
-            if (start.toLocalTime().equals(time)) {
-                starts.add(start.toInstant());
+            existingInstant(zone, date, time).ifPresent(start -> slots.add(new Slot(start, start.plus(length))));
+        }
+        return slots;
+    }
+
+    /** The weekly fixed slots of the date's weekday; a booking on one holds the whole range. */
+    private static List<Slot> weeklySlots(ZoneId zone, LocalDate date, List<WeeklyRange> ranges) {
+        List<Slot> slots = new ArrayList<>();
+        for (WeeklyRange range : ranges) {
+            if (range.day() != date.getDayOfWeek()) {
+                continue;
+            }
+            Optional<Instant> start = existingInstant(zone, date, range.start());
+            Instant end = date.atTime(range.end()).atZone(zone).toInstant();
+            if (start.isPresent() && end.isAfter(start.get())) {
+                slots.add(new Slot(start.get(), end));
             }
         }
-        return starts;
+        return slots;
+    }
+
+    /** A wall-clock time that falls into the spring-forward gap does not exist that day. */
+    private static Optional<Instant> existingInstant(ZoneId zone, LocalDate date, LocalTime time) {
+        ZonedDateTime start = date.atTime(time).atZone(zone);
+        return start.toLocalTime().equals(time) ? Optional.of(start.toInstant()) : Optional.empty();
     }
 
     private static List<Instant> flexibleStarts(AvailabilityRequest request, LocalDate date) {

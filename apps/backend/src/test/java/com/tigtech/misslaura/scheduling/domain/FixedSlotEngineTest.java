@@ -41,17 +41,24 @@ class FixedSlotEngineTest {
         return new AvailabilityRules(WARSAW, 30, buffer, minNotice, maxAdvance);
     }
 
-    private static List<WeeklyTime> weekdaySlots(String... times) {
-        List<WeeklyTime> slots = new ArrayList<>();
+    /** A fixed slot that lasts six hours, or until just before midnight. */
+    private static WeeklyRange slot(DayOfWeek day, String start) {
+        LocalTime from = t(start);
+        LocalTime sixHoursLater = from.plusHours(6);
+        return new WeeklyRange(day, from, sixHoursLater.isAfter(from) ? sixHoursLater : LocalTime.of(23, 59));
+    }
+
+    private static List<WeeklyRange> weekdaySlots(String... times) {
+        List<WeeklyRange> slots = new ArrayList<>();
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)) {
             for (String time : times) {
-                slots.add(new WeeklyTime(day, t(time)));
+                slots.add(slot(day, time));
             }
         }
         return slots;
     }
 
-    private static AvailabilityRequest fixed(LocalDate from, LocalDate to, int duration, List<WeeklyTime> slots,
+    private static AvailabilityRequest fixed(LocalDate from, LocalDate to, int duration, List<WeeklyRange> slots,
                                              List<SlotOverride> overrides, List<TimeRange> blocks,
                                              List<TimeRange> booked, AvailabilityRules rules, Instant now) {
         return new AvailabilityRequest(from, to, duration, SchedulingMode.FIXED_SLOTS, slots, List.of(), overrides,
@@ -85,6 +92,38 @@ class FixedSlotEngineTest {
     }
 
     @Test
+    void aFixedSlotIsOfferedAsItsWholeRangeWhateverTheServiceLength() {
+        var slots = List.of(new WeeklyRange(DayOfWeek.MONDAY, t("10:00"), t("14:00")),
+                new WeeklyRange(DayOfWeek.MONDAY, t("16:30"), t("20:00")));
+
+        var free = on(MONDAY, fixed(MONDAY, MONDAY, 60, slots, List.of(), List.of(), List.of(), rules(0, 0, 400), LONG_BEFORE));
+
+        assertThat(free).containsExactly(
+                new Slot(warsaw("2027-01-04T10:00"), warsaw("2027-01-04T14:00")),
+                new Slot(warsaw("2027-01-04T16:30"), warsaw("2027-01-04T20:00")));
+    }
+
+    @Test
+    void aBookingInsideTheRangeTakesTheWholeSlot() {
+        var slots = List.of(new WeeklyRange(DayOfWeek.MONDAY, t("10:00"), t("14:00")));
+        var booked = List.of(range("2027-01-04T13:00", "2027-01-04T13:30"));
+
+        var free = on(MONDAY, fixed(MONDAY, MONDAY, 60, slots, List.of(), List.of(), booked, rules(0, 0, 400), LONG_BEFORE));
+
+        assertThat(free).isEmpty();
+    }
+
+    @Test
+    void aStartTimeFromADateOverrideLastsTheRequestedLength() {
+        var override = new SlotOverride(MONDAY, false, false, List.of(t("12:00")));
+
+        var free = on(MONDAY, fixed(MONDAY, MONDAY, 90, weekdaySlots("10:00"), List.of(override), List.of(), List.of(),
+                rules(0, 0, 400), LONG_BEFORE));
+
+        assertThat(free).containsExactly(new Slot(warsaw("2027-01-04T12:00"), warsaw("2027-01-04T13:30")));
+    }
+
+    @Test
     void aFixedSlotIsNotOfferedWhenTheServiceOverlapsTheNextOne() {
         // A 6 hour service at 10:00 ends at 16:00; the 16:30 slot is a different appointment.
         var booked = List.of(range("2027-01-04T10:00", "2027-01-04T16:00"));
@@ -98,7 +137,7 @@ class FixedSlotEngineTest {
     @Test
     void theGroupCanOpenAWeekendAnotherGroupKeepsClosed() {
         var weekend = new ArrayList<>(weekdaySlots("10:00", "16:30"));
-        weekend.add(new WeeklyTime(DayOfWeek.SATURDAY, t("11:00")));
+        weekend.add(slot(DayOfWeek.SATURDAY, "11:00"));
 
         var privileged = on(SATURDAY, fixed(SATURDAY, SATURDAY, 120, weekend, List.of(), List.of(), List.of(),
                 rules(0, 0, 400), LONG_BEFORE));
@@ -295,8 +334,8 @@ class FixedSlotEngineTest {
         LocalDate sunday = LocalDate.of(2027, 3, 28);
         LocalDate summer = LocalDate.of(2027, 3, 29);
         var slots = new ArrayList<>(weekdaySlots("10:00"));
-        slots.add(new WeeklyTime(DayOfWeek.SUNDAY, t("10:00")));
-        slots.add(new WeeklyTime(DayOfWeek.SUNDAY, t("02:30")));
+        slots.add(slot(DayOfWeek.SUNDAY, "10:00"));
+        slots.add(slot(DayOfWeek.SUNDAY, "02:30"));
 
         var result = AvailabilityEngine.freeSlots(fixed(winter, summer, 60, slots, List.of(), List.of(), List.of(),
                 rules(0, 0, 400), LONG_BEFORE));
@@ -312,8 +351,8 @@ class FixedSlotEngineTest {
     void fixedSlotsStayOnTheWallClockAcrossTheAutumnChange() {
         LocalDate saturday = LocalDate.of(2027, 10, 30);
         LocalDate monday = LocalDate.of(2027, 11, 1);
-        var slots = List.of(new WeeklyTime(DayOfWeek.SATURDAY, t("10:00")), new WeeklyTime(DayOfWeek.SUNDAY, t("10:00")),
-                new WeeklyTime(DayOfWeek.MONDAY, t("10:00")));
+        var slots = List.of(slot(DayOfWeek.SATURDAY, "10:00"), slot(DayOfWeek.SUNDAY, "10:00"),
+                slot(DayOfWeek.MONDAY, "10:00"));
 
         var result = AvailabilityEngine.freeSlots(fixed(saturday, monday, 60, slots, List.of(), List.of(), List.of(),
                 rules(0, 0, 400), LONG_BEFORE));
@@ -350,7 +389,7 @@ class FixedSlotEngineTest {
 
     @Test
     void aThirdGroupWithItsOwnSlotsAndNoSpecialCasesWorks() {
-        var students = List.of(new WeeklyTime(DayOfWeek.THURSDAY, t("18:00")));
+        var students = List.of(slot(DayOfWeek.THURSDAY, "18:00"));
 
         var result = AvailabilityEngine.freeSlots(fixed(MONDAY, MONDAY.plusDays(6), 90, students, List.of(), List.of(), List.of(),
                 rules(0, 0, 400), LONG_BEFORE));

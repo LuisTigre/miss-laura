@@ -101,6 +101,8 @@ export interface Availability {
   durationMinutes: number;
   /** "yyyy-MM-dd" -> free start times as ISO UTC strings. */
   days: Record<string, string[]>;
+  /** The same free times with their end: a fixed slot ends where its range ends. */
+  slots?: Record<string, { startAt: string; endAt: string }[]>;
 }
 
 export interface BookingRequest {
@@ -196,10 +198,12 @@ export interface HoursRange {
   endTime: string;
 }
 
+/** A fixed time slot: a booking on it holds the whole range, from startTime to endTime. */
 export interface SlotTime {
   /** 1 = Monday ... 7 = Sunday */
   dayOfWeek: number;
   startTime: string;
+  endTime: string;
 }
 
 export interface SlotOverride {

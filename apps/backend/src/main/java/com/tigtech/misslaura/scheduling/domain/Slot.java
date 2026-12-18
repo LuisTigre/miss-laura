@@ -2,6 +2,6 @@ package com.tigtech.misslaura.scheduling.domain;
 
 import java.time.Instant;
 
-/** A bookable start time. {@code end} is the end of the service itself, without the buffer. */
+/** A bookable time: from {@code start} to {@code end}, without the buffer. A fixed slot ends where its range ends. */
 public record Slot(Instant start, Instant end) {
 }

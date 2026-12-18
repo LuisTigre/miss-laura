@@ -7,22 +7,61 @@ import { DAY_NAMES } from '../../lib/weekdays';
 import Button from '../ui/Button';
 import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
+import TimeField from '../ui/TimeField';
 import DayMenu from './DayMenu';
-import StartTimeChips from './StartTimeChips';
 
-type Week = string[][];
+interface Range {
+  startTime: string;
+  endTime: string;
+}
+
+type Week = Range[][];
+
+const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const toTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 function toWeek(slots: SlotTime[]): Week {
   const week: Week = Array.from({ length: 7 }, () => []);
-  for (const s of slots) week[s.dayOfWeek - 1].push(s.startTime.slice(0, 5));
-  return week.map((day) => [...new Set(day)].sort());
+  for (const s of slots) week[s.dayOfWeek - 1].push({ startTime: s.startTime.slice(0, 5), endTime: s.endTime.slice(0, 5) });
+  return week.map((day) => day.sort((a, b) => a.startTime.localeCompare(b.startTime)));
 }
 
 function fromWeek(week: Week): SlotTime[] {
-  return week.flatMap((day, i) => day.map((startTime) => ({ dayOfWeek: i + 1, startTime })));
+  return week.flatMap((day, i) => day.map((r) => ({ dayOfWeek: i + 1, startTime: r.startTime, endTime: r.endTime })));
 }
 
-/** The weekly fixed start times of a group, for services that start only at set times (for example 09:00 and 14:00). */
+/** "6 h", "4 h 30 min": how long a slot lasts. */
+function length(range: Range): string {
+  const minutes = toMinutes(range.endTime) - toMinutes(range.startTime);
+  if (minutes <= 0) return '';
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
+}
+
+/** The next slot starts where the last one ends and lasts as long, without passing 23:45. */
+function nextSlot(ranges: Range[]): Range {
+  if (ranges.length === 0) return { startTime: '10:00', endTime: '16:00' };
+  const last = ranges[ranges.length - 1];
+  const start = Math.min(toMinutes(last.endTime), 23 * 60 + 30);
+  const span = Math.max(toMinutes(last.endTime) - toMinutes(last.startTime), 15);
+  return { startTime: toTime(start), endTime: toTime(Math.min(start + span, 23 * 60 + 45)) };
+}
+
+/** The problem with a day's slots, or null: each must end after it starts and none may overlap another. */
+function dayProblem(ranges: Range[]): string | null {
+  const sorted = [...ranges].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i].endTime <= sorted[i].startTime) return 'each time slot must end after it starts.';
+    if (i > 0 && sorted[i].startTime < sorted[i - 1].endTime) return 'two time slots overlap.';
+  }
+  return null;
+}
+
+/**
+ * The weekly time slots of a group, for services on fixed times. Each slot is a range (for example 10:00 – 16:00): a
+ * client picks a slot and her booking holds the whole range on the calendar.
+ */
 export default function WeeklySlots({ groupId }: { groupId: string }) {
   const loaded = useAsync(() => getGroupSlots(groupId), `slots-week:${groupId}`);
   const [week, setWeek] = useState<Week | null>(null);
@@ -34,7 +73,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
   useEffect(() => {
     if (loaded.data) {
       const w = toWeek(loaded.data);
-      // Load the server's start times into the editor once they arrive.
+      // Load the server's time slots into the editor once they arrive.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setWeek(w);
       setSaved(JSON.stringify(w));
@@ -44,13 +83,22 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
   if (loaded.error) return <ErrorNotice message={loaded.error} onRetry={loaded.reload} />;
   if (!week) return <Spinner />;
 
-  const update = (day: number, times: string[]) => {
-    setWeek(week.map((t, i) => (i === day ? times : t)));
+  const update = (day: number, ranges: Range[]) => {
+    setWeek(week.map((r, i) => (i === day ? ranges : r)));
+    setJustSaved(false);
+    setError(null);
+  };
+  const copyToWeek = (day: number) => {
+    setWeek(week.map(() => week[day].map((r) => ({ ...r }))));
     setJustSaved(false);
   };
   const dirty = JSON.stringify(week) !== saved;
 
   const save = async () => {
+    for (let d = 0; d < 7; d++) {
+      const problem = dayProblem(week[d]);
+      if (problem) return setError(`${DAY_NAMES[d]}: ${problem}`);
+    }
     setBusy(true);
     setError(null);
     try {
@@ -68,15 +116,54 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
   return (
     <div>
       <ul className="divide-y divide-hud-border border-y border-hud-border">
-        {week.map((times, day) => (
-          <li key={DAY_NAMES[day]} className="px-4 py-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-[15px] font-bold">{DAY_NAMES[day]}</span>
-              <DayMenu day={DAY_NAMES[day]} disabled={times.length === 0} onCopyToWeek={() => setWeek(week.map(() => [...times]))} />
-            </div>
-            <StartTimeChips times={times} label={DAY_NAMES[day]} onChange={(next) => update(day, next)} />
-          </li>
-        ))}
+        {week.map((ranges, day) => {
+          const problem = dayProblem(ranges);
+          return (
+            <li key={DAY_NAMES[day]} className="px-4 py-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[15px] font-bold">{DAY_NAMES[day]}</span>
+                <div className="flex items-center gap-1">
+                  {ranges.length === 0 && <span className="mr-1 text-[13px] text-text-dimmed">No time slots</span>}
+                  <button
+                    type="button"
+                    onClick={() => update(day, [...ranges, nextSlot(ranges)])}
+                    className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover"
+                    aria-label={`Add a time slot on ${DAY_NAMES[day]}`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">add</span>
+                    Add slot
+                  </button>
+                  <DayMenu day={DAY_NAMES[day]} disabled={ranges.length === 0} onCopyToWeek={() => copyToWeek(day)} />
+                </div>
+              </div>
+              {ranges.map((range, i) => (
+                <div key={i} className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <TimeField
+                    label={`${DAY_NAMES[day]} slot ${i + 1} starts`}
+                    value={range.startTime}
+                    onChange={(v) => update(day, ranges.map((r, j) => (j === i ? { ...r, startTime: v } : r)))}
+                  />
+                  <span className="text-text-dimmed">–</span>
+                  <TimeField
+                    label={`${DAY_NAMES[day]} slot ${i + 1} ends`}
+                    value={range.endTime}
+                    onChange={(v) => update(day, ranges.map((r, j) => (j === i ? { ...r, endTime: v } : r)))}
+                  />
+                  <span className="min-w-[4.5rem] text-[12px] font-semibold text-text-dimmed">{length(range)}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove time slot ${range.startTime} – ${range.endTime} on ${DAY_NAMES[day]}`}
+                    onClick={() => update(day, ranges.filter((_, j) => j !== i))}
+                    className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-danger"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">delete</span>
+                  </button>
+                </div>
+              ))}
+              {problem && <p className="mt-2 text-[12px] font-semibold text-danger">Fix this: {problem}</p>}
+            </li>
+          );
+        })}
       </ul>
       <div className="space-y-3 px-4 py-4">
         {error && (
@@ -84,9 +171,9 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
             {error}
           </p>
         )}
-        {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">Start times saved.</p>}
+        {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">Time slots saved.</p>}
         <Button block disabled={!dirty || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save start times'}
+          {busy ? 'Saving…' : 'Save time slots'}
         </Button>
       </div>
     </div>

@@ -259,6 +259,11 @@ function Picker({
   const days = availability.data?.days;
   const freeDays = useMemo(() => new Set(Object.entries(days ?? {}).filter(([, times]) => times.length > 0).map(([d]) => d)), [days]);
   const times = day ? (days?.[day] ?? []) : [];
+  const ends = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const list of Object.values(availability.data?.slots ?? {})) for (const s of list) map.set(s.startAt, s.endAt);
+    return map;
+  }, [availability.data]);
   const showLocal = visitorZoneDiffers();
   const zone = visitorZone();
 
@@ -324,7 +329,7 @@ function Picker({
       {day && (
         <section className="mt-5" aria-label="Choose a time">
           <h3 className="mb-3 font-display text-[15px] font-bold">{formatDay(day, 'EEEE, d MMMM')}</h3>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className={`grid gap-2.5 ${ends.size > 0 ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {times.map((iso) => (
               <button
                 key={iso}
@@ -332,7 +337,10 @@ function Picker({
                 onClick={() => setSlot(iso)}
                 className="flex min-h-12 flex-col items-center justify-center rounded-xl border border-hud-border bg-card-bg px-2 py-2 text-[15px] font-bold transition-colors hover:border-brand hover:text-brand active:bg-hover"
               >
-                {formatTime(iso)}
+                <span>
+                  {formatTime(iso)}
+                  {ends.get(iso) && <span className="font-semibold text-text-dimmed"> – {formatTime(ends.get(iso)!)}</span>}
+                </span>
                 {showLocal && <span className="text-[11px] font-medium text-text-dimmed">{formatIn(iso, 'HH:mm', zone)} your time</span>}
               </button>
             ))}

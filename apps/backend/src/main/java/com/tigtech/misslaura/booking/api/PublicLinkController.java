@@ -117,7 +117,15 @@ public class PublicLinkController {
     public record PublicLoyalty(long points, PublicNextReward nextReward) {
     }
 
-    public record PublicAvailabilityResponse(String linkSlug, String timeZone, int durationMinutes, Map<LocalDate, List<Instant>> days) {
+    public record PublicAvailabilityResponse(
+            String linkSlug,
+            String timeZone,
+            int durationMinutes,
+            @Schema(description = "Free start times per day") Map<LocalDate, List<Instant>> days,
+            @Schema(description = "The same free times with their end: a fixed slot ends where its range ends") Map<LocalDate, List<FreeTime>> slots) {
+    }
+
+    public record FreeTime(Instant startAt, Instant endAt) {
     }
 
     @GetMapping("/links")
@@ -177,8 +185,12 @@ public class PublicLinkController {
         PublicLinkService.Selection selection = publicLinks.select(resolved, service);
         Map<LocalDate, List<Slot>> slots = publicLinks.freeSlots(resolved, selection, from, to);
         Map<LocalDate, List<Instant>> days = new LinkedHashMap<>();
-        slots.forEach((date, list) -> days.put(date, list.stream().map(Slot::start).toList()));
-        return new PublicAvailabilityResponse(link, settings.get().timeZone(), selection.durationMinutes(), days);
+        Map<LocalDate, List<FreeTime>> withEnds = new LinkedHashMap<>();
+        slots.forEach((date, list) -> {
+            days.put(date, list.stream().map(Slot::start).toList());
+            withEnds.put(date, list.stream().map(slot -> new FreeTime(slot.start(), slot.end())).toList());
+        });
+        return new PublicAvailabilityResponse(link, settings.get().timeZone(), selection.durationMinutes(), days, withEnds);
     }
 
     private static LinkSummary summary(BookingLinkView link) {

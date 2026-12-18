@@ -13,7 +13,7 @@ import lombok.Setter;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/** One fixed start time of a group on a weekday. */
+/** One fixed slot of a group on a weekday: a booking on it holds the whole range, from start to end. */
 @Entity
 @Table(name = "slot_template")
 @Getter
@@ -33,4 +33,7 @@ public class SlotTemplateEntity {
 
     @Column(name = "start_time", nullable = false)
     private LocalTime startTime;
+
+    @Column(name = "end_time", nullable = false)
+    private LocalTime endTime;
 }

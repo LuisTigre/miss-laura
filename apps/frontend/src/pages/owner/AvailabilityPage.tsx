@@ -41,7 +41,7 @@ export default function AvailabilityPage() {
     <div className="mx-auto w-full max-w-3xl pb-6">
       <div className="px-4 pt-4">
         <SectionLabel>Group</SectionLabel>
-        <p className="mb-2 mt-1 text-[13px] text-text-dimmed">Each group has its own start times and open windows.</p>
+        <p className="mb-2 mt-1 text-[13px] text-text-dimmed">Each group has its own time slots and open windows.</p>
         {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
         {groups.loading && !groups.data && <Spinner />}
         {group && (
@@ -65,8 +65,10 @@ export default function AvailabilityPage() {
       {group && (
         <>
           <div className="px-4 pb-2 pt-6">
-            <SectionLabel>Fixed start times</SectionLabel>
-            <p className="mt-1 text-[13px] text-text-dimmed">For services on fixed start times. A client can only start at these times.</p>
+            <SectionLabel>Time slots</SectionLabel>
+            <p className="mt-1 text-[13px] text-text-dimmed">
+              For services on fixed times. Each slot has a start and an end: a client picks a slot, and her booking holds the whole slot.
+            </p>
           </div>
           <WeeklySlots key={`slots-${group.id}`} groupId={group.id} />
 

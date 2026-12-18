@@ -12,6 +12,9 @@ import java.util.Map;
  * Everything the engine needs, as plain data: it knows nothing about group names or calendars. {@code from} and
  * {@code to} are inclusive dates in the business time zone. {@code now} is passed in: the engine never reads the clock.
  *
+ * <p>{@code fixedSlots} are ranges: a booking on one holds the whole range. Start times that come without an end
+ * (date overrides and a link's own times) hold the requested duration.
+ *
  * <p>{@code overrides} are the date overrides that apply to the group (its own and the all-groups ones).
  * {@code linkStartTimes} are start times a single booking link adds for a date (a personal link for one client);
  * they replace that date's fixed slots. {@code blocks} are the time off of the whole business and of the calendar,
@@ -22,7 +25,7 @@ public record AvailabilityRequest(
         LocalDate to,
         int durationMinutes,
         SchedulingMode mode,
-        List<WeeklyTime> fixedSlots,
+        List<WeeklyRange> fixedSlots,
         List<WeeklyRange> openWindows,
         List<SlotOverride> overrides,
         Map<LocalDate, List<LocalTime>> linkStartTimes,
