@@ -12,6 +12,33 @@ export const QUESTION_TYPE_LABEL = {
 
 export const HAS_OPTIONS = new Set<string>(['SINGLE_CHOICE', 'MULTIPLE_CHOICE']);
 
+export const DATE_MODE_LABEL = {
+  DATE: 'Date',
+  TIME: 'Time',
+  DATE_TIME: 'Date and time',
+} as const;
+
+/** What a number field accepts while typing: digits, one decimal mark, a leading minus. */
+export const NUMBER_TYPING = /^-?\d*([.,]\d*)?$/;
+
+/** The typed number, or null when it is empty or not a number. A comma counts as the decimal mark. */
+export function parseNumber(text: string): number | null {
+  const trimmed = text.trim().replace(',', '.');
+  if (trimmed === '' || trimmed === '-' || trimmed === '.') return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** "From 1 to 4", "1 or more", "Up to 4", or null when the question has no range. */
+export function rangeText(min: number | null | undefined, max: number | null | undefined): string | null {
+  const hasMin = min !== null && min !== undefined;
+  const hasMax = max !== null && max !== undefined;
+  if (hasMin && hasMax) return `From ${min} to ${max}`;
+  if (hasMin) return `${min} or more`;
+  if (hasMax) return `Up to ${max}`;
+  return null;
+}
+
 /** The answer as the words a condition compares against ("Yes"/"No" for a yes-or-no question). */
 export function answerWords(value: string | boolean | string[] | undefined): string[] {
   if (value === undefined) return [];

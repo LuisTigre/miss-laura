@@ -72,6 +72,8 @@ export interface PublicLoyalty {
 export type PaymentMode = 'ONLINE' | 'MANUAL';
 export type SurveyPosition = 'BEFORE_TIME' | 'AFTER_TIME';
 export type QuestionType = 'SHORT_TEXT' | 'LONG_TEXT' | 'NUMBER' | 'DATE' | 'YES_NO' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE';
+/** What a Date question asks for. */
+export type DateMode = 'DATE' | 'TIME' | 'DATE_TIME';
 
 export interface PublicQuestion {
   id: string;
@@ -83,6 +85,11 @@ export interface PublicQuestion {
   /** Show this question only when the earlier question has this answer. */
   showIfQuestionId: string | null;
   showIfAnswer: string | null;
+  /** Number questions: the allowed range, each end optional. */
+  numberMin?: number | null;
+  numberMax?: number | null;
+  /** Date questions: a date, a time, or both. */
+  dateMode?: DateMode | null;
 }
 
 export interface PublicSurvey {
@@ -620,6 +627,11 @@ export interface SurveyQuestion {
   active: boolean;
   showIfQuestionId: string | null;
   showIfAnswer: string | null;
+  /** Number questions only: the smallest and largest answer allowed, each optional. */
+  numberMin?: number | null;
+  numberMax?: number | null;
+  /** Date questions only: a date, a time, or both (DATE when not set). */
+  dateMode?: DateMode | null;
 }
 
 export interface SurveyUsage {

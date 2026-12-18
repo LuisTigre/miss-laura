@@ -1,5 +1,5 @@
 import type { PublicQuestion, PublicSurvey, SurveyAnswers } from '../../api/types';
-import { isShown } from '../../lib/survey';
+import { NUMBER_TYPING, isShown, parseNumber, rangeText } from '../../lib/survey';
 import { inputClass, labelClass } from '../ui/classes';
 
 interface SurveyFormProps {
@@ -29,10 +29,37 @@ function Question({ question, value, onChange }: { question: PublicQuestion; val
       return <textarea id={id} className={`${inputClass} min-h-24 resize-y`} value={text} maxLength={2000} onChange={(e) => onChange(e.target.value)} />;
     case 'SHORT_TEXT':
       return <input id={id} className={inputClass} value={text} maxLength={300} onChange={(e) => onChange(e.target.value)} />;
-    case 'NUMBER':
-      return <input id={id} className={inputClass} inputMode="decimal" value={text} onChange={(e) => onChange(e.target.value)} />;
-    case 'DATE':
-      return <input id={id} className={inputClass} type="date" value={text} onChange={(e) => onChange(e.target.value)} />;
+    case 'NUMBER': {
+      // A text box that only takes a number: other characters are ignored as they are typed.
+      const typed = parseNumber(text);
+      const range = rangeText(question.numberMin, question.numberMax);
+      const outside =
+        typed !== null &&
+        ((question.numberMin != null && typed < question.numberMin) || (question.numberMax != null && typed > question.numberMax));
+      return (
+        <>
+          <input
+            id={id}
+            className={inputClass}
+            inputMode="decimal"
+            autoComplete="off"
+            value={text}
+            aria-invalid={outside || undefined}
+            onChange={(e) => {
+              if (NUMBER_TYPING.test(e.target.value)) onChange(e.target.value);
+            }}
+          />
+          {range && (
+            <span className={`mt-1 block text-[12px] ${outside ? 'font-semibold text-danger' : 'text-text-dimmed'}`}>{range}</span>
+          )}
+        </>
+      );
+    }
+    case 'DATE': {
+      const mode = question.dateMode ?? 'DATE';
+      const type = mode === 'TIME' ? 'time' : mode === 'DATE_TIME' ? 'datetime-local' : 'date';
+      return <input id={id} className={inputClass} type={type} value={text} onChange={(e) => onChange(e.target.value)} />;
+    }
     case 'YES_NO':
       return (
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={question.label}>

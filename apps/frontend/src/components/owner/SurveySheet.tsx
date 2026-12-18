@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { createSurvey, deleteSurvey, duplicateSurvey, updateSurvey } from '../../api/owner';
-import type { PublicQuestion, QuestionType, Survey, SurveyAnswers, SurveyPosition, SurveyQuestion } from '../../api/types';
+import type { DateMode, PublicQuestion, QuestionType, Survey, SurveyAnswers, SurveyPosition, SurveyQuestion } from '../../api/types';
 import { errorMessage } from '../../lib/errors';
-import { HAS_OPTIONS, QUESTION_TYPE_LABEL } from '../../lib/survey';
+import { DATE_MODE_LABEL, HAS_OPTIONS, NUMBER_TYPING, QUESTION_TYPE_LABEL, parseNumber } from '../../lib/survey';
 import StackSheet from '../Shared/StackSheet';
 import { confirmDialog } from '../Shared/confirmDialog';
 import SurveyForm from '../public/SurveyForm';
@@ -18,14 +18,23 @@ const POSITION_OPTIONS: { value: SurveyPosition; label: string }[] = [
   { value: 'AFTER_TIME', label: 'After the time' },
 ];
 
-/** An editable question: the options are typed in one box, separated by commas. */
-interface Draft extends Omit<SurveyQuestion, 'options'> {
+const DATE_MODE_OPTIONS = (Object.keys(DATE_MODE_LABEL) as DateMode[]).map((value) => ({ value, label: DATE_MODE_LABEL[value] }));
+
+/** An editable question: the options are typed in one box, separated by commas; a Number's range is typed as text. */
+interface Draft extends Omit<SurveyQuestion, 'options' | 'numberMin' | 'numberMax'> {
   optionsText: string;
+  numberMinText: string;
+  numberMaxText: string;
 }
 
 function toDraft(q: SurveyQuestion): Draft {
-  const { options, ...rest } = q;
-  return { ...rest, optionsText: options.join(', ') };
+  const { options, numberMin, numberMax, ...rest } = q;
+  return {
+    ...rest,
+    optionsText: options.join(', '),
+    numberMinText: numberMin == null ? '' : String(numberMin),
+    numberMaxText: numberMax == null ? '' : String(numberMax),
+  };
 }
 
 function optionsOf(q: Draft): string[] {
@@ -42,6 +51,9 @@ function newQuestion(): Draft {
     helpText: null,
     type: 'SHORT_TEXT',
     optionsText: '',
+    numberMinText: '',
+    numberMaxText: '',
+    dateMode: null,
     required: false,
     active: true,
     showIfQuestionId: null,
@@ -107,6 +119,39 @@ function QuestionCard({
               onChange={(e) => onChange({ ...q, optionsText: e.target.value })}
             />
           </Field>
+        )}
+        {q.type === 'NUMBER' && (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Smallest answer" hint="Optional">
+              <input
+                className={inputClass}
+                inputMode="decimal"
+                placeholder="No limit"
+                value={q.numberMinText}
+                onChange={(e) => NUMBER_TYPING.test(e.target.value) && onChange({ ...q, numberMinText: e.target.value })}
+              />
+            </Field>
+            <Field label="Largest answer" hint="Optional">
+              <input
+                className={inputClass}
+                inputMode="decimal"
+                placeholder="No limit"
+                value={q.numberMaxText}
+                onChange={(e) => NUMBER_TYPING.test(e.target.value) && onChange({ ...q, numberMaxText: e.target.value })}
+              />
+            </Field>
+          </div>
+        )}
+        {q.type === 'DATE' && (
+          <div>
+            <SectionLabel className="mb-1.5">The client picks</SectionLabel>
+            <Segmented
+              label={`Question ${index + 1} asks for`}
+              value={q.dateMode ?? 'DATE'}
+              options={DATE_MODE_OPTIONS}
+              onChange={(mode) => onChange({ ...q, dateMode: mode })}
+            />
+          </div>
         )}
         <Field label="Help text" hint="Optional, shown under the question.">
           <input className={inputClass} value={q.helpText ?? ''} maxLength={400} onChange={(e) => onChange({ ...q, helpText: e.target.value || null })} />
@@ -209,6 +254,9 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
         required: q.required,
         showIfQuestionId: q.showIfQuestionId,
         showIfAnswer: q.showIfAnswer,
+        numberMin: q.type === 'NUMBER' ? parseNumber(q.numberMinText) : null,
+        numberMax: q.type === 'NUMBER' ? parseNumber(q.numberMaxText) : null,
+        dateMode: q.type === 'DATE' ? (q.dateMode ?? 'DATE') : null,
       }));
     return { intro: intro.trim() || null, questions: shown };
   }, [questions, intro]);
@@ -219,6 +267,14 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
       if (!q.label.trim()) return setError(`Question ${i + 1} needs some text.`);
       if (HAS_OPTIONS.has(q.type) && optionsOf(q).length < 2) return setError(`Question ${i + 1} needs at least two different choices.`);
       if (q.showIfQuestionId && !q.showIfAnswer) return setError(`Question ${i + 1}: choose the answer that shows it.`);
+      if (q.type === 'NUMBER') {
+        const min = parseNumber(q.numberMinText);
+        const max = parseNumber(q.numberMaxText);
+        if ((q.numberMinText.trim() && min === null) || (q.numberMaxText.trim() && max === null)) {
+          return setError(`Question ${i + 1}: the smallest and largest answers must be numbers.`);
+        }
+        if (min !== null && max !== null && min > max) return setError(`Question ${i + 1}: the smallest answer is bigger than the largest.`);
+      }
     }
     setBusy(true);
     setError(null);
@@ -237,6 +293,9 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
         active: d.active,
         showIfQuestionId: d.showIfQuestionId,
         showIfAnswer: d.showIfAnswer,
+        numberMin: d.type === 'NUMBER' ? parseNumber(d.numberMinText) : null,
+        numberMax: d.type === 'NUMBER' ? parseNumber(d.numberMaxText) : null,
+        dateMode: d.type === 'DATE' ? (d.dateMode ?? 'DATE') : null,
       })),
     };
     try {
