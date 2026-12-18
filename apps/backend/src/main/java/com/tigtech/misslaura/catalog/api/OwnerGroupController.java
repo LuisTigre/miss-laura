@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -114,6 +115,14 @@ public class OwnerGroupController {
                     + "check /api/owner/groups/{id}/calendar-move-check first.")
     public GroupResponse update(@PathVariable UUID id, @Valid @RequestBody GroupRequest request) {
         return respond(groups.update(id, request.toCommand()));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a group with its links, services and time slots",
+            description = "Booked appointments stay. Clients of the group are left without a group. The last group cannot be deleted.")
+    public void delete(@PathVariable UUID id) {
+        groups.delete(id);
     }
 
     @PostMapping("/{id}/duplicate")

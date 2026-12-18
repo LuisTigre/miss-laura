@@ -65,6 +65,7 @@ export const updateCalendar = (id: string, name: string, color: string, active: 
 export const listGroups = () => api.get<Group[]>('/api/owner/groups').then((r) => r.data);
 export const createGroup = (input: GroupInput) => api.post<Group>('/api/owner/groups', input).then((r) => r.data);
 export const updateGroup = (id: string, input: GroupInput) => api.put<Group>(`/api/owner/groups/${id}`, input).then((r) => r.data);
+export const deleteGroup = (id: string) => api.delete(`/api/owner/groups/${id}`);
 export const duplicateGroup = (id: string) => api.post<Group>(`/api/owner/groups/${id}/duplicate`).then((r) => r.data);
 export const saveGroupServices = (id: string, services: GroupServiceRow[]) =>
   api.put<Group>(`/api/owner/groups/${id}/services`, { services }).then((r) => r.data);

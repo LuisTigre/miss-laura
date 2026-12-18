@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -126,6 +127,30 @@ class GroupsAndLinksIT {
 
         book(linkA, TEN, "Ama Mensah", "+48 600 100 200").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.endAt").value("2027-01-05T12:00:00Z"));
+    }
+
+    @Test
+    void deletingAGroupTakesItsLinksAndSlotsButKeepsItsAppointments() throws Exception {
+        book(linkA, TEN, "Ama Mensah", "+48 600 100 200").andExpect(status().isCreated());
+
+        mvc.perform(delete("/api/owner/groups/" + groupA).with(Users.owner())).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/owner/groups/" + groupA).with(Users.owner())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/public/links/" + linkA)).andExpect(status().isNotFound());
+        // The appointment stays; on Postgres its group and link become null (checked against the migrations by hand).
+        Object kept = entityManager.createNativeQuery("SELECT count(*) FROM booking.appointment").getSingleResult();
+        assertThat(((Number) kept).longValue()).isEqualTo(1);
+        free(linkB).andExpect(status().isOk());
+    }
+
+    @Test
+    void theLastGroupCannotBeDeleted() throws Exception {
+        String body = mvc.perform(get("/api/owner/groups").with(Users.owner())).andReturn().getResponse().getContentAsString();
+        java.util.List<String> ids = JsonPath.read(body, "$[*].id");
+        for (String id : ids.subList(0, ids.size() - 1)) {
+            mvc.perform(delete("/api/owner/groups/" + id).with(Users.owner())).andExpect(status().isNoContent());
+        }
+        mvc.perform(delete("/api/owner/groups/" + ids.get(ids.size() - 1)).with(Users.owner())).andExpect(status().isConflict());
     }
 
     @Test

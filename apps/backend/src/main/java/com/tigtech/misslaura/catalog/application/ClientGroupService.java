@@ -10,6 +10,7 @@ import com.tigtech.misslaura.catalog.domain.RuleSet;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.catalog.domain.SurveyDirectory;
+import com.tigtech.misslaura.catalog.infrastructure.BookingLinkRepository;
 import com.tigtech.misslaura.catalog.infrastructure.ClientGroupEntity;
 import com.tigtech.misslaura.catalog.infrastructure.ClientGroupRepository;
 import com.tigtech.misslaura.catalog.infrastructure.GroupServiceEntity;
@@ -48,10 +49,13 @@ public class ClientGroupService {
     private final RulesResolver rules;
     private final ApplicationEventPublisher events;
     private final SurveyDirectory surveys;
+    private final BookingLinkRepository links;
 
     public ClientGroupService(ClientGroupRepository groups, GroupServiceRepository groupServices, ServiceRepository services,
-                              CalendarDirectory calendars, RulesResolver rules, ApplicationEventPublisher events, SurveyDirectory surveys) {
+                              CalendarDirectory calendars, RulesResolver rules, ApplicationEventPublisher events, SurveyDirectory surveys,
+                              BookingLinkRepository links) {
         this.surveys = surveys;
+        this.links = links;
         this.groups = groups;
         this.groupServices = groupServices;
         this.services = services;
@@ -137,6 +141,23 @@ public class ClientGroupService {
         }
         events.publishEvent(new GroupDuplicated(id, saved.getId()));
         return saved.toView();
+    }
+
+    /**
+     * Deletes a group with its booking links (personal links included), services, time slots and loyalty terms.
+     * Appointments already booked stay, without the group; its clients and segments are left without a group. The last
+     * group cannot go: clients without a group book on the first one.
+     */
+    @Transactional
+    public void delete(UUID id) {
+        ClientGroupEntity entity = groups.findById(id).orElseThrow(() -> ApplicationException.notFound("Group not found."));
+        if (groups.count() <= 1) {
+            throw ApplicationException.conflict("Keep at least one group. Add another group before deleting this one.");
+        }
+        links.deleteAll(links.findByGroupIdOrderBySortOrderAscNameAsc(id));
+        links.flush();
+        groups.delete(entity);
+        groups.flush();
     }
 
     @Transactional(readOnly = true)

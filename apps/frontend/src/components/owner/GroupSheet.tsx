@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { checkCalendarMove, createGroup, listCalendars, listLinks, listServices, saveGroupServices, updateGroup } from '../../api/owner';
+import { checkCalendarMove, createGroup, deleteGroup, listCalendars, listLinks, listServices, saveGroupServices, updateGroup } from '../../api/owner';
 import type { BookingLink, Group, GroupServiceRow, MoveCheck, RuleSet } from '../../api/types';
 import { EMPTY_RULES } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
@@ -184,6 +184,37 @@ export default function GroupSheet({
     }
   };
 
+  const remove = async () => {
+    if (!group) return;
+    setError(null);
+    let linkCount = 0;
+    try {
+      linkCount = (await listLinks({ groupId: group.id, includeInactive: true })).length;
+    } catch {
+      // The count only words the warning; deleting still works without it.
+    }
+    const ok = await confirmDialog({
+      title: `Delete ${group.name}?`,
+      message: [
+        linkCount > 0 ? `Its ${linkCount} booking ${linkCount === 1 ? 'link stops' : 'links stop'} working, personal links included.` : '',
+        'Its services, prices and time slots are removed. Appointments already booked stay on the calendar, and its clients are left without a group.',
+        'This cannot be undone.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      confirmLabel: 'Delete group',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteGroup(group.id);
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  };
+
   const tabs: { value: Tab; label: string }[] = [
     { value: 'details', label: 'Details' },
     { value: 'services', label: 'Services' },
@@ -357,6 +388,17 @@ export default function GroupSheet({
             <Button block disabled={busy || (move?.overlaps.length ?? 0) > 0} onClick={save}>
               {busy ? 'Saving…' : group ? 'Save group' : 'Create group'}
             </Button>
+            {group && tab === 'details' && (
+              <button
+                type="button"
+                onClick={remove}
+                disabled={busy}
+                className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[14px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[18px]">delete</span>
+                Delete group
+              </button>
+            )}
           </>
         )}
       </div>
