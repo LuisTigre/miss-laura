@@ -18,3 +18,5 @@
 		reverse_proxy misslaura-frontend:80
 	}
 }
+
+import /etc/caddy/sites/*.caddy

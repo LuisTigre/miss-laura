@@ -92,3 +92,51 @@ cd /opt/misslaura/current
 docker compose --env-file release.env ps
 docker compose --env-file release.env logs --tail 100 misslaura-backend
 ```
+
+## Sharing this Caddy with other sites
+
+The Caddy that already serves Miss Laura on ports 80 and 443 can later load extra site files.
+The Miss Laura site block stays in `deploy/Caddyfile`. Other apps stay in their own Compose
+projects. They join a Docker network named `edge`, and Caddy joins that network too, so it can
+reach them.
+
+An external Docker network named `edge` is created once on the server with:
+
+```bash
+docker network create edge
+```
+
+### One-time server steps
+
+Run these once, before the first deploy of this change. A bind mount of a missing host folder,
+or a Caddy reload while `/opt/edge/sites` does not exist, can take Miss Laura down.
+
+As root:
+
+```bash
+docker network create edge
+mkdir -p /opt/edge/sites
+chown deploy:deploy /opt/edge /opt/edge/sites
+chmod 755 /opt/edge /opt/edge/sites
+```
+
+The `deploy` user and the Caddy container must both be able to read `/opt/edge/sites`.
+Ownership by `deploy` lets that user add site files later. Mode `755` lets Caddy read the folder.
+Site files added later should be readable too (`644`).
+
+An empty sites folder is safe. Caddy treats `import /etc/caddy/sites/*.caddy` with no matching
+files as a warning, not an error, so the Miss Laura site still starts.
+
+If `docker network create edge` reports that the network already exists, leave it as it is.
+
+### Reload Caddy without restarting
+
+After extra site files are in `/opt/edge/sites`, reload Caddy without restarting the container:
+
+```bash
+docker exec <caddy container> caddy reload --config /etc/caddy/Caddyfile
+```
+
+The container name is listed by `docker compose --env-file release.env ps` in
+`/opt/misslaura/current` (usually `misslaura-caddy-1`). Do not reload while `/opt/edge/sites`
+is missing on the host.
