@@ -1,20 +1,27 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useHeaderActionValue } from '../contexts/HeaderActionsContext';
 import { useTheme } from '../hooks/useTheme';
+import { useMe } from '../contexts/MeContext';
 
 /** Top bar: desktop shows the brand and account actions, mobile shows the page title. The page's "+" action sits on the right. */
 export default function Header({ title }: { title: string }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const action = useHeaderActionValue();
+  const me = useMe();
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-hud-border bg-card-bg px-4 pt-[env(safe-area-inset-top)]">
       <div className="flex items-center gap-3">
-        <span className="hidden md:inline font-display text-lg font-extrabold tracking-tight text-brand">Miss Laura</span>
+        <span className="hidden md:inline font-display text-lg font-extrabold tracking-tight text-brand">{me?.business?.name ?? 'Miss Laura'}</span>
         <span className="md:hidden font-display text-base font-bold">{title}</span>
       </div>
       <div className="flex items-center gap-1">
+        {me?.admin && (
+          <a href="/admin" className="hidden md:inline mr-2 text-xs font-bold text-brand hover:underline">
+            Admin
+          </a>
+        )}
         <span className="hidden md:inline mr-2 text-xs text-text-dimmed">{user?.email}</span>
         {action && (
           <button

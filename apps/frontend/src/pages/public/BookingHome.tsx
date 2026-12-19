@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom';
 import { getLinks } from '../../api/public';
 import { usePublicBusiness } from '../../components/public/PublicLayout';
+import { publicScopeKey } from '../../lib/publicScope';
 import ReviewsSection from '../../components/public/ReviewsSection';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import Spinner from '../../components/ui/Spinner';
 import { useAsync } from '../../hooks/useAsync';
 
-/** The index of the booking links Miss Laura chose to list. Unlisted links are only reachable by their address. */
+/** The index of the booking links the business chose to list. Unlisted links are only reachable by their address. */
 export default function BookingHome() {
   const business = usePublicBusiness();
-  const { data: links, error, loading, reload } = useAsync(getLinks, 'links');
+  const { data: links, error, loading, reload } = useAsync(getLinks, `links:${publicScopeKey()}`);
 
   return (
     <div>
@@ -21,7 +22,7 @@ export default function BookingHome() {
       {error && <ErrorNotice message={error} onRetry={reload} />}
       {links && links.length === 0 && (
         <EmptyState icon="event_busy" title="Booking is by personal link">
-          Please use the link Miss Laura sent you, or contact her to book.
+          Please use the link {business.name} sent you, or get in touch to book.
         </EmptyState>
       )}
 

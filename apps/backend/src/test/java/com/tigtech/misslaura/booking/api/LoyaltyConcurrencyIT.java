@@ -101,7 +101,7 @@ class LoyaltyConcurrencyIT {
         jdbc.execute("SET REFERENTIAL_INTEGRITY FALSE");
         List<String> tables = jdbc.queryForList("""
                 SELECT table_schema || '.' || table_name FROM information_schema.tables
-                WHERE table_type = 'BASE TABLE' AND table_schema = 'BOOKING'""", String.class);
+                WHERE table_type = 'BASE TABLE' AND table_schema = 'BOOKING' AND table_name NOT LIKE 'TENANT%'""", String.class);
         tables.forEach(t -> jdbc.execute("DELETE FROM " + t));
         jdbc.execute("SET REFERENTIAL_INTEGRITY TRUE");
     }

@@ -1,5 +1,8 @@
 package com.tigtech.misslaura.catalog.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+import java.util.UUID;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
@@ -19,6 +22,11 @@ import java.time.LocalTime;
 @Setter
 @NoArgsConstructor
 public class BookingLinkStartTimesEntity {
+
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
 
     @EmbeddedId
     private BookingLinkStartTimesId id;

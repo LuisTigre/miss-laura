@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.scheduling.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import jakarta.persistence.Column;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
@@ -11,6 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,17 +25,22 @@ import org.hibernate.type.SqlTypes;
 import com.tigtech.misslaura.catalog.infrastructure.RuleColumns;
 
 @Entity
-@Table(name = "business_settings")
+@Table(name = "business_settings", uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
 public class BusinessSettingsEntity {
 
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private boolean singleton = true;
 
     @Column(name = "business_name", nullable = false, length = 120)

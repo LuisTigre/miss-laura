@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.booking.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.booking.domain.EarnMode;
 import com.tigtech.misslaura.booking.domain.LoyaltySettings;
 import jakarta.persistence.Column;
@@ -12,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,17 +25,22 @@ import java.util.UUID;
 
 /** The one row of business-wide loyalty rules. */
 @Entity
-@Table(name = "loyalty_settings")
+@Table(name = "loyalty_settings", uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
 public class LoyaltySettingsEntity {
 
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private boolean singleton = true;
 
     @Column(nullable = false)

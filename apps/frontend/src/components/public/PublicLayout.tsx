@@ -1,4 +1,5 @@
-import { Link, Outlet, useOutletContext } from 'react-router-dom';
+import { Link, Outlet, useLocation, useOutletContext } from 'react-router-dom';
+import { businessHome, publicScopeKey } from '../../lib/publicScope';
 import { getBusiness } from '../../api/public';
 import type { PublicBusiness } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
@@ -17,15 +18,16 @@ export function usePublicBusiness(): PublicBusiness {
 
 /** Frame for the client-facing pages: business name on top, contact details at the bottom. No sign-in. */
 export default function PublicLayout() {
-  const { data: business, error, loading, reload } = useAsync(getBusiness, 'business');
+  const { pathname } = useLocation();
+  const { data: business, error, loading, reload } = useAsync(getBusiness, `business:${publicScopeKey(pathname)}`);
   const { theme, toggleTheme } = useTheme();
 
   return (
     <div className="flex min-h-dvh flex-col bg-main-bg text-text-main">
       <header className="border-b border-hud-border bg-card-bg pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-3.5">
-          <Link to="/book" className="min-w-0">
-            <h1 className="truncate font-display text-xl font-extrabold tracking-tight text-brand">{business?.name ?? 'Miss Laura'}</h1>
+          <Link to={business ? businessHome(business) : '/book'} className="min-w-0">
+            <h1 className="truncate font-display text-xl font-extrabold tracking-tight text-brand">{business?.name ?? ''}</h1>
             <p className="text-[12px] text-text-dimmed">Book your appointment</p>
           </Link>
           <button

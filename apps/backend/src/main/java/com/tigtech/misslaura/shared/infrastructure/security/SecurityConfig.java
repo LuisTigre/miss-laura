@@ -88,8 +88,11 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**", "/webjars/**").permitAll()
                 // The public booking page: clients book without an account.
                 .requestMatchers("/api/public/**").permitAll()
-                // The owner's panel: only an account whose Supabase app_metadata.role is "owner".
-                .requestMatchers("/api/owner/**").hasRole("OWNER")
+                // The owner's panel: a signed-in account that runs a business. Which business, and whether the account
+                // runs one at all, is checked per request by identity's TenantInterceptor (403 otherwise).
+                .requestMatchers("/api/owner/**").authenticated()
+                // The platform admin pages: also checked by TenantInterceptor (PLATFORM_ADMIN_EMAILS).
+                .requestMatchers("/api/admin/**").authenticated()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll()
         );

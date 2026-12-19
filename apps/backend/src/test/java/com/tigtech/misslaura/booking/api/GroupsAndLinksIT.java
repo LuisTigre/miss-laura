@@ -45,7 +45,7 @@ class GroupsAndLinksIT {
     private static final String DAY = "2027-01-05";
     private static final String TEN = "2027-01-05T09:00:00Z";
     private static final String TWO_PM = "2027-01-05T13:00:00Z";
-    private static final String GONE = "This booking link is no longer active. Please contact Miss Laura.";
+    private static final String GONE = "This booking link is no longer active. Please contact the business.";
 
     @Autowired
     MockMvc mvc;
@@ -306,7 +306,7 @@ class GroupsAndLinksIT {
 
         expectGone(mvc.perform(get("/api/public/links/" + personal)));
         book(linkA, TWO_PM, "Ama Mensah", "+48 600 100 200").andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("Online booking is not available for you right now. Please contact Miss Laura."));
+                .andExpect(jsonPath("$.message").value("Online booking is not available for you right now. Please contact the business."));
         book(linkB, TWO_PM, "Someone Else", "+48 600 100 999").andExpect(status().isCreated());
     }
 

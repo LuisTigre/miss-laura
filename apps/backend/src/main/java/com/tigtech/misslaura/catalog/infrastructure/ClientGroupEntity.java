@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.catalog.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -9,6 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,11 +20,16 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "client_group")
+@Table(name = "client_group", uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id", "slug"}))
 @Getter
 @Setter
 @NoArgsConstructor
 public class ClientGroupEntity {
+
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -30,7 +38,7 @@ public class ClientGroupEntity {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false, unique = true, length = 80)
+    @Column(nullable = false, length = 80)
     private String slug;
 
     @Column(nullable = false, length = 7)

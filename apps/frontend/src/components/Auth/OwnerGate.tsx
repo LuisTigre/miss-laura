@@ -5,8 +5,9 @@ import { useAsync } from '../../hooks/useAsync';
 import Button from '../ui/Button';
 import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
+import { MeContext } from '../../contexts/MeContext';
 
-/** The panel is for the owner only. Any other signed-in account gets a friendly stop screen. */
+/** The panel is for the owner of a business only. Any other signed-in account gets a friendly stop screen. */
 export default function OwnerGate({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const me = useAsync(getMe, `me:${user?.id ?? ''}`);
@@ -32,8 +33,14 @@ export default function OwnerGate({ children }: { children: ReactNode }) {
           <span className="material-symbols-outlined text-[40px] text-brand">lock</span>
           <h1 className="mt-2 font-display text-xl font-extrabold">This is the owner's panel</h1>
           <p className="mt-2 text-[14px] text-text-dimmed">
-            You are signed in as {user?.email}, which is not the owner account. Clients can book at <a className="font-semibold text-brand" href="/book">/book</a>.
+            You are signed in as {user?.email}, which does not run a business here. If you were invited, open the link in
+            your invitation email. Clients can book at <a className="font-semibold text-brand" href="/book">/book</a>.
           </p>
+          {me.data?.admin && (
+            <a href="/admin" className="mt-4 inline-block text-[14px] font-bold text-brand">
+              Go to the platform admin
+            </a>
+          )}
           <Button variant="soft" block className="mt-5" onClick={logout}>
             Sign out
           </Button>
@@ -41,5 +48,5 @@ export default function OwnerGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return <>{children}</>;
+  return <MeContext.Provider value={me.data}>{children}</MeContext.Provider>;
 }

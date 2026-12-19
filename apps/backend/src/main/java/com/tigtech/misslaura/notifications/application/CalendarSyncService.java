@@ -5,6 +5,7 @@ import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
+import com.tigtech.misslaura.identity.application.TenantDirectory;
 import com.tigtech.misslaura.notifications.domain.CalendarGateway;
 import com.tigtech.misslaura.notifications.domain.DeliveryException;
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
@@ -39,14 +40,16 @@ public class CalendarSyncService {
     }
 
     private final CalendarGateway gateway;
+    private final TenantDirectory tenants;
     private final NotificationRepository notifications;
     private final NotificationSettingsService settingsService;
     private final AppointmentManagementService appointments;
     private final Clock clock;
 
-    public CalendarSyncService(CalendarGateway gateway, NotificationRepository notifications, NotificationSettingsService settingsService,
+    public CalendarSyncService(CalendarGateway gateway, TenantDirectory tenants, NotificationRepository notifications, NotificationSettingsService settingsService,
                                AppointmentManagementService appointments, Clock clock) {
         this.gateway = gateway;
+        this.tenants = tenants;
         this.notifications = notifications;
         this.settingsService = settingsService;
         this.appointments = appointments;
@@ -54,12 +57,20 @@ public class CalendarSyncService {
     }
 
     public Connection connection() {
-        return new Connection(gateway.configured(), gateway.calendarId(), gateway.serviceAccountEmail());
+        if (!configured()) {
+            return new Connection(false, null, null);
+        }
+        return new Connection(true, gateway.calendarId(), gateway.serviceAccountEmail());
+    }
+
+    /** The Google Calendar on the server is the first business's; the others have none for now. */
+    private boolean configured() {
+        return gateway.configured() && tenants.currentIsLegacy();
     }
 
     /** Reads the calendar once to show that sharing and credentials are right. */
     public CheckResult check() {
-        if (!gateway.configured()) {
+        if (!configured()) {
             return new CheckResult(false, "Google Calendar is not set up on the server yet.");
         }
         try {

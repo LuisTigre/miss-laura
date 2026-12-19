@@ -13,6 +13,7 @@ import { errorMessage, errorStatus } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
 import { formatDateLong, formatTime } from '../../lib/time';
 import type { PublicAppointment } from '../../api/types';
+import { businessHome } from '../../lib/publicScope';
 
 /** Reached from the link in the booking confirmation. No sign-in; the token in the link is the key. */
 export default function CancelBooking() {
@@ -134,7 +135,7 @@ export default function CancelBooking() {
       )}
 
       <div className="mt-6 text-center">
-        <Link to="/book" className="text-[14px] font-semibold text-brand">
+        <Link to={businessHome(business)} className="text-[14px] font-semibold text-brand">
           {cancelled ? 'Book a new time' : 'Back to booking'}
         </Link>
       </div>

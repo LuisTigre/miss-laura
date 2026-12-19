@@ -16,6 +16,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { errorStatus } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
 import { firstMissing } from '../../lib/survey';
+import { businessHome } from '../../lib/publicScope';
 import {
   addDays,
   formatDay,
@@ -30,7 +31,7 @@ import {
   type DayKey,
 } from '../../lib/time';
 
-export const LINK_GONE_MESSAGE = 'This booking link is no longer active. Please contact Miss Laura.';
+export const LINK_GONE_MESSAGE = 'This booking link is no longer active. Please contact the business.';
 
 export default function LinkBooking() {
   const { linkSlug = '' } = useParams();
@@ -85,7 +86,7 @@ function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAp
   if (picks && link.services.length === 0) {
     return (
       <EmptyState icon="event_busy" title="Nothing to book here yet">
-        This link has no services at the moment. Please contact Miss Laura.
+        This link has no services at the moment. Please get in touch to book.
       </EmptyState>
     );
   }
@@ -403,7 +404,7 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
           <ContactLine business={business} />
         </div>
       )}
-      <Link to="/book" className="mt-6 inline-block text-[14px] font-semibold text-brand">
+      <Link to={businessHome(business)} className="mt-6 inline-block text-[14px] font-semibold text-brand">
         Back to the start
       </Link>
     </div>

@@ -19,6 +19,16 @@ public final class Users {
                 .authorities(new SimpleGrantedAuthority("ROLE_AUTHENTICATED"), new SimpleGrantedAuthority("ROLE_OWNER"));
     }
 
+    /** Runs the platform (listed in app.platform.admin-emails), runs no business. */
+    public static RequestPostProcessor admin() {
+        return signedIn("5d0c1f0e-1d3b-4b8a-9a55-2a8f3c1e0a01", "admin@example.com");
+    }
+
+    /** Any Supabase account, by id and email. */
+    public static RequestPostProcessor signedIn(String id, String email) {
+        return jwt().jwt(j -> j.subject(id).claim("email", email)).authorities(new SimpleGrantedAuthority("ROLE_AUTHENTICATED"));
+    }
+
     /** Signed in with Supabase, but not the owner. */
     public static RequestPostProcessor customer() {
         return jwt().jwt(j -> j.subject(CUSTOMER_ID).claim("email", "client@example.com"))

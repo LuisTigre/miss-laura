@@ -41,7 +41,7 @@ import java.util.regex.Pattern;
 public class BookingLinkService {
 
     /** The same message for every reason a link cannot be used. */
-    public static final String LINK_GONE = "This booking link is no longer active. Please contact Miss Laura.";
+    public static final String LINK_GONE = "This booking link is no longer active. Please contact the business.";
 
     private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
     private static final String SUFFIX_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";

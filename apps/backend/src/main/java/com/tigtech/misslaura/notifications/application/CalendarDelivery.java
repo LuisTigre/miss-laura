@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.notifications.application;
 
+import com.tigtech.misslaura.identity.application.TenantDirectory;
 import com.tigtech.misslaura.notifications.domain.BusinessInfo;
 import com.tigtech.misslaura.notifications.domain.CalendarEvent;
 import com.tigtech.misslaura.notifications.domain.CalendarEventComposer;
@@ -18,17 +19,20 @@ import java.util.Optional;
 class CalendarDelivery {
 
     private final CalendarGateway gateway;
+    private final TenantDirectory tenants;
     private final CalendarEventRepository events;
     private final Clock clock;
 
-    CalendarDelivery(CalendarGateway gateway, CalendarEventRepository events, Clock clock) {
+    CalendarDelivery(CalendarGateway gateway, TenantDirectory tenants, CalendarEventRepository events, Clock clock) {
         this.gateway = gateway;
+        this.tenants = tenants;
         this.events = events;
         this.clock = clock;
     }
 
+    /** The Google Calendar on the server is the first business's; the others have none for now. */
     boolean configured() {
-        return gateway.configured();
+        return gateway.configured() && tenants.currentIsLegacy();
     }
 
     /** Returns why nothing had to be done, or null when the calendar was changed. */

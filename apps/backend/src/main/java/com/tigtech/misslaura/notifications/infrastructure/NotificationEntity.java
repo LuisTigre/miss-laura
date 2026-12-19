@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.notifications.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.notifications.domain.Channel;
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
 import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
@@ -26,6 +28,11 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 public class NotificationEntity {
+
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

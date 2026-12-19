@@ -14,6 +14,7 @@ import com.tigtech.misslaura.booking.infrastructure.AppointmentRepository;
 import com.tigtech.misslaura.booking.infrastructure.PaymentEntity;
 import com.tigtech.misslaura.booking.infrastructure.PaymentRepository;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
+import com.tigtech.misslaura.identity.application.TenantDirectory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,26 +43,29 @@ public class PaymentService {
     private final AppointmentRepository appointments;
     private final PaymentRepository payments;
     private final PaymentGateway gateway;
+    private final TenantDirectory tenants;
     private final AppointmentEvents events;
     private final Clock clock;
     private final String publicUrl;
     private final Duration hold;
 
     public PaymentService(AppointmentRepository appointments, PaymentRepository payments, PaymentGateway gateway,
-                          AppointmentEvents events, Clock clock,
+                          TenantDirectory tenants, AppointmentEvents events, Clock clock,
                           @Value("${app.public-url:http://localhost:5175}") String publicUrl,
                           @Value("${app.payments.hold-minutes:30}") int holdMinutes) {
         this.appointments = appointments;
         this.payments = payments;
         this.gateway = gateway;
+        this.tenants = tenants;
         this.events = events;
         this.clock = clock;
         this.publicUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
         this.hold = Duration.ofMinutes(Math.max(1, holdMinutes));
     }
 
+    /** Online deposits (Stripe) are only set up for the first business for now; the others mark deposits paid by hand. */
     public boolean onlineEnabled() {
-        return gateway.enabled();
+        return gateway.enabled() && tenants.currentIsLegacy();
     }
 
     /** How long an unpaid online booking keeps its time. */
@@ -111,7 +115,7 @@ public class PaymentService {
      */
     @Transactional
     public void catchUp(AppointmentEntity appointment) {
-        if (!gateway.enabled() || appointment.getStatus() != AppointmentStatus.AWAITING_PAYMENT) {
+        if (!onlineEnabled() || appointment.getStatus() != AppointmentStatus.AWAITING_PAYMENT) {
             return;
         }
         for (PaymentEntity payment : payments.findByAppointmentIdAndStatus(appointment.getId(), PaymentStatus.CREATED)) {

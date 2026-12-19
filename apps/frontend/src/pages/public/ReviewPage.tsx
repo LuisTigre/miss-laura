@@ -13,6 +13,7 @@ import { inputClass, labelClass } from '../../components/ui/classes';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage, errorStatus } from '../../lib/errors';
 import { formatDateLong } from '../../lib/time';
+import { businessHome } from '../../lib/publicScope';
 
 const MAX_COMMENT = 1000;
 
@@ -55,7 +56,7 @@ export default function ReviewPage() {
           {done ? `Your review helps others choose, ${invitation.clientFirstName}.` : 'Here is what you wrote.'}
         </p>
         <ReviewCard review={submitted} businessName={business.name} />
-        <Link to="/book" className="mt-5 block text-center text-[14px] font-bold text-brand">
+        <Link to={businessHome(business)} className="mt-5 block text-center text-[14px] font-bold text-brand">
           Back to booking
         </Link>
       </div>

@@ -28,6 +28,7 @@ import com.tigtech.misslaura.catalog.application.ClientGroupService;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import com.tigtech.misslaura.shared.events.GroupDuplicated;
+import com.tigtech.misslaura.shared.tenancy.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -677,6 +678,6 @@ public class LoyaltyService {
     }
 
     private LoyaltySettingsEntity loadSettings() {
-        return settingsRepository.findFirstBy().orElseGet(() -> settingsRepository.save(new LoyaltySettingsEntity()));
+        return settingsRepository.findFirstBy().orElseGet(() -> TenantContext.business().isPresent() ? settingsRepository.save(new LoyaltySettingsEntity()) : new LoyaltySettingsEntity());
     }
 }

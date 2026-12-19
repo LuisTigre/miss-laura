@@ -78,6 +78,22 @@ Settings > Loyalty. The program is **off by default**: while it is off nothing i
 - **Ledger**: `loyalty_ledger` is append-only (a database trigger refuses UPDATE and DELETE) and the balance is the sum. Every change to a client's points first locks that client's row, so two simultaneous redemptions can never take the balance below zero.
 - **What clients see**: her balance and next reward appear only on her **personal link** and in the confirmation and reminder emails of a booking that proved who she is (her personal link, a booking you made, or a group-link booking whose phone matched a client who already had an email on record; that email, not the one typed, receives it). A group link never shows points.
 
+## Several businesses (multi-tenancy)
+
+One installation serves many booking businesses. Every row carries the business it belongs to (`tenant_id`),
+and Hibernate scopes every query and insert to the business of the request:
+
+- the owner's panel: the business the signed-in account runs (`tenant_member`); Miss Laura's own owner account
+  (app_metadata.role = "owner") is linked to the first business without an invitation;
+- public pages: the business of the booking link or the client's token, else `?business=`, else the first business,
+  so every old `/book/...` address keeps working;
+- background jobs (reminders, unpaid holds, loyalty) run once per active business.
+
+Platform admins (`PLATFORM_ADMIN_EMAILS`) add a business at `/admin`; its owner gets an emailed invitation, signs in
+with the invited email and accepts. A new business starts with its own settings, calendar and Default group, and its
+booking page is `/<address>`. Emails go out from the platform's sender under each business's name. Google Calendar and
+Stripe stay with the first business for now.
+
 ## Integrations
 
 Every integration is optional. With no keys set, the app runs and the matching messages are marked "Not sent" in Settings > Notifications, where they can be sent again once the integration is set up. Keys live in `apps/backend/.env` (see `.env.example`).

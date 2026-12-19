@@ -1,0 +1,235 @@
+import { useState, type FormEvent } from 'react';
+import { createTenant, inviteOwner, listTenants, setTenantActive } from '../../api/admin';
+import { getMe } from '../../api/owner';
+import type { TenantSummary } from '../../api/types';
+import Button from '../../components/ui/Button';
+import ErrorNotice from '../../components/ui/ErrorNotice';
+import Field from '../../components/ui/Field';
+import Spinner from '../../components/ui/Spinner';
+import { inputClass } from '../../components/ui/classes';
+import { confirmDialog } from '../../components/Shared/confirmDialog';
+import { useAuth } from '../../contexts/AuthContext';
+import { useAsync } from '../../hooks/useAsync';
+import { errorMessage } from '../../lib/errors';
+import { formatIn } from '../../lib/time';
+
+/** Turns a business name into an address: "Beta Hair Studio" → "beta-hair-studio". */
+function slugify(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+function NewBusiness({ onCreated }: { onCreated: () => void }) {
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      const created = await createTenant({ name: name.trim(), slug: slug.trim(), ownerEmail: email.trim() });
+      setDone(`${created.name} is ready. The invitation went to ${email.trim()}.`);
+      setName('');
+      setSlug('');
+      setSlugTouched(false);
+      setEmail('');
+      onCreated();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-hud-border bg-card-bg p-4">
+      <h2 className="font-display text-lg font-extrabold">Add a business</h2>
+      <Field label="Business name">
+        <input
+          className={inputClass}
+          required
+          maxLength={160}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (!slugTouched) setSlug(slugify(e.target.value));
+          }}
+          placeholder="Beta Hair Studio"
+        />
+      </Field>
+      <Field label="Address" hint={`Clients book at ${window.location.origin}/${slug || 'address'}`}>
+        <input
+          className={inputClass}
+          required
+          pattern="[a-z0-9][a-z0-9-]{1,58}[a-z0-9]"
+          value={slug}
+          onChange={(e) => {
+            setSlugTouched(true);
+            setSlug(e.target.value.toLowerCase());
+          }}
+          placeholder="beta-hair-studio"
+        />
+      </Field>
+      <Field label="Owner's email" hint="They get an invitation and sign in with this address.">
+        <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@example.com" />
+      </Field>
+      {error && <p className="text-[13px] font-semibold text-danger">{error}</p>}
+      {done && <p className="text-[13px] font-semibold text-emerald-500">{done}</p>}
+      <Button type="submit" disabled={busy} block>
+        {busy ? 'Adding…' : 'Add and send invitation'}
+      </Button>
+    </form>
+  );
+}
+
+function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: () => void }) {
+  const [inviting, setInviting] = useState(false);
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      onChanged();
+      return true;
+    } catch (err) {
+      setError(errorMessage(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = async () => {
+    if (tenant.active) {
+      const ok = await confirmDialog({
+        title: `Switch off ${tenant.name}?`,
+        message: 'Its booking page stops taking bookings and its owner cannot open the panel. Nothing is deleted.',
+        confirmLabel: 'Switch off',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    await run(() => setTenantActive(tenant.id, !tenant.active));
+  };
+
+  const sendInvite = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await run(() => inviteOwner(tenant.id, email.trim()))) {
+      setEmail('');
+      setInviting(false);
+    }
+  };
+
+  return (
+    <li className={`px-4 py-4 ${tenant.active ? '' : 'opacity-60'}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold">{tenant.name}</span>
+            {tenant.legacy && <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-bold text-brand">First business</span>}
+            {!tenant.active && <span className="rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">Switched off</span>}
+          </div>
+          <a href={tenant.legacy ? '/book' : `/${tenant.slug}`} target="_blank" rel="noreferrer" className="text-[13px] text-brand hover:underline">
+            /{tenant.legacy ? 'book' : tenant.slug}
+          </a>
+          <div className="mt-1 text-[12px] text-text-dimmed">
+            {tenant.owners.length > 0 ? `Run by ${tenant.owners.join(', ')}` : 'No owner has signed in yet'} · added {formatIn(tenant.createdAt, 'd MMM yyyy')}
+          </div>
+          {tenant.invites.length > 0 && (
+            <div className="mt-1 text-[12px] text-text-dimmed">
+              Invited: {tenant.invites.map((i) => `${i.email} (until ${formatIn(i.expiresAt, 'd MMM')})`).join(', ')}
+            </div>
+          )}
+        </div>
+        <div className="flex shrink-0 gap-1.5">
+          <Button small variant="soft" disabled={busy} onClick={() => setInviting((v) => !v)}>
+            Invite
+          </Button>
+          {!tenant.legacy && (
+            <Button small variant={tenant.active ? 'ghost' : 'soft'} disabled={busy} onClick={toggle}>
+              {tenant.active ? 'Switch off' : 'Switch on'}
+            </Button>
+          )}
+        </div>
+      </div>
+      {inviting && (
+        <form onSubmit={sendInvite} className="mt-3 flex gap-2">
+          <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@example.com" />
+          <Button type="submit" small disabled={busy} className="h-auto shrink-0">
+            Send
+          </Button>
+        </form>
+      )}
+      {error && <p className="mt-2 text-[13px] font-semibold text-danger">{error}</p>}
+    </li>
+  );
+}
+
+/** For the people who run the platform: every business, adding new ones and inviting their owners. */
+export default function AdminPage() {
+  const { user, logout } = useAuth();
+  const me = useAsync(getMe, `me:${user?.id ?? ''}`);
+  const tenants = useAsync(listTenants, 'tenants');
+
+  if (me.loading && !me.data) return <Spinner />;
+  if (me.data && !me.data.admin) {
+    return (
+      <div className="mx-auto max-w-sm px-6 pt-16 text-center text-text-main">
+        <span className="material-symbols-outlined text-[40px] text-brand">lock</span>
+        <h1 className="mt-2 font-display text-xl font-extrabold">Platform admins only</h1>
+        <p className="mt-2 text-[14px] text-text-dimmed">You are signed in as {user?.email}.</p>
+        <Button variant="soft" block className="mt-5" onClick={logout}>
+          Sign out
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh bg-main-bg text-text-main">
+      <header className="border-b border-hud-border bg-card-bg px-4 py-3.5">
+        <div className="mx-auto flex max-w-2xl items-center justify-between">
+          <h1 className="font-display text-xl font-extrabold text-brand">Businesses</h1>
+          <div className="flex items-center gap-3 text-[13px]">
+            {me.data?.owner && (
+              <a href="/" className="font-semibold text-brand hover:underline">
+                My panel
+              </a>
+            )}
+            <button type="button" onClick={logout} className="font-semibold text-text-dimmed hover:text-text-main">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-2xl space-y-6 px-4 py-6">
+        <NewBusiness onCreated={tenants.reload} />
+        {tenants.error && <ErrorNotice message={tenants.error} onRetry={tenants.reload} />}
+        {tenants.loading && !tenants.data && <Spinner />}
+        {tenants.data && (
+          <ul className="divide-y divide-hud-border overflow-hidden rounded-2xl border border-hud-border bg-card-bg">
+            {tenants.data.map((t) => (
+              <BusinessRow key={t.id} tenant={t} onChanged={tenants.reload} />
+            ))}
+          </ul>
+        )}
+      </main>
+    </div>
+  );
+}

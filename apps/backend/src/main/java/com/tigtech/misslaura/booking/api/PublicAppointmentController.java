@@ -2,6 +2,9 @@ package com.tigtech.misslaura.booking.api;
 
 import com.tigtech.misslaura.booking.application.BookingService;
 import com.tigtech.misslaura.booking.application.PublicBookingCommand;
+import com.tigtech.misslaura.identity.application.TenantDirectory;
+import com.tigtech.misslaura.identity.domain.TenantView;
+import com.tigtech.misslaura.shared.tenancy.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -15,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/public/appointments")
 @Tag(name = "Public booking")
@@ -22,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicAppointmentController {
 
     private final BookingService booking;
+    private final TenantDirectory tenants;
 
-    public PublicAppointmentController(BookingService booking) {
+    public PublicAppointmentController(BookingService booking, TenantDirectory tenants) {
         this.booking = booking;
+        this.tenants = tenants;
     }
 
     @PostMapping
@@ -37,10 +44,13 @@ public class PublicAppointmentController {
     @ApiResponse(responseCode = "403", description = "This client may not book online")
     @ApiResponse(responseCode = "409", description = "The slot was just taken or is no longer bookable")
     public PublicAppointmentResponse book(@RequestBody PublicBookingRequest request) {
-        return PublicAppointmentResponse.from(booking.bookPublic(new PublicBookingCommand(
+        // The link names the business; a link that does not exist books into no business and is refused as unknown.
+        UUID business = tenants.forLink(request.linkSlug()).flatMap(tenants::find).filter(TenantView::active)
+                .map(TenantView::id).orElse(TenantContext.NONE);
+        return TenantContext.call(business, () -> PublicAppointmentResponse.from(booking.bookPublic(new PublicBookingCommand(
                 request.linkSlug(), request.serviceId(), request.startAt(), request.fullName(), request.phone(),
                 request.email(), request.notes(), request.website(), request.agreedPriceCents(), request.answers(),
-                request.paymentMode(), request.marketingConsent())));
+                request.paymentMode(), request.marketingConsent()))));
     }
 
     @GetMapping("/{cancelToken}")

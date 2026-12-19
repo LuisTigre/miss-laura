@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.booking.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.booking.domain.LoyaltyEntry;
 import com.tigtech.misslaura.booking.domain.LoyaltyReason;
 import jakarta.persistence.Column;
@@ -25,6 +27,11 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor
 public class LoyaltyLedgerEntity {
+
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

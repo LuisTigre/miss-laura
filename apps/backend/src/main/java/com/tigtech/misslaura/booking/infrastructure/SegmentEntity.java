@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.booking.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.booking.domain.SegmentFilter;
 import com.tigtech.misslaura.booking.domain.ServiceMatch;
 import jakarta.persistence.CollectionTable;
@@ -32,6 +34,11 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 public class SegmentEntity {
+
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

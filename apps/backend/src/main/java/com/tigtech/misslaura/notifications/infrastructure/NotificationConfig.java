@@ -3,7 +3,10 @@ package com.tigtech.misslaura.notifications.infrastructure;
 import com.tigtech.misslaura.notifications.domain.CalendarGateway;
 import com.tigtech.misslaura.notifications.domain.EmailSender;
 import com.tigtech.misslaura.notifications.domain.SmsSender;
+import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
+import com.tigtech.misslaura.shared.tenancy.TenantContext;
 import org.slf4j.Logger;
+import org.springframework.beans.factory.ObjectProvider;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -20,11 +23,14 @@ class NotificationConfig {
     @Bean
     EmailSender emailSender(@Value("${app.notifications.resend.api-key:}") String apiKey,
                             @Value("${app.notifications.resend.base-url:https://api.resend.com}") String baseUrl,
-                            @Value("${app.notifications.mail-from:Miss Laura <onboarding@resend.dev>}") String from) {
+                            @Value("${app.notifications.mail-from:Miss Laura <onboarding@resend.dev>}") String from,
+                            ObjectProvider<BusinessSettingsService> businessSettings) {
         if (apiKey == null || apiKey.isBlank()) {
             return new UnconfiguredEmailSender();
         }
-        return new ResendEmailSender(RestClient.builder(), baseUrl, apiKey.trim(), from);
+        // Every business sends from the platform's address, under its own name.
+        return new ResendEmailSender(RestClient.builder(), baseUrl, apiKey.trim(), from,
+                () -> TenantContext.business().isPresent() ? businessSettings.getObject().get().businessName() : null);
     }
 
     @Bean

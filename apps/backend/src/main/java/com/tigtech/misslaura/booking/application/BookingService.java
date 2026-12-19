@@ -45,7 +45,7 @@ import java.util.UUID;
 public class BookingService {
 
     static final String SLOT_TAKEN = "Sorry, that time was just taken. Please pick another time.";
-    static final String BLOCKED = "Online booking is not available for you right now. Please contact Miss Laura.";
+    static final String BLOCKED = "Online booking is not available for you right now. Please contact the business.";
 
     static final int MAX_AGREED_PRICE_CENTS = 100_000_000;
 

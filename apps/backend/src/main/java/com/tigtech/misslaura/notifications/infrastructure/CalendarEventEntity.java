@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.notifications.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -18,6 +20,11 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 public class CalendarEventEntity {
+
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
 
     @Id
     @Column(name = "appointment_id")

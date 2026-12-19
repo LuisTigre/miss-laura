@@ -8,6 +8,10 @@ export interface PublicBusiness {
   timeZone: string;
   maxAdvanceDays: number;
   cancellationNoticeHours: number;
+  /** The business's own address (/slug); null only when it cannot be told. */
+  slug: string | null;
+  /** The first business, which also answers the old /book addresses. */
+  legacy: boolean;
 }
 
 export type SchedulingMode = 'FIXED_SLOTS' | 'FLEXIBLE';
@@ -659,10 +663,38 @@ export interface SurveyInput {
   questions: SurveyQuestion[];
 }
 
+export interface TenantView {
+  id: string;
+  slug: string;
+  name: string;
+  active: boolean;
+  legacy: boolean;
+}
+
 export interface Me {
   id: string;
   email: string | null;
+  /** Runs a business (then {@link business} is it). */
   owner: boolean;
+  /** Runs the platform: adds businesses and invites their owners. */
+  admin: boolean;
+  business: TenantView | null;
+}
+
+export interface TenantSummary {
+  id: string;
+  slug: string;
+  name: string;
+  active: boolean;
+  legacy: boolean;
+  createdAt: string;
+  owners: string[];
+  invites: { id: string; email: string; expiresAt: string }[];
+}
+
+export interface Invitation {
+  businessName: string;
+  businessSlug: string;
 }
 
 export interface NotificationSettings {

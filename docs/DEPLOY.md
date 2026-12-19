@@ -80,6 +80,13 @@ Without `RESEND_API_KEY` the app works and messages are marked "Not sent". To tu
 verify the domain in Resend, add `RESEND_API_KEY`, `MAIL_FROM` and `OWNER_EMAIL` to `BACKEND_ENV`,
 and run the Deploy workflow.
 
+## Several businesses
+
+Add `PLATFORM_ADMIN_EMAILS` (comma-separated) to `BACKEND_ENV` and run the Deploy workflow. Those accounts open
+`/admin`, add a business with its address (`/<address>`) and the owner's email, and the owner gets an invitation.
+In Supabase, add `https://<domain>/invite/*` under Authentication > URL Configuration > Redirect URLs so the
+invitation's sign-in comes back to the invitation page, and keep sign-ups on (invited owners create their account).
+
 ## Going back to an older version
 
 Revert the change on `main`; the revert is deployed like any other change. Database migrations are not

@@ -8,6 +8,7 @@ import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import com.tigtech.misslaura.scheduling.infrastructure.BusinessSettingsEntity;
 import com.tigtech.misslaura.scheduling.infrastructure.BusinessSettingsRepository;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
+import com.tigtech.misslaura.shared.tenancy.TenantContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,8 +65,17 @@ public class BusinessSettingsService implements BusinessRulesSource {
         return repository.save(entity).toDomain();
     }
 
+    /** Gives a new business its settings, named after it. */
+    @Transactional
+    public void setUp(String businessName) {
+        BusinessSettingsEntity entity = load();
+        String name = businessName == null || businessName.isBlank() ? entity.getBusinessName() : businessName.trim();
+        entity.setBusinessName(name.length() > 120 ? name.substring(0, 120) : name);
+        repository.save(entity);
+    }
+
     private BusinessSettingsEntity load() {
-        return repository.findFirstBy().orElseGet(() -> repository.save(new BusinessSettingsEntity()));
+        return repository.findFirstBy().orElseGet(() -> TenantContext.business().isPresent() ? repository.save(new BusinessSettingsEntity()) : new BusinessSettingsEntity());
     }
 
     private void validate(BusinessSettings s) {

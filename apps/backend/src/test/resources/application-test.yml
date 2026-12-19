@@ -13,6 +13,8 @@ spring:
       ddl-auto: create-drop
 
 app:
+  platform:
+    admin-emails: admin@example.com
   supabase:
     url: http://127.0.0.1:54321
   notifications:
