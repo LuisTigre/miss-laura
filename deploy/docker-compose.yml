@@ -20,8 +20,12 @@ services:
       - APP_DOMAIN=${APP_DOMAIN:?APP_DOMAIN is not set}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/edge/sites:/etc/caddy/sites:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      - default
+      - edge
     depends_on:
       - misslaura-frontend
     logging: *logging
@@ -51,3 +55,7 @@ services:
 volumes:
   caddy-data:
   caddy-config:
+
+networks:
+  edge:
+    external: true
