@@ -58,4 +58,26 @@ class NotificationConfig {
             return new UnconfiguredCalendarGateway();
         }
     }
+
+    @Bean
+    GoogleOAuthProperties googleOAuthProperties(@Value("${app.google.oauth.client-id:}") String clientId,
+                                                @Value("${app.google.oauth.client-secret:}") String clientSecret,
+                                                @Value("${app.google.oauth.token-encryption-key:}") String encryptionKey,
+                                                @Value("${app.google.oauth.redirect-uri:}") String redirectUri,
+                                                @Value("${app.google.oauth.auth-url:https://accounts.google.com/o/oauth2/v2/auth}") String authUrl,
+                                                @Value("${app.google.oauth.token-url:https://oauth2.googleapis.com/token}") String tokenUrl,
+                                                @Value("${app.google.oauth.revoke-url:https://oauth2.googleapis.com/revoke}") String revokeUrl,
+                                                @Value("${app.notifications.google.api-base-url:https://www.googleapis.com}") String apiBaseUrl) {
+        return new GoogleOAuthProperties(clientId.trim(), clientSecret.trim(), encryptionKey.trim(), redirectUri.trim(), authUrl, tokenUrl, revokeUrl, apiBaseUrl);
+    }
+
+    @Bean
+    GoogleOAuthClient googleOAuthClient(GoogleOAuthProperties properties) {
+        return new GoogleOAuthClient(RestClient.builder(), properties);
+    }
+
+    @Bean
+    OwnCalendarFactory ownCalendarFactory(GoogleOAuthProperties properties) {
+        return (calendarId, tokens) -> new GoogleCalendarGateway(RestClient.builder(), properties.apiBaseUrl(), calendarId, tokens);
+    }
 }

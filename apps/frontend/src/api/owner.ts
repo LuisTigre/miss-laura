@@ -1,6 +1,8 @@
 import api from './client';
 import { downloadCsv } from '../lib/download';
 import type {
+  GoogleCalendarOption,
+  GoogleConnection,
   Availability,
   BookingLink,
   Calendar,
@@ -163,6 +165,12 @@ export const listNotificationLog = () => api.get<NotificationLogEntry[]>('/api/o
 export const sendTestEmail = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-email').then((r) => r.data);
 export const sendTestSms = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-sms').then((r) => r.data);
 export const checkCalendar = () => api.post<CalendarCheck>('/api/owner/notifications/calendar/check').then((r) => r.data);
+export const getGoogleConnection = () => api.get<GoogleConnection>('/api/owner/integrations/google').then((r) => r.data);
+export const startGoogleConnection = () => api.post<{ url: string }>('/api/owner/integrations/google/start').then((r) => r.data.url);
+export const listGoogleCalendars = () => api.get<GoogleCalendarOption[]>('/api/owner/integrations/google/calendars').then((r) => r.data);
+export const chooseGoogleCalendar = (calendarId: string, calendarName: string) =>
+  api.put<GoogleConnection>('/api/owner/integrations/google/calendar', { calendarId, calendarName }).then((r) => r.data);
+export const disconnectGoogle = () => api.delete('/api/owner/integrations/google').then(() => undefined);
 export const syncCalendar = () => api.post<{ queued: number }>('/api/owner/notifications/calendar/sync').then((r) => r.data);
 export const retryNotification = (id: string) =>
   api.post<NotificationLogEntry>(`/api/owner/notifications/${id}/retry`).then((r) => r.data);

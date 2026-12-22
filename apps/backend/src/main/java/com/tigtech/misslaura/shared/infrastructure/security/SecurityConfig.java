@@ -88,6 +88,8 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**", "/webjars/**").permitAll()
                 // The public booking page: clients book without an account.
                 .requestMatchers("/api/public/**").permitAll()
+                // Google's redirect after an owner allows calendar access: no sign-in token comes with it; a signed state does.
+                .requestMatchers("/api/integrations/google/callback").permitAll()
                 // The owner's panel: a signed-in account that runs a business. Which business, and whether the account
                 // runs one at all, is checked per request by identity's TenantInterceptor (403 otherwise).
                 .requestMatchers("/api/owner/**").authenticated()

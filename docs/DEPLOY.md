@@ -98,6 +98,24 @@ Owners upload their logo and cover in Settings › Business. The images go to a 
 
 Without the key the app runs as before and an upload answers "Image upload is not set up yet."
 
+## Google Calendar for each business
+
+Each owner can connect their own Google Calendar in **Settings › Notifications**. The server needs one OAuth client:
+
+1. In Google Cloud, enable the **Google Calendar API** and set up the **OAuth consent screen** (External). Add the scopes
+   `openid`, `email`, `.../auth/calendar.events` and `.../auth/calendar.calendarlist.readonly`.
+2. Create an **OAuth client ID** of type *Web application* with this authorized redirect URI:
+   `https://<APP_DOMAIN>/api/integrations/google/callback`
+3. Add to `BACKEND_ENV`: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_TOKEN_ENCRYPTION_KEY`
+   (`openssl rand -base64 32`; keep it: changing it makes every owner connect again). Then deploy.
+
+While the consent screen is in **Testing**, only the test users listed there can connect, and Google drops the
+permission after 7 days: the owner then sees **Reconnect**. For real use, publish the app and ask Google to verify it
+(calendar access is a sensitive scope).
+
+The older set-up (`GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_CALENDAR_ID`) still works for the first business until its
+owner connects their own account.
+
 ## Going back to an older version
 
 Revert the change on `main`; the revert is deployed like any other change. Database migrations are not

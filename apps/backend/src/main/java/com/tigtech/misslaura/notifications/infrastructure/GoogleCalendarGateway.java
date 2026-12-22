@@ -24,15 +24,25 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Talks to the Google Calendar API as a service account: the owner shares her calendar with the account's address.
- * The access token is requested with a signed JWT (RS256, done with the JDK) and kept until shortly before it expires.
+ * Talks to the Google Calendar API. Either as the server's service account (the owner shares her calendar with the
+ * account's address; the access token is requested with a signed JWT, RS256, done with the JDK), or with an access
+ * token from the owner's own Google connection ({@link AccessTokenSource}).
  */
 public class GoogleCalendarGateway implements CalendarGateway {
 
     static final String SCOPE = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly";
     private static final long EXPIRY_MARGIN_SECONDS = 60;
 
+    /** Where access tokens come from when the owner connected their own Google account. */
+    public interface AccessTokenSource {
+        String token();
+
+        /** Called when Google answers 401, so the next call gets a fresh token. */
+        void invalidate();
+    }
+
     private final GoogleServiceAccount account;
+    private final AccessTokenSource tokenSource;
     private final String calendarId;
     private final RestClient api;
     private final RestClient tokens;
@@ -44,8 +54,18 @@ public class GoogleCalendarGateway implements CalendarGateway {
 
     public GoogleCalendarGateway(RestClient.Builder builder, String apiBaseUrl, GoogleServiceAccount account, String calendarId, Clock clock) {
         this.account = account;
+        this.tokenSource = null;
         this.calendarId = calendarId;
         this.clock = clock;
+        this.api = builder.clone().baseUrl(apiBaseUrl).build();
+        this.tokens = builder.clone().build();
+    }
+
+    public GoogleCalendarGateway(RestClient.Builder builder, String apiBaseUrl, String calendarId, AccessTokenSource tokenSource) {
+        this.account = null;
+        this.tokenSource = tokenSource;
+        this.calendarId = calendarId;
+        this.clock = Clock.systemUTC();
         this.api = builder.clone().baseUrl(apiBaseUrl).build();
         this.tokens = builder.clone().build();
     }
@@ -57,7 +77,7 @@ public class GoogleCalendarGateway implements CalendarGateway {
 
     @Override
     public String serviceAccountEmail() {
-        return account.clientEmail();
+        return account == null ? null : account.clientEmail();
     }
 
     @Override
@@ -94,7 +114,7 @@ public class GoogleCalendarGateway implements CalendarGateway {
     public String check() {
         Answer calendar = send("read", () -> api.get().uri("/calendar/v3/calendars/{cal}", calendarId).headers(h -> h.setBearerAuth(token())));
         if (calendar.gone()) {
-            throw new DeliveryException("Google Calendar could not find calendar " + calendarId + ". Share it with " + account.clientEmail() + ".", true);
+            throw new DeliveryException("Google Calendar could not find calendar " + calendarId + "." + shareHint(), true);
         }
         return calendar.json().path("summary").asString(calendarId);
     }
@@ -131,7 +151,7 @@ public class GoogleCalendarGateway implements CalendarGateway {
             invalidateToken();
         }
         boolean permanent = code < 500 && code != 429 && code != 408 && code != 401;
-        String hint = code == 403 ? " Share the calendar with " + account.clientEmail() + " and allow it to make changes to events." : "";
+        String hint = code == 403 ? (account == null ? " Check that the connected Google account can make changes to this calendar." : shareHint()) : "";
         throw new DeliveryException("Google Calendar " + action + " answered " + code + ": " + truncate(answer.body()) + hint, permanent);
     }
 
@@ -146,7 +166,15 @@ public class GoogleCalendarGateway implements CalendarGateway {
         return body;
     }
 
-    private synchronized String token() {
+    private String shareHint() {
+        return account == null ? "" : " Share it with " + account.clientEmail() + " and allow it to make changes to events.";
+    }
+
+    private String token() {
+        return tokenSource != null ? tokenSource.token() : serviceAccountToken();
+    }
+
+    private synchronized String serviceAccountToken() {
         Instant now = clock.instant();
         if (accessToken != null && accessTokenExpiresAt.minusSeconds(EXPIRY_MARGIN_SECONDS).isAfter(now)) {
             return accessToken;
@@ -177,6 +205,9 @@ public class GoogleCalendarGateway implements CalendarGateway {
     }
 
     private synchronized void invalidateToken() {
+        if (tokenSource != null) {
+            tokenSource.invalidate();
+        }
         accessToken = null;
         accessTokenExpiresAt = Instant.EPOCH;
     }

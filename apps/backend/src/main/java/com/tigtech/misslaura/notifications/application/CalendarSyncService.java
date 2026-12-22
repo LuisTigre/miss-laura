@@ -5,8 +5,6 @@ import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
-import com.tigtech.misslaura.identity.application.TenantDirectory;
-import com.tigtech.misslaura.notifications.domain.CalendarGateway;
 import com.tigtech.misslaura.notifications.domain.DeliveryException;
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
 import com.tigtech.misslaura.notifications.domain.NotificationPolicy;
@@ -33,23 +31,22 @@ public class CalendarSyncService {
     private static final List<NotificationKind> KINDS = List.of(NotificationKind.CALENDAR_UPSERT, NotificationKind.CALENDAR_DELETE);
     private static final Duration SYNC_AHEAD = Duration.ofDays(365);
 
+    /** {@code serviceAccountEmail} is set only while the server's shared calendar is the one in use. */
     public record Connection(boolean configured, String calendarId, String serviceAccountEmail) {
     }
 
     public record CheckResult(boolean ok, String message) {
     }
 
-    private final CalendarGateway gateway;
-    private final TenantDirectory tenants;
+    private final CalendarGateways gateways;
     private final NotificationRepository notifications;
     private final NotificationSettingsService settingsService;
     private final AppointmentManagementService appointments;
     private final Clock clock;
 
-    public CalendarSyncService(CalendarGateway gateway, TenantDirectory tenants, NotificationRepository notifications, NotificationSettingsService settingsService,
+    public CalendarSyncService(CalendarGateways gateways, NotificationRepository notifications, NotificationSettingsService settingsService,
                                AppointmentManagementService appointments, Clock clock) {
-        this.gateway = gateway;
-        this.tenants = tenants;
+        this.gateways = gateways;
         this.notifications = notifications;
         this.settingsService = settingsService;
         this.appointments = appointments;
@@ -57,24 +54,20 @@ public class CalendarSyncService {
     }
 
     public Connection connection() {
-        if (!configured()) {
-            return new Connection(false, null, null);
+        if (gateways.usingServerCalendar()) {
+            return new Connection(true, gateways.serverCalendar().calendarId(), gateways.serverCalendar().serviceAccountEmail());
         }
-        return new Connection(true, gateway.calendarId(), gateway.serviceAccountEmail());
-    }
-
-    /** The Google Calendar on the server is the first business's; the others have none for now. */
-    private boolean configured() {
-        return gateway.configured() && tenants.currentIsLegacy();
+        return gateways.current().map(g -> new Connection(true, g.calendarId(), null)).orElse(new Connection(false, null, null));
     }
 
     /** Reads the calendar once to show that sharing and credentials are right. */
     public CheckResult check() {
-        if (!configured()) {
-            return new CheckResult(false, "Google Calendar is not set up on the server yet.");
+        var gateway = gateways.current();
+        if (gateway.isEmpty()) {
+            return new CheckResult(false, "Google Calendar is not connected yet.");
         }
         try {
-            return new CheckResult(true, "Connected to \"" + gateway.check() + "\".");
+            return new CheckResult(true, "Connected to \"" + gateway.get().check() + "\".");
         } catch (DeliveryException e) {
             return new CheckResult(false, e.getMessage());
         }

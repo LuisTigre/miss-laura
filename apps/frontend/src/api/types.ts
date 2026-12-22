@@ -743,6 +743,25 @@ export interface NotificationSettings {
   serviceAccountEmail: string | null;
 }
 
+/** The business's own Google account, connected by its owner. */
+export interface GoogleConnection {
+  /** False until the server has a Google OAuth client. */
+  available: boolean;
+  connected: boolean;
+  /** Google stopped accepting the permission; the owner has to connect again. */
+  needsReconnect: boolean;
+  email: string | null;
+  calendarId: string | null;
+  calendarName: string | null;
+  lastError: string | null;
+}
+
+export interface GoogleCalendarOption {
+  id: string;
+  name: string;
+  primary: boolean;
+}
+
 export interface CalendarCheck {
   ok: boolean;
   message: string;

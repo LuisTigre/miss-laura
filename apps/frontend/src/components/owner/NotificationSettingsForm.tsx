@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { checkCalendar, getNotificationSettings, saveNotificationSettings, sendTestEmail, sendTestSms, syncCalendar } from '../../api/owner';
 import type { NotificationLogEntry, NotificationSettings } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
@@ -10,6 +10,7 @@ import SectionLabel from '../ui/SectionLabel';
 import Spinner from '../ui/Spinner';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
+import GoogleCalendarConnection from './GoogleCalendarConnection';
 import NotificationLog from './NotificationLog';
 
 function ToggleRow({ title, hint, checked, onChange }: { title: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -58,6 +59,8 @@ export default function NotificationSettingsForm() {
   const [calendarBusy, setCalendarBusy] = useState(false);
   const [calendarNote, setCalendarNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [logKey, setLogKey] = useState(0);
+  const reloadSettings = loaded.reload;
+  const calendarChanged = useCallback(() => reloadSettings(), [reloadSettings]);
 
   useEffect(() => {
     if (loaded.data) {
@@ -169,7 +172,7 @@ export default function NotificationSettingsForm() {
           name="Google Calendar"
           connected={form.calendarConfigured}
           connectedText="Appointments can be added to your calendar."
-          missing="Add GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_CALENDAR_ID to the server settings."
+          missing="Connect your Google Calendar below."
         />
       </div>
 
@@ -262,13 +265,7 @@ export default function NotificationSettingsForm() {
             onChange={(v) => set('calendarSyncEnabled', v)}
           />
         </div>
-        {form.calendarConfigured && form.serviceAccountEmail && (
-          <p className="text-[12px] text-text-dimmed">
-            In Google Calendar, share <span className="font-semibold text-text-main">{form.calendarId}</span> with{' '}
-            <code className="break-all rounded bg-sunken px-1.5 py-0.5 text-[12px] text-text-main">{form.serviceAccountEmail}</code> and allow it to
-            make changes to events.
-          </p>
-        )}
+        <GoogleCalendarConnection serviceAccountEmail={form.serviceAccountEmail} serverCalendarId={form.calendarId} onChange={calendarChanged} />
         {form.calendarSyncEnabled && form.calendarConfigured && (
           <div className="flex flex-wrap items-center gap-3">
             <Button small variant="soft" disabled={calendarBusy || busy} onClick={checkConnection}>

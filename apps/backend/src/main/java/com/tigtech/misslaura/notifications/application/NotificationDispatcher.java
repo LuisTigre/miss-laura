@@ -111,7 +111,7 @@ public class NotificationDispatcher {
             return finish(n, NotificationStatus.SKIPPED, switch (channel) {
                 case EMAIL -> "Email is not set up (RESEND_API_KEY is missing).";
                 case SMS -> "Text messages are not set up (SMSAPI_TOKEN is missing).";
-                case CALENDAR -> "Google Calendar is not set up (GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_CALENDAR_ID are missing).";
+                case CALENDAR -> "Google Calendar is not connected (Settings › Notifications).";
             });
         }
         try {

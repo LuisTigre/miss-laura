@@ -205,7 +205,7 @@ class CalendarSyncIT {
 
         NotificationEntity upsert = queued(NotificationKind.CALENDAR_UPSERT).get(0);
         assertThat(upsert.getStatus()).isEqualTo(NotificationStatus.SKIPPED);
-        assertThat(upsert.getLastError()).contains("GOOGLE_SERVICE_ACCOUNT_JSON");
+        assertThat(upsert.getLastError()).contains("Google Calendar is not connected");
 
         calendar.configured = true;
         assertThat(logService.retry(upsert.getId()).getStatus()).isEqualTo(NotificationStatus.SENT);
