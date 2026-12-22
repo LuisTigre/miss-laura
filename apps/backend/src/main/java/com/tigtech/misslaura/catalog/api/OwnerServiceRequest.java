@@ -17,10 +17,12 @@ public record OwnerServiceRequest(
         @Size(max = 3) String currency,
         @Size(max = 7) String color,
         boolean active,
-        SchedulingMode schedulingMode
+        SchedulingMode schedulingMode,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Addresses from POST /api/owner/images (kind service), the card's photo first; leave out to keep the current photos")
+        @Size(max = 6) java.util.List<@Size(max = 500) String> photoUrls
 ) {
 
     ServiceCommand toCommand() {
-        return new ServiceCommand(name, slug, description, durationMinutes, priceCents, depositCents == null ? 0 : depositCents, currency, color, active, schedulingMode);
+        return new ServiceCommand(name, slug, description, durationMinutes, priceCents, depositCents == null ? 0 : depositCents, currency, color, active, schedulingMode, photoUrls);
     }
 }

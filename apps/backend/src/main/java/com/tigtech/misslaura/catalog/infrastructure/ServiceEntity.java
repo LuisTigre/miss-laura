@@ -19,6 +19,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.util.UUID;
 
 @Entity
@@ -71,6 +73,10 @@ public class ServiceEntity {
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "photo_urls", nullable = false)
+    private String[] photoUrls = {};
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -82,6 +88,7 @@ public class ServiceEntity {
     }
 
     public ServiceView toView() {
-        return new ServiceView(id, name, slug, description, durationMinutes, priceCents, depositCents, currency, color, schedulingMode, active, sortOrder);
+        return new ServiceView(id, name, slug, description, durationMinutes, priceCents, depositCents, currency, color, schedulingMode, active, sortOrder,
+                photoUrls == null ? java.util.List.of() : java.util.List.of(photoUrls));
     }
 }

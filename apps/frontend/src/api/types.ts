@@ -48,7 +48,12 @@ export interface PublicService {
   priceCents: number | null;
   depositCents: number | null;
   currency: string;
+  /** Its photos, the card's picture first; empty for none. */
+  photoUrls: string[];
 }
+
+/** How a group's booking page shows its services: a plain list, or cards with photos like an online shop. */
+export type DisplayStyle = 'LIST' | 'CATALOG';
 
 export interface Prefill {
   fullName: string | null;
@@ -64,6 +69,7 @@ export interface PublicLinkPage {
   bookingIntro: string | null;
   timeZone: string;
   serviceSelection: ServiceSelection;
+  displayStyle: DisplayStyle;
   showPrices: boolean;
   maxAdvanceDays: number;
   cancellationNoticeHours: number;
@@ -202,6 +208,7 @@ export interface OwnerService {
   schedulingMode: SchedulingMode;
   active: boolean;
   sortOrder: number;
+  photoUrls: string[];
   usedBy: GroupUsage[];
 }
 
@@ -216,6 +223,8 @@ export interface ServiceInput {
   color: string;
   active: boolean;
   schedulingMode: SchedulingMode;
+  /** Leave out to keep the current photos. */
+  photoUrls?: string[];
 }
 
 export interface HoursRange {
@@ -356,6 +365,7 @@ export interface Group {
   createdAt: string;
   /** The group that holds the owner's time slots; every other group follows them. */
   defaultGroup: boolean;
+  displayStyle: DisplayStyle;
 }
 
 export interface GroupInput {
@@ -367,6 +377,7 @@ export interface GroupInput {
   active: boolean;
   calendarId: string;
   rules: RuleSet;
+  displayStyle?: DisplayStyle;
 }
 
 export type LinkStatus = 'ACTIVE' | 'INACTIVE' | 'REVOKED' | 'EXPIRED' | 'USED_UP';

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { checkCalendarMove, createGroup, deleteGroup, listCalendars, listLinks, listServices, saveGroupServices, updateGroup } from '../../api/owner';
-import type { BookingLink, Group, GroupServiceRow, MoveCheck, RuleSet } from '../../api/types';
+import type { BookingLink, DisplayStyle, Group, GroupServiceRow, MoveCheck, RuleSet } from '../../api/types';
 import { EMPTY_RULES } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
@@ -53,6 +53,7 @@ export default function GroupSheet({
   const [active, setActive] = useState(group?.active ?? true);
   const [calendarId, setCalendarId] = useState(group?.calendarId ?? '');
   const [rules, setRules] = useState<RuleSet>(group?.rules ?? EMPTY_RULES);
+  const [displayStyle, setDisplayStyle] = useState<DisplayStyle>(group?.displayStyle ?? 'LIST');
   const [offers, setOffers] = useState<Record<string, Offer> | null>(null);
   const [move, setMove] = useState<MoveCheck | null>(null);
   const [busy, setBusy] = useState(false);
@@ -165,7 +166,7 @@ export default function GroupSheet({
     }
     setBusy(true);
     setError(null);
-    const input = { name: name.trim(), color, description: description.trim(), priority: group?.priority ?? 0, active, calendarId, rules };
+    const input = { name: name.trim(), color, description: description.trim(), priority: group?.priority ?? 0, active, calendarId, rules, displayStyle };
     try {
       if (group) {
         if (offers) await saveGroupServices(group.id, offeredRows());
@@ -243,6 +244,22 @@ export default function GroupSheet({
             </Field>
             <Field label="Description (only you see it)">
               <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
+            </Field>
+            <Field label="Display style" hint="How this group's booking page shows its services.">
+              <Segmented
+                label="Display style"
+                value={displayStyle}
+                options={[
+                  { value: 'LIST', label: 'List' },
+                  { value: 'CATALOG', label: 'Catalog' },
+                ]}
+                onChange={(v) => setDisplayStyle(v as DisplayStyle)}
+              />
+              <p className="mt-2 text-[12px] text-text-dimmed">
+                {displayStyle === 'LIST'
+                  ? 'A simple list: name, length and price.'
+                  : 'Cards with a photo, like an online shop. Tapping one opens its gallery, description, price and length. Add photos on the Services screen.'}
+              </p>
             </Field>
             {move && move.overlaps.length === 0 && move.upcomingCount > 0 && (
               <p className="rounded-xl bg-hover px-3.5 py-2.5 text-[13px] text-text-dimmed">

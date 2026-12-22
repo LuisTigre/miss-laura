@@ -7,6 +7,7 @@ import BookingSummary from '../../components/public/BookingSummary';
 import MonthCalendar from '../../components/public/MonthCalendar';
 import { ContactLine, usePublicBusiness } from '../../components/public/PublicLayout';
 import SurveyForm from '../../components/public/SurveyForm';
+import { CatalogGrid, ServiceDetail, ServiceFacts } from '../../components/public/ServiceCatalog';
 import Button from '../../components/ui/Button';
 import CopyButton from '../../components/ui/CopyButton';
 import EmptyState from '../../components/ui/EmptyState';
@@ -14,7 +15,6 @@ import ErrorNotice from '../../components/ui/ErrorNotice';
 import Spinner from '../../components/ui/Spinner';
 import { useAsync } from '../../hooks/useAsync';
 import { errorStatus } from '../../lib/errors';
-import { formatMoney } from '../../lib/money';
 import { firstMissing } from '../../lib/survey';
 import { businessHome } from '../../lib/publicScope';
 import {
@@ -159,6 +159,18 @@ function SurveyStep({
 }
 
 function ServiceStep({ link, onPick }: { link: PublicLinkPage; onPick: (s: PublicService) => void }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (link.displayStyle === 'CATALOG') {
+    const open = link.services.find((s) => s.id === openId);
+    if (open) return <ServiceDetail service={open} onBook={() => onPick(open)} onBack={() => setOpenId(null)} />;
+    return (
+      <div>
+        <LinkHeader link={link} />
+        <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Choose a service</h2>
+        <CatalogGrid services={link.services} onOpen={(s) => setOpenId(s.id)} />
+      </div>
+    );
+  }
   return (
     <div>
       <LinkHeader link={link} />
@@ -182,23 +194,6 @@ function ServiceStep({ link, onPick }: { link: PublicLinkPage; onPick: (s: Publi
         ))}
       </ul>
     </div>
-  );
-}
-
-function ServiceFacts({ service }: { service: PublicService }) {
-  return (
-    <span className="mt-1.5 block text-[13px] font-semibold text-text-main">
-      {formatDuration(service.durationMinutes)}
-      {service.priceCents !== null && (
-        <>
-          {' '}
-          <span className="text-text-dimmed">·</span> {formatMoney(service.priceCents, service.currency)}
-        </>
-      )}
-      {service.depositCents !== null && service.depositCents > 0 && (
-        <span className="font-normal text-text-dimmed"> · {formatMoney(service.depositCents, service.currency)} deposit</span>
-      )}
-    </span>
   );
 }
 

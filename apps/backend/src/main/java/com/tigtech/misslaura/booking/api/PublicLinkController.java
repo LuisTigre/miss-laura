@@ -11,6 +11,7 @@ import com.tigtech.misslaura.catalog.domain.PaymentMode;
 import com.tigtech.misslaura.catalog.domain.BookingLinkView;
 import com.tigtech.misslaura.catalog.domain.OfferedService;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
+import com.tigtech.misslaura.catalog.domain.DisplayStyle;
 import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.scheduling.domain.Slot;
@@ -65,7 +66,8 @@ public class PublicLinkController {
             UUID id, String name, String description, int durationMinutes,
             @Schema(description = "Null when prices are hidden for this link") Integer priceCents,
             @Schema(description = "Null when prices are hidden for this link") Integer depositCents,
-            String currency
+            String currency,
+            @Schema(description = "Its photos, the card's picture first; empty for none") List<String> photoUrls
     ) {
     }
 
@@ -99,6 +101,8 @@ public class PublicLinkController {
             String bookingIntro,
             String timeZone,
             ServiceSelection serviceSelection,
+            @Schema(description = "LIST: a plain list of services. CATALOG: cards with photos and a detail page per service")
+            DisplayStyle displayStyle,
             boolean showPrices,
             @Schema(description = "How far ahead this link can be booked, under its rules") int maxAdvanceDays,
             int cancellationNoticeHours,
@@ -153,7 +157,7 @@ public class PublicLinkController {
         List<PublicService> services = page.services().stream().map(o -> service(o, rules.showPrices())).toList();
         Prefill prefill = resolved.client().map(c -> new Prefill(c.getFullName(), c.getPhone(), c.getEmail())).orElse(null);
         return new LinkPageResponse(link.slug(), link.name(), link.description(), settingsView.businessName(), settingsView.bookingIntro(),
-                settingsView.timeZone(), rules.serviceSelection(), rules.showPrices(), rules.maxAdvanceDays(), rules.cancellationNoticeHours(), services,
+                settingsView.timeZone(), rules.serviceSelection(), resolved.context().group().displayStyle(), rules.showPrices(), rules.maxAdvanceDays(), rules.cancellationNoticeHours(), services,
                 rules.serviceSelection() == ServiceSelection.TIME_ONLY ? rules.timeOnlyDurationMinutes() : null, prefill, link.isPersonal(),
                 rules.askAgreedPrice(), page.survey() == null ? null : PublicSurvey.of(page.survey()), modes.stream().toList(),
                 modes.contains(PaymentMode.MANUAL) ? rules.manualPaymentInstructions() : null, loyaltyOf(link, resolved));
@@ -205,6 +209,6 @@ public class PublicLinkController {
     private static PublicService service(OfferedService offered, boolean showPrices) {
         ServiceView s = offered.service();
         return new PublicService(s.id(), s.name(), s.description(), s.durationMinutes(),
-                showPrices ? offered.priceCents() : null, showPrices ? offered.depositCents() : null, s.currency());
+                showPrices ? offered.priceCents() : null, showPrices ? offered.depositCents() : null, s.currency(), s.photoUrls());
     }
 }

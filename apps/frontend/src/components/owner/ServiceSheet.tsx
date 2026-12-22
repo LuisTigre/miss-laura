@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createService, getProfile, updateService } from '../../api/owner';
 import { useAsync } from '../../hooks/useAsync';
+import ServicePhotosField from './ServicePhotosField';
 import type { OwnerService } from '../../api/types';
 import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
@@ -26,6 +27,7 @@ export default function ServiceSheet({
   const profile = useAsync(getProfile, 'owner-profile');
   const [name, setName] = useState(service?.name ?? '');
   const [description, setDescription] = useState(service?.description ?? '');
+  const [photos, setPhotos] = useState<string[]>(service?.photoUrls ?? []);
   const [duration, setDuration] = useState(String(service?.durationMinutes ?? 120));
   const [price, setPrice] = useState(service ? inputFromCents(service.priceCents) : '');
   const [deposit, setDeposit] = useState(service && service.depositCents > 0 ? inputFromCents(service.depositCents) : '');
@@ -56,6 +58,7 @@ export default function ServiceSheet({
         color,
         active,
         schedulingMode: 'FIXED_SLOTS' as const,
+        photoUrls: photos,
       };
       if (service) await updateService(service.id, input);
       else await createService(input);
@@ -75,6 +78,7 @@ export default function ServiceSheet({
         <Field label="Description (shown to clients)">
           <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
+        <ServicePhotosField photos={photos} onChange={setPhotos} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Duration (minutes)">
             <input className={inputClass} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value.replace(/\D/g, ''))} />

@@ -4,6 +4,10 @@ import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.catalog.infrastructure.ServiceEntity;
 import com.tigtech.misslaura.catalog.infrastructure.ServiceRepository;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
+import com.tigtech.misslaura.shared.storage.ImageStore;
+import com.tigtech.misslaura.shared.tenancy.TenantContext;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,10 +25,15 @@ public class CatalogService {
     private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
     private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
-    private final ServiceRepository services;
+    /** A small gallery: enough for a few examples of how the service looks. */
+    public static final int MAX_PHOTOS = 6;
 
-    public CatalogService(ServiceRepository services) {
+    private final ServiceRepository services;
+    private final ImageStore images;
+
+    public CatalogService(ServiceRepository services, ImageStore images) {
         this.services = services;
+        this.images = images;
     }
 
     @Transactional(readOnly = true)
@@ -119,6 +128,42 @@ public class CatalogService {
         entity.setColor(color);
         entity.setSchedulingMode(command.schedulingMode());
         entity.setActive(command.active());
+        if (command.photoUrls() != null) {
+            setPhotos(entity, command.photoUrls());
+        }
+    }
+
+    /** Only images uploaded for this business, each once; the ones taken out are removed from storage after the save. */
+    private void setPhotos(ServiceEntity entity, List<String> requested) {
+        UUID tenant = TenantContext.business().orElse(null);
+        List<String> photos = requested.stream().filter(u -> u != null && !u.isBlank()).map(String::trim).distinct().toList();
+        if (photos.size() > MAX_PHOTOS) {
+            throw ApplicationException.badRequest("A service can have up to " + MAX_PHOTOS + " photos.");
+        }
+        for (String url : photos) {
+            if (!images.owns(tenant, url)) {
+                throw ApplicationException.badRequest("Upload the photos here first.");
+            }
+        }
+        List<String> removed = entity.getPhotoUrls() == null ? List.of()
+                : java.util.Arrays.stream(entity.getPhotoUrls()).filter(u -> !photos.contains(u)).toList();
+        entity.setPhotoUrls(photos.toArray(String[]::new));
+        if (!removed.isEmpty() && tenant != null) {
+            afterCommit(() -> removed.forEach(url -> images.delete(tenant, url)));
+        }
+    }
+
+    private static void afterCommit(Runnable work) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            work.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                work.run();
+            }
+        });
     }
 
     public static String slugify(String name) {

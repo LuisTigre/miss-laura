@@ -20,6 +20,7 @@ public record OwnerServiceResponse(
         SchedulingMode schedulingMode,
         boolean active,
         int sortOrder,
+        List<String> photoUrls,
         List<GroupUsage> usedBy
 ) {
 
@@ -29,7 +30,7 @@ public record OwnerServiceResponse(
 
     static OwnerServiceResponse from(ServiceView s, List<GroupUsage> usedBy) {
         return new OwnerServiceResponse(s.id(), s.name(), s.slug(), s.description(), s.durationMinutes(),
-                s.priceCents(), s.depositCents(), s.currency(), s.color(), s.schedulingMode(), s.active(), s.sortOrder(), usedBy);
+                s.priceCents(), s.depositCents(), s.currency(), s.color(), s.schedulingMode(), s.active(), s.sortOrder(), s.photoUrls(), usedBy);
     }
 
     static GroupUsage usage(GroupServiceView row, String groupName, ServiceView service) {

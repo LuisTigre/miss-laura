@@ -136,6 +136,7 @@ public class ClientGroupService {
         copy.setPriority(source.getPriority());
         copy.setActive(source.isActive());
         copy.setCalendarId(source.getCalendarId());
+        copy.setDisplayStyle(source.getDisplayStyle());
         copy.getRules().apply(source.getRules().toRuleSet());
         copy.setSortOrder(groups.maxSortOrder() + 1);
         ClientGroupEntity saved = groups.save(copy);
@@ -270,6 +271,9 @@ public class ClientGroupService {
         entity.setActive(command.active());
         entity.setCalendarId(calendarId);
         entity.getRules().apply(ruleSet);
+        if (command.displayStyle() != null) {
+            entity.setDisplayStyle(command.displayStyle());
+        }
     }
 
     /** "Always book this service" needs a default service the group offers; "time only" needs nothing more. */

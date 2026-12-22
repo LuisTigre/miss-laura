@@ -3,6 +3,9 @@ package com.tigtech.misslaura.catalog.infrastructure;
 import org.hibernate.annotations.TenantId;
 
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
+import com.tigtech.misslaura.catalog.domain.DisplayStyle;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -74,6 +77,10 @@ public class ClientGroupEntity {
         return rules;
     }
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "display_style", nullable = false, length = 16)
+    private DisplayStyle displayStyle = DisplayStyle.LIST;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -86,6 +93,6 @@ public class ClientGroupEntity {
 
     public ClientGroupView toView() {
         return new ClientGroupView(id, name, slug, color, description, priority, active, sortOrder, calendarId,
-                getRules().toRuleSet(), createdAt, defaultGroup);
+                getRules().toRuleSet(), createdAt, defaultGroup, displayStyle);
     }
 }

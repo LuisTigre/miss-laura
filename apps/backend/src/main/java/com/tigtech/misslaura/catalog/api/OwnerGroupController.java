@@ -2,6 +2,7 @@ package com.tigtech.misslaura.catalog.api;
 
 import com.tigtech.misslaura.catalog.application.ClientGroupService;
 import com.tigtech.misslaura.catalog.application.GroupCommand;
+import com.tigtech.misslaura.catalog.domain.DisplayStyle;
 import com.tigtech.misslaura.catalog.application.GroupServiceCommand;
 import com.tigtech.misslaura.catalog.application.RulesResolver;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
@@ -49,11 +50,13 @@ public class OwnerGroupController {
             int priority,
             boolean active,
             UUID calendarId,
-            @Valid RuleBody rules
+            @Valid RuleBody rules,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "LIST or CATALOG; leave out to keep the current one")
+            DisplayStyle displayStyle
     ) {
         GroupCommand toCommand() {
             return new GroupCommand(name, slug, color, description, priority, active, calendarId,
-                    rules == null ? null : rules.toRuleSet());
+                    rules == null ? null : rules.toRuleSet(), displayStyle);
         }
     }
 
@@ -78,14 +81,15 @@ public class OwnerGroupController {
             List<GroupServiceBody> services,
             Instant createdAt,
             @io.swagger.v3.oas.annotations.media.Schema(description = "The group whose time slots every other group follows")
-            boolean defaultGroup
+            boolean defaultGroup,
+            DisplayStyle displayStyle
     ) {
     }
 
     private GroupResponse respond(ClientGroupView g) {
         List<GroupServiceBody> services = groups.servicesOf(g.id()).stream().map(OwnerGroupController::body).toList();
         return new GroupResponse(g.id(), g.name(), g.slug(), g.color(), g.description(), g.priority(), g.active(), g.sortOrder(),
-                g.calendarId(), RuleBody.of(g.rules()), RuleBody.of(rules.inheritedByGroup()), services, g.createdAt(), g.defaultGroup());
+                g.calendarId(), RuleBody.of(g.rules()), RuleBody.of(rules.inheritedByGroup()), services, g.createdAt(), g.defaultGroup(), g.displayStyle());
     }
 
     private static GroupServiceBody body(GroupServiceView s) {
