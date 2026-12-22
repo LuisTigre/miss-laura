@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { duplicateGroup, listCalendars, listGroups, listLinks } from '../../api/owner';
+import { duplicateGroup, listGroups, listLinks } from '../../api/owner';
 import type { Group } from '../../api/types';
 import GroupMenu from '../../components/owner/GroupMenu';
 import GroupSheet from '../../components/owner/GroupSheet';
@@ -14,7 +14,6 @@ import { getBusinessRules } from '../../lib/businessRules';
 
 export default function GroupsPage() {
   const groups = useAsync(listGroups, 'owner-groups');
-  const calendars = useAsync(listCalendars, 'owner-calendars');
   const business = useAsync(getBusinessRules, 'business-rules');
   // Working links of each group, for the row menu's Copy link. Personal links belong to one client and stay out.
   const links = useAsync(() => listLinks({}), 'owner-links-quick');
@@ -24,7 +23,6 @@ export default function GroupsPage() {
 
   useHeaderAction('New group', () => setEditing('new'));
 
-  const calendarName = (id: string) => calendars.data?.find((c) => c.id === id)?.name ?? '';
 
   const duplicate = async (group: Group) => {
     setError(null);
@@ -57,7 +55,7 @@ export default function GroupsPage() {
               <span className={`min-w-0 flex-1 ${group.active ? '' : 'opacity-55'}`}>
                 <span className="block truncate text-[15px] font-semibold">{group.name}</span>
                 <span className="block truncate text-[12px] text-text-dimmed">
-                  {calendarName(group.calendarId) || 'Calendar'} · {group.services.length} {group.services.length === 1 ? 'service' : 'services'} ·{' '}
+                  {group.services.length} {group.services.length === 1 ? 'service' : 'services'} ·{' '}
                   {SELECTION_LABEL[group.rules.serviceSelection ?? group.inherited.serviceSelection]}
                   {!group.active && ' · Paused'}
                 </span>
