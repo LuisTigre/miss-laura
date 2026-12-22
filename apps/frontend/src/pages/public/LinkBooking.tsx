@@ -29,6 +29,8 @@ import {
   visitorZone,
   visitorZoneDiffers,
   type DayKey,
+  zoneCity,
+  businessTimeZone,
 } from '../../lib/time';
 
 export const LINK_GONE_MESSAGE = 'This booking link is no longer active. Please contact the business.';
@@ -318,7 +320,7 @@ function Picker({
         onMonthChange={changeMonth}
       />
 
-      <p className="mt-2.5 px-1 text-[12px] text-text-dimmed">Times are shown in Poland time (Europe/Warsaw).</p>
+      <p className="mt-2.5 px-1 text-[12px] text-text-dimmed">Times are shown in {zoneCity()} time ({businessTimeZone()}).</p>
 
       {availability.error && <ErrorNotice message={availability.error} onRetry={availability.reload} />}
       {availability.loading && !availability.data && <Spinner />}

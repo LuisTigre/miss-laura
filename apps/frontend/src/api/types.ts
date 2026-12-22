@@ -12,6 +12,22 @@ export interface PublicBusiness {
   slug: string | null;
   /** The first business, which also answers the old /book addresses. */
   legacy: boolean;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  /** "#rrggbb"; null keeps the app's own colour. */
+  brandColor: string | null;
+  whatsapp: string | null;
+  address: string | null;
+}
+
+/** How a business presents itself: brand, contact and the currency of new services. */
+export interface BusinessProfile {
+  logoUrl: string | null;
+  coverUrl: string | null;
+  brandColor: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  defaultCurrency: string;
 }
 
 export type SchedulingMode = 'FIXED_SLOTS' | 'FLEXIBLE';
@@ -669,6 +685,7 @@ export interface TenantView {
   name: string;
   active: boolean;
   legacy: boolean;
+  logoUrl: string | null;
 }
 
 export interface Me {
@@ -687,6 +704,7 @@ export interface TenantSummary {
   name: string;
   active: boolean;
   legacy: boolean;
+  logoUrl: string | null;
   createdAt: string;
   owners: string[];
   invites: { id: string; email: string; expiresAt: string }[];

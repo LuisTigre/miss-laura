@@ -43,6 +43,7 @@ import type {
   ServiceInput,
   ServicesChange,
   Settings,
+  BusinessProfile,
   Survey,
   SurveyInput,
   TimeBlock,
@@ -137,6 +138,19 @@ export const setClientBlocked = (id: string, blocked: boolean) =>
   api.put<Client>(`/api/owner/clients/${id}/booking-blocked`, { blocked }).then((r) => r.data);
 export const saveClientRules = (id: string, rules: ClientRules) =>
   api.put<Client>(`/api/owner/clients/${id}/rules`, rules).then((r) => r.data);
+
+export const getProfile = () => api.get<BusinessProfile>('/api/owner/settings/profile').then((r) => r.data);
+export const saveProfile = (profile: BusinessProfile) =>
+  api.put<BusinessProfile>('/api/owner/settings/profile', profile).then((r) => r.data);
+
+/** Uploads an image and returns its public address; it is used once saved where it belongs (e.g. the profile). */
+export const uploadImage = (kind: 'logo' | 'cover' | 'service', file: Blob) => {
+  const body = new FormData();
+  body.append('kind', kind);
+  body.append('file', file, `${kind}.webp`);
+  // Without this the instance's JSON content type would turn the form into JSON; the browser adds the boundary.
+  return api.post<{ url: string }>('/api/owner/images', body, { headers: { 'Content-Type': 'multipart/form-data' } }).then((r) => r.data.url);
+};
 
 export const getSettings = () => api.get<Settings>('/api/owner/settings').then((r) => r.data);
 export const saveSettings = (settings: Settings) => api.put<Settings>('/api/owner/settings', settings).then((r) => r.data);

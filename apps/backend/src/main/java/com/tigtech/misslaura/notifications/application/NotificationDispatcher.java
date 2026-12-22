@@ -18,7 +18,9 @@ import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationProperties;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
+import com.tigtech.misslaura.scheduling.application.BusinessProfileService;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
+import com.tigtech.misslaura.scheduling.domain.BusinessProfile;
 import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +47,7 @@ public class NotificationDispatcher {
     private final NotificationRepository notifications;
     private final NotificationSettingsService settingsService;
     private final BusinessSettingsService businessSettings;
+    private final BusinessProfileService businessProfile;
     private final NotificationProperties properties;
     private final EmailSender emailSender;
     private final SmsSender smsSender;
@@ -54,7 +57,8 @@ public class NotificationDispatcher {
     private final Clock clock;
 
     public NotificationDispatcher(NotificationRepository notifications, NotificationSettingsService settingsService,
-                                  BusinessSettingsService businessSettings, NotificationProperties properties,
+                                  BusinessSettingsService businessSettings, BusinessProfileService businessProfile,
+                                  NotificationProperties properties,
                                   EmailSender emailSender, SmsSender smsSender, CalendarDelivery calendar, LoyaltyService loyalty,
                                   AppointmentManagementService appointments, Clock clock) {
         this.loyalty = loyalty;
@@ -62,6 +66,7 @@ public class NotificationDispatcher {
         this.notifications = notifications;
         this.settingsService = settingsService;
         this.businessSettings = businessSettings;
+        this.businessProfile = businessProfile;
         this.properties = properties;
         this.emailSender = emailSender;
         this.smsSender = smsSender;
@@ -169,9 +174,10 @@ public class NotificationDispatcher {
 
     private BusinessInfo businessInfo() {
         BusinessSettings b = businessSettings.get();
+        BusinessProfile p = businessProfile.get();
         NotificationSettings settings = settingsService.get();
         return new BusinessInfo(b.businessName(), b.contactPhone(), b.instagramHandle(), ZoneId.of(b.timeZone()),
-                properties.publicUrl(), settingsService.effectiveOwnerEmail(settings));
+                properties.publicUrl(), settingsService.effectiveOwnerEmail(settings), p.logoUrl(), p.brandColor(), p.address());
     }
 
     private static String truncate(String s) {

@@ -13,6 +13,9 @@ export default function Header({ title }: { title: string }) {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-hud-border bg-card-bg px-4 pt-[env(safe-area-inset-top)]">
       <div className="flex items-center gap-3">
+        {me?.business?.logoUrl && (
+          <img src={me.business.logoUrl} alt="" className="hidden h-8 w-8 rounded-lg border border-hud-border object-cover md:block" />
+        )}
         <span className="hidden md:inline font-display text-lg font-extrabold tracking-tight text-brand">{me?.business?.name ?? 'Miss Laura'}</span>
         <span className="md:hidden font-display text-base font-bold">{title}</span>
       </div>

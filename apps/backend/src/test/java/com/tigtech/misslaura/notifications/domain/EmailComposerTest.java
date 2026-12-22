@@ -37,6 +37,28 @@ class EmailComposerTest {
     }
 
     @Test
+    void theBusinessBrandAndAddressAreUsedWhenSet() {
+        BusinessInfo branded = new BusinessInfo("Studio K", null, null, ZoneId.of("Europe/Lisbon"), "https://k.example", null,
+                "https://cdn.example/logo.webp", "#1f6feb", "Rua Augusta 1, Lisboa");
+        EmailMessage mail = EmailComposer.compose(NotificationKind.CLIENT_CONFIRMATION, snapshot("Ana", null), branded, "ana@example.com");
+
+        assertThat(mail.html()).contains("src=\"https://cdn.example/logo.webp\"").contains("#1f6feb").doesNotContain("#a8578f")
+                .contains("Rua Augusta 1, Lisboa").contains("https://www.google.com/maps/search/?api=1&amp;query=Rua+Augusta+1%2C+Lisboa");
+        assertThat(mail.text()).contains("Where: Rua Augusta 1, Lisboa").contains("08:00");
+    }
+
+    @Test
+    void aColourTooPaleToReadFallsBackToTheAppsOwn() {
+        BusinessInfo pale = new BusinessInfo("Studio K", null, null, ZoneId.of("Europe/Warsaw"), "https://k.example", null,
+                null, "#fff8e0", null);
+        EmailMessage mail = EmailComposer.compose(NotificationKind.CLIENT_CONFIRMATION, snapshot("Ana", null), pale, "ana@example.com");
+
+        assertThat(mail.html()).contains("#a8578f").doesNotContain("#fff8e0").doesNotContain("<img");
+        assertThat(EmailComposer.textOn("#ffd54f")).isEqualTo("#14111a");
+        assertThat(EmailComposer.textOn("#1f6feb")).isEqualTo("#ffffff");
+    }
+
+    @Test
     void theOwnerCopyListsTheClientDetailsAndDoesNotOfferACancelLink() {
         EmailMessage mail = EmailComposer.compose(NotificationKind.OWNER_NEW_BOOKING, snapshot("Anna Kowalska", "Shoulder length"), BUSINESS, "laura@example.com");
 

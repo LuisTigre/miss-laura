@@ -1,5 +1,5 @@
 import type { PublicAppointment } from '../../api/types';
-import { formatDateLong, formatTime } from '../../lib/time';
+import { formatDateLong, formatTime, zoneCity } from '../../lib/time';
 import { formatMoney } from '../../lib/money';
 
 function Row({ icon, label, children }: { icon: string; label: string; children: React.ReactNode }) {
@@ -14,7 +14,7 @@ function Row({ icon, label, children }: { icon: string; label: string; children:
   );
 }
 
-/** What was booked: service, day, time, and the price unless the link hides prices. Times are Poland time. */
+/** What was booked: service, day, time, and the price unless the link hides prices. Times are the business's time zone. */
 export default function BookingSummary({
   booking,
 }: {
@@ -33,7 +33,7 @@ export default function BookingSummary({
       <Row icon="event" label="Date">
         {formatDateLong(booking.startAt)}
       </Row>
-      <Row icon="schedule" label="Time (Poland)">
+      <Row icon="schedule" label={`Time (${zoneCity()})`}>
         {formatTime(booking.startAt)} – {formatTime(booking.endAt)}
       </Row>
       {showPrice && (

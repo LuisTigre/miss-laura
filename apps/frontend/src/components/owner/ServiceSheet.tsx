@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { createService, updateService } from '../../api/owner';
+import { createService, getProfile, updateService } from '../../api/owner';
+import { useAsync } from '../../hooks/useAsync';
 import type { OwnerService } from '../../api/types';
 import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
@@ -22,6 +23,7 @@ export default function ServiceSheet({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const profile = useAsync(getProfile, 'owner-profile');
   const [name, setName] = useState(service?.name ?? '');
   const [description, setDescription] = useState(service?.description ?? '');
   const [duration, setDuration] = useState(String(service?.durationMinutes ?? 120));
@@ -31,6 +33,9 @@ export default function ServiceSheet({
   const [active, setActive] = useState(service?.active ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A new service takes the business's default currency; an existing one keeps its own.
+  const currency = service?.currency ?? profile.data?.defaultCurrency ?? 'PLN';
 
   const save = async () => {
     const minutes = Number(duration);
@@ -47,7 +52,7 @@ export default function ServiceSheet({
         durationMinutes: minutes,
         priceCents: centsFromInput(price || '0'),
         depositCents: centsFromInput(deposit || '0'),
-        currency: service?.currency ?? 'PLN',
+        currency,
         color,
         active,
         schedulingMode: 'FIXED_SLOTS' as const,
@@ -74,7 +79,7 @@ export default function ServiceSheet({
           <Field label="Duration (minutes)">
             <input className={inputClass} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value.replace(/\D/g, ''))} />
           </Field>
-          <Field label="Price (PLN)">
+          <Field label={`Price (${currency})`}>
             <input className={inputClass} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" />
           </Field>
         </div>
@@ -93,7 +98,7 @@ export default function ServiceSheet({
           ))}
         </div>
 
-        <Field label="Deposit (PLN)" hint="Clients pay this when they book, to hold their time. Leave empty for no deposit.">
+        <Field label={`Deposit (${currency})`} hint="Clients pay this when they book, to hold their time. Leave empty for no deposit.">
           <input className={inputClass} inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0" />
         </Field>
 

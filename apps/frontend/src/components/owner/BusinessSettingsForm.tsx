@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getSettings, listServices, listSurveys, saveSettings } from '../../api/owner';
-import type { ServiceSelection, Settings } from '../../api/types';
+import { getProfile, getSettings, listServices, listSurveys, saveProfile, saveSettings } from '../../api/owner';
+import type { BusinessProfile, ServiceSelection, Settings } from '../../api/types';
+import { setBusinessTimeZone, timeZones } from '../../lib/time';
+import BusinessProfileFields from './BusinessProfileFields';
 import { PLACEHOLDERS, renderTemplate } from '../../lib/messageTemplate';
 import { bookingIndexLink } from '../../lib/links';
 import { MODES_LABEL, SELECTION_LABEL, modesChoice, modesFromChoice, type ModesChoice } from '../../lib/rules';
@@ -35,8 +37,11 @@ export default function BusinessSettingsForm() {
   const loaded = useAsync(getSettings, 'settings');
   const services = useAsync(async () => (await listServices()).filter((s) => s.active), 'services-active');
   const surveys = useAsync(listSurveys, 'owner-surveys');
+  const loadedProfile = useAsync(getProfile, 'owner-profile');
   const [form, setForm] = useState<Settings | null>(null);
   const [saved, setSaved] = useState('');
+  const [profile, setProfile] = useState<BusinessProfile | null>(null);
+  const [savedProfile, setSavedProfile] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,11 +54,23 @@ export default function BusinessSettingsForm() {
     }
   }, [loaded.data]);
 
+  useEffect(() => {
+    if (loadedProfile.data) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setProfile(loadedProfile.data);
+      setSavedProfile(JSON.stringify(loadedProfile.data));
+    }
+  }, [loadedProfile.data]);
+
   if (loaded.error) return <ErrorNotice message={loaded.error} onRetry={loaded.reload} />;
-  if (!form) return <Spinner />;
+  if (loadedProfile.error) return <ErrorNotice message={loadedProfile.error} onRetry={loadedProfile.reload} />;
+  if (!form || !profile) return <Spinner />;
 
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setForm({ ...form, [key]: value });
-  const dirty = JSON.stringify(form) !== saved;
+  const settingsDirty = JSON.stringify(form) !== saved;
+  const profileDirty = JSON.stringify(profile) !== savedProfile;
+  const dirty = settingsDirty || profileDirty;
+  const zoneChanged = !!loaded.data && form.timeZone !== loaded.data.timeZone;
 
   const save = async () => {
     if (!form.businessName.trim()) return setError('Please enter the business name.');
@@ -62,6 +79,16 @@ export default function BusinessSettingsForm() {
     setBusy(true);
     setError(null);
     try {
+      if (profileDirty) {
+        const savedP = await saveProfile({
+          ...profile,
+          whatsapp: profile.whatsapp?.trim() || null,
+          address: profile.address?.trim() || null,
+        });
+        setProfile(savedP);
+        setSavedProfile(JSON.stringify(savedP));
+      }
+      if (!settingsDirty) return;
       const result = await saveSettings({
         ...form,
         businessName: form.businessName.trim(),
@@ -74,6 +101,7 @@ export default function BusinessSettingsForm() {
       });
       setForm(result);
       setSaved(JSON.stringify(result));
+      setBusinessTimeZone(result.timeZone);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -111,6 +139,8 @@ export default function BusinessSettingsForm() {
           </Field>
         </div>
       </section>
+
+      <BusinessProfileFields profile={profile} onChange={setProfile} />
 
       <section className="space-y-4">
         <SectionLabel>Defaults for every group</SectionLabel>
@@ -214,10 +244,22 @@ export default function BusinessSettingsForm() {
           <NumberField label="Earliest booking" suffix="min ahead" value={form.minNoticeMinutes} onChange={(n) => set('minNoticeMinutes', n)} hint="No bookings closer to the start than this." />
           <NumberField label="Furthest booking" suffix="days ahead" value={form.maxAdvanceDays} onChange={(n) => set('maxAdvanceDays', n)} />
           <NumberField label="Client can cancel until" suffix="h before" value={form.cancellationNoticeHours} onChange={(n) => set('cancellationNoticeHours', n)} />
-          <Field label="Time zone" hint="Fixed for now.">
-            <input className={inputClass} value={form.timeZone} readOnly disabled />
+          <Field label="Time zone" hint="Every time on your booking page, panel and emails is shown in this zone.">
+            <select className={inputClass} value={form.timeZone} onChange={(e) => set('timeZone', e.target.value)}>
+              {[...new Set([form.timeZone, ...timeZones()])].map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
           </Field>
         </div>
+        {zoneChanged && (
+          <p className="rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-[13px]">
+            Bookings you already have keep their real moment and are shown in the new zone, so their clock time may change.
+            Your opening hours keep their clock times (9:00 stays 9:00, now in {form.timeZone.replace(/_/g, ' ')}).
+          </p>
+        )}
       </section>
 
       {error && (

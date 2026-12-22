@@ -94,6 +94,10 @@ with the invited email and accepts. A new business starts with its own settings,
 booking page is `/<address>`. Emails go out from the platform's sender under each business's name. Google Calendar and
 Stripe stay with the first business for now.
 
+Each business has a profile in Settings › Business: logo, cover image and brand colour (used on its booking page and in
+its emails), WhatsApp, address with a map link, time zone and the currency of new services. Images live in Supabase
+Storage (`SUPABASE_SECRET_KEY`, server only); see docs/DEPLOY.md.
+
 ## Integrations
 
 Every integration is optional. With no keys set, the app runs and the matching messages are marked "Not sent" in Settings > Notifications, where they can be sent again once the integration is set up. Keys live in `apps/backend/.env` (see `.env.example`).

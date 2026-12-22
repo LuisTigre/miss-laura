@@ -87,6 +87,17 @@ Add `PLATFORM_ADMIN_EMAILS` (comma-separated) to `BACKEND_ENV` and run the Deplo
 In Supabase, add `https://<domain>/invite/*` under Authentication > URL Configuration > Redirect URLs so the
 invitation's sign-in comes back to the invitation page, and keep sign-ups on (invited owners create their account).
 
+## Business images (logo, cover)
+
+Owners upload their logo and cover in Settings › Business. The images go to a public Supabase Storage bucket
+(`business-images`, created on the first upload), one folder per business.
+
+1. In Supabase, open Project Settings › API Keys and create (or copy) a **secret** key (`sb_secret_...`).
+   It is for the server only: never put it in the frontend or in the repository.
+2. Add `SUPABASE_SECRET_KEY=<that key>` to `BACKEND_ENV` and run the Deploy workflow.
+
+Without the key the app runs as before and an upload answers "Image upload is not set up yet."
+
 ## Going back to an older version
 
 Revert the change on `main`; the revert is deployed like any other change. Database migrations are not

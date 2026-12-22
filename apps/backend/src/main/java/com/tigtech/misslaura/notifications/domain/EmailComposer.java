@@ -11,7 +11,7 @@ import java.util.Locale;
 /** Writes the emails. Plain Java: no templates engine, no Spring. All times are shown in the business time zone. */
 public final class EmailComposer {
 
-    private static final String BRAND = "#a8578f";
+    private static final String DEFAULT_BRAND = "#a8578f";
 
     private EmailComposer() {
     }
@@ -22,6 +22,8 @@ public final class EmailComposer {
 
     /** As above; {@code loyalty} is shown in the client's confirmation and reminder only, and is null when there is nothing to say. */
     public static EmailMessage compose(NotificationKind kind, AppointmentSnapshot a, BusinessInfo b, String to, LoyaltyNote loyalty) {
+        final String brand = brand(b);
+        final String onBrand = textOn(brand);
         DateTimeFormatter longFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy 'at' HH:mm", Locale.ENGLISH).withZone(b.zone());
         DateTimeFormatter shortFormat = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH).withZone(b.zone());
         String when = longFormat.format(a.startAt());
@@ -181,14 +183,14 @@ public final class EmailComposer {
         if (clientFooter) {
             text.append("\nNeed to cancel? ").append(cancelLink).append("\n");
             extra.append("<p style=\"margin:24px 0 8px\">Need to cancel?</p><p style=\"margin:0\"><a style=\"display:inline-block;color:")
-                    .append(BRAND).append(";border:2px solid ").append(BRAND)
+                    .append(brand).append(";border:2px solid ").append(brand)
                     .append(";text-decoration:none;font-weight:700;padding:10px 20px;border-radius:12px\" href=\"")
                     .append(esc(cancelLink)).append("\">Cancel my appointment</a></p>");
         }
         if (actionUrl != null) {
             text.append("\n").append(actionLabel).append(": ").append(actionUrl).append("\n");
-            extra.append("<p style=\"margin:24px 0 0\"><a style=\"display:inline-block;background:").append(BRAND)
-                    .append(";color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px\" href=\"")
+            extra.append("<p style=\"margin:24px 0 0\"><a style=\"display:inline-block;background:").append(brand)
+                    .append(";color:").append(onBrand).append(";text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px\" href=\"")
                     .append(esc(actionUrl)).append("\">").append(esc(actionLabel)).append("</a></p>");
         }
         if (kind == NotificationKind.OWNER_CANCELLED && a.paidCents() > 0) {
@@ -202,7 +204,7 @@ public final class EmailComposer {
         }
         if (ownerMail && details) {
             text.append("\nOpen the calendar: ").append(b.publicUrl()).append("/\n");
-            extra.append("<p style=\"margin:20px 0 0\"><a style=\"color:").append(BRAND).append("\" href=\"")
+            extra.append("<p style=\"margin:20px 0 0\"><a style=\"color:").append(brand).append("\" href=\"")
                     .append(esc(b.publicUrl())).append("/\">Open the calendar</a></p>");
         }
         String contact = contactLine(b);
@@ -210,11 +212,17 @@ public final class EmailComposer {
             text.append("\n").append(contact).append("\n");
             extra.append("<p style=\"margin:20px 0 0;color:#6b6478\">").append(esc(contact)).append("</p>");
         }
+        if (!ownerMail && notBlank(b.address())) {
+            String map = mapLink(b.address());
+            text.append("Where: ").append(b.address()).append(" (").append(map).append(")\n");
+            extra.append("<p style=\"margin:12px 0 0;color:#6b6478\">Where: ").append(esc(b.address()))
+                    .append(" · <a style=\"color:").append(brand).append("\" href=\"").append(esc(map)).append("\">Open the map</a></p>");
+        }
         text.append("\n").append(b.name());
 
         String html = "<!doctype html><html><body style=\"margin:0;padding:24px;background:#f6f4f8;font-family:Arial,Helvetica,sans-serif;color:#14111a\">"
                 + "<div style=\"max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #e4e0ea\">"
-                + "<div style=\"font-weight:800;font-size:18px;color:" + BRAND + "\">" + esc(b.name()) + "</div>"
+                + header(b, brand)
                 + "<h1 style=\"font-size:22px;margin:16px 0 8px\">" + esc(heading) + "</h1>"
                 + "<p style=\"margin:0 0 16px;line-height:1.5\">" + para(intro) + "</p>"
                 + (welcome == null ? "" : "<p style=\"margin:0 0 16px;line-height:1.5\">" + para(welcome) + "</p>")
@@ -228,6 +236,44 @@ public final class EmailComposer {
         text.append(label).append(": ").append(value).append("\n");
         rows.append("<tr><td style=\"padding:8px 0;border-top:1px solid #e4e0ea;color:#6b6478;width:110px\">").append(esc(label))
                 .append("</td><td style=\"padding:8px 0;border-top:1px solid #e4e0ea;font-weight:600\">").append(esc(value)).append("</td></tr>");
+    }
+
+    /** The logo beside the name when there is one, otherwise the name in the brand colour, as before. */
+    private static String header(BusinessInfo b, String brand) {
+        String name = "<span style=\"font-weight:800;font-size:18px;color:" + brand + ";vertical-align:middle\">" + esc(b.name()) + "</span>";
+        if (!notBlank(b.logoUrl()) || !b.logoUrl().startsWith("https://")) {
+            return "<div>" + name + "</div>";
+        }
+        return "<div><img src=\"" + esc(b.logoUrl()) + "\" alt=\"\" width=\"44\" height=\"44\" "
+                + "style=\"width:44px;height:44px;border-radius:10px;object-fit:cover;vertical-align:middle;margin-right:10px\">"
+                + name + "</div>";
+    }
+
+    /** The business's colour, unless it is missing or too pale to read on white; then the app's own. */
+    static String brand(BusinessInfo b) {
+        String c = b.brandColor();
+        if (c == null || !c.matches("#[0-9a-fA-F]{6}") || luminance(c) > 0.6) {
+            return DEFAULT_BRAND;
+        }
+        return c.toLowerCase(Locale.ROOT);
+    }
+
+    /** White text on dark colours, near-black on light ones. */
+    static String textOn(String color) {
+        return luminance(color) > 0.45 ? "#14111a" : "#ffffff";
+    }
+
+    private static double luminance(String hex) {
+        double[] rgb = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double v = Integer.parseInt(hex.substring(1 + i * 2, 3 + i * 2), 16) / 255.0;
+            rgb[i] = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    static String mapLink(String address) {
+        return "https://www.google.com/maps/search/?api=1&query=" + java.net.URLEncoder.encode(address.trim(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private static String contactLine(BusinessInfo b) {

@@ -2,6 +2,7 @@ package com.tigtech.misslaura.scheduling.infrastructure;
 
 import org.hibernate.annotations.TenantId;
 
+import com.tigtech.misslaura.scheduling.domain.BusinessProfile;
 import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import jakarta.persistence.Column;
 import com.tigtech.misslaura.catalog.domain.ServiceSelection;
@@ -105,6 +106,24 @@ public class BusinessSettingsEntity {
     @Column(name = "welcome_message", columnDefinition = "text")
     private String welcomeMessage;
 
+    @Column(name = "logo_url", length = 500)
+    private String logoUrl;
+
+    @Column(name = "cover_url", length = 500)
+    private String coverUrl;
+
+    @Column(name = "brand_color", length = 7)
+    private String brandColor;
+
+    @Column(length = 40)
+    private String whatsapp;
+
+    @Column(length = 300)
+    private String address;
+
+    @Column(name = "default_currency", nullable = false, length = 3)
+    private String defaultCurrency = BusinessProfile.DEFAULT_CURRENCY;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -143,5 +162,18 @@ public class BusinessSettingsEntity {
         manualPaymentInstructions = settings.manualPaymentInstructions();
         confirmationMessage = settings.confirmationMessage();
         welcomeMessage = settings.welcomeMessage();
+    }
+
+    public BusinessProfile toProfile() {
+        return new BusinessProfile(logoUrl, coverUrl, brandColor, whatsapp, address, defaultCurrency);
+    }
+
+    public void apply(BusinessProfile profile) {
+        logoUrl = profile.logoUrl();
+        coverUrl = profile.coverUrl();
+        brandColor = profile.brandColor();
+        whatsapp = profile.whatsapp();
+        address = profile.address();
+        defaultCurrency = profile.defaultCurrency();
     }
 }

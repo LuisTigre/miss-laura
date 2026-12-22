@@ -180,7 +180,7 @@ public class TenantAdminService {
         List<TenantSummary.PendingInvite> pending = invites.findByTenantIdOrderByCreatedAtDesc(t.getId()).stream()
                 .filter(i -> i.getAcceptedAt() == null && i.getExpiresAt().isAfter(now))
                 .map(i -> new TenantSummary.PendingInvite(i.getId(), i.getEmail(), i.getExpiresAt())).toList();
-        return new TenantSummary(t.getId(), t.getSlug(), t.getName(), t.isActive(), t.isLegacy(), t.getCreatedAt(), owners, pending);
+        return new TenantSummary(t.getId(), t.getSlug(), t.getName(), t.isActive(), t.isLegacy(), t.getLogoUrl(), t.getCreatedAt(), owners, pending);
     }
 
     private static String cleanEmail(String email) {

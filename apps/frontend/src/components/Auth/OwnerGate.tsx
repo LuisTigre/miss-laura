@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { getMe } from '../../api/owner';
+import { getMe, getSettings } from '../../api/owner';
+import { setBusinessTimeZone } from '../../lib/time';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../hooks/useAsync';
 import Button from '../ui/Button';
@@ -11,8 +12,12 @@ import { MeContext } from '../../contexts/MeContext';
 export default function OwnerGate({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const me = useAsync(getMe, `me:${user?.id ?? ''}`);
+  // Times in the panel are the business's; wait for its zone so nothing shows in the wrong one. An account that runs
+  // no business gets an error here, and only needs the stop screen below.
+  const settings = useAsync(getSettings, `owner-zone:${user?.id ?? ''}`);
+  if (settings.data) setBusinessTimeZone(settings.data.timeZone);
 
-  if (me.loading && !me.data) {
+  if ((me.loading && !me.data) || (me.data?.owner && settings.loading && !settings.data)) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-main-bg">
         <Spinner />

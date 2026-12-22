@@ -13,8 +13,8 @@ public record SegmentFilterBody(
         @Schema(description = "Services done") Set<UUID> serviceIds,
         @Schema(description = "ANY: at least one of the services; ALL: every one of them") ServiceMatch serviceMatch,
         UUID groupId,
-        @Schema(description = "Last visit before this date (Warsaw)") LocalDate lastVisitBefore,
-        @Schema(description = "Last visit after this date (Warsaw)") LocalDate lastVisitAfter,
+        @Schema(description = "Last visit before this date (business time zone)") LocalDate lastVisitBefore,
+        @Schema(description = "Last visit after this date (business time zone)") LocalDate lastVisitAfter,
         @Schema(description = "Last visit more than this many months ago; relative to today, so a saved segment stays current")
         Integer notSeenForMonths,
         Integer minVisits,

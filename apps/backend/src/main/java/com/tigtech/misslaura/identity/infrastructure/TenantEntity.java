@@ -38,6 +38,9 @@ public class TenantEntity {
     @Column(nullable = false)
     private boolean legacy;
 
+    @Column(name = "logo_url", length = 500)
+    private String logoUrl;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -49,6 +52,6 @@ public class TenantEntity {
     }
 
     public TenantView toView() {
-        return new TenantView(id, slug, name, active, legacy);
+        return new TenantView(id, slug, name, active, legacy, logoUrl);
     }
 }

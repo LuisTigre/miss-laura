@@ -139,7 +139,14 @@ function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: 
   return (
     <li className={`px-4 py-4 ${tenant.active ? '' : 'opacity-60'}`}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        {tenant.logoUrl ? (
+          <img src={tenant.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg border border-hud-border object-cover" />
+        ) : (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand/15 font-display font-extrabold text-brand" aria-hidden>
+            {tenant.name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold">{tenant.name}</span>
             {tenant.legacy && <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-bold text-brand">First business</span>}
