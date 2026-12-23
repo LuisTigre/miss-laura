@@ -19,8 +19,8 @@ export const getLinks = () => publicApi.get<PublicLinkSummary[]>('/api/public/li
 export const getLinkPage = (slug: string) =>
   publicApi.get<PublicLinkPage>(`/api/public/links/${encodeURIComponent(slug)}`).then((r) => r.data);
 
-export const getAvailability = (link: string, service: string | undefined, from: string, to: string) =>
-  publicApi.get<Availability>('/api/public/availability', { params: { link, service, from, to } }).then((r) => r.data);
+export const getAvailability = (link: string, service: string | undefined, from: string, to: string, staff?: string) =>
+  publicApi.get<Availability>('/api/public/availability', { params: { link, service, staff, from, to } }).then((r) => r.data);
 
 export const bookAppointment = (request: BookingRequest) =>
   publicApi.post<PublicAppointment>('/api/public/appointments', request).then((r) => r.data);

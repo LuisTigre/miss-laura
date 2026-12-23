@@ -1,5 +1,10 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.catalog.application.ClientGroupService;
+import com.tigtech.misslaura.catalog.domain.StaffChoice;
+import com.tigtech.misslaura.catalog.domain.StaffRule;
+import com.tigtech.misslaura.scheduling.application.StaffService;
+import com.tigtech.misslaura.scheduling.domain.StaffView;
 import com.tigtech.misslaura.booking.domain.ClientIdentity;
 import com.tigtech.misslaura.booking.domain.SurveyView;
 import com.tigtech.misslaura.booking.infrastructure.ClientEntity;
@@ -41,9 +46,14 @@ public class PublicLinkService {
     private final PaymentService payments;
     private final SurveyService surveys;
     private final ClientPriceService clientPrices;
+    private final ClientGroupService groups;
+    private final StaffService staff;
 
     public PublicLinkService(BookingLinkService links, RulesResolver rules, ClientService clients, AvailabilityService availability,
-                             PaymentService payments, SurveyService surveys, ClientPriceService clientPrices) {
+                             PaymentService payments, SurveyService surveys, ClientPriceService clientPrices, ClientGroupService groups,
+                             StaffService staff) {
+        this.groups = groups;
+        this.staff = staff;
         this.payments = payments;
         this.surveys = surveys;
         this.clientPrices = clientPrices;
@@ -61,8 +71,11 @@ public class PublicLinkService {
     public record Selection(OfferedService service, SchedulingMode mode, int durationMinutes) {
     }
 
-    /** The page of a link: its services (with a known client's own prices), and the survey that applies, if any. */
-    public record Page(Resolved resolved, List<OfferedService> services, SurveyView survey) {
+    /**
+     * The page of a link: its services (with a known client's own prices), the survey that applies, if any, how the
+     * staff member is picked, and the staff members the client may choose from (empty unless she chooses).
+     */
+    public record Page(Resolved resolved, List<OfferedService> services, SurveyView survey, StaffChoice staffChoice, List<StaffView> staffOptions) {
     }
 
     /**
@@ -94,7 +107,9 @@ public class PublicLinkService {
         };
         List<OfferedService> priced = services.stream().map(o -> clientPrices.apply(o, resolved.client(), ClientIdentity.PERSONAL_LINK)).toList();
         SurveyView survey = resolved.rules().surveyId() == null ? null : surveys.forClient(resolved.rules().surveyId());
-        return new Page(resolved, priced, survey);
+        StaffChoice choice = staff.inUse() ? staffRule(resolved).choice() : StaffChoice.AUTOMATIC;
+        List<StaffView> options = choice == StaffChoice.CLIENT_CHOOSES ? staff.active() : List.of();
+        return new Page(resolved, priced, survey, choice, options);
     }
 
     /**
@@ -134,15 +149,47 @@ public class PublicLinkService {
         }
     }
 
-    public SlotQuery query(Resolved resolved, Selection selection) {
+    public SlotQuery query(Resolved resolved, Selection selection, UUID chosenStaffId) {
         UUID personalLinkId = resolved.context().link().isPersonal() ? resolved.context().link().id() : null;
+        UUID serviceId = selection.service() == null ? null : selection.service().service().id();
         return new SlotQuery(resolved.context().group().calendarId(), resolved.context().group().id(), personalLinkId,
-                selection.mode(), selection.durationMinutes(), resolved.rules(), false, null);
+                selection.mode(), selection.durationMinutes(), resolved.rules(), false, null, serviceId, staffFor(resolved, serviceId, chosenStaffId));
     }
 
     @Transactional(readOnly = true)
-    public Map<LocalDate, List<Slot>> freeSlots(Resolved resolved, Selection selection, LocalDate from, LocalDate to) {
-        return availability.freeSlots(query(resolved, selection), from, to);
+    public Map<LocalDate, List<Slot>> freeSlots(Resolved resolved, Selection selection, UUID chosenStaffId, LocalDate from, LocalDate to) {
+        return availability.freeSlots(query(resolved, selection, chosenStaffId), from, to);
+    }
+
+    /** The link's staff setting, else its group's, else automatic. */
+    public StaffRule staffRule(Resolved resolved) {
+        return StaffRule.resolve(groups.staffRule(resolved.context().group().id()), links.staffRule(resolved.context().link().id()));
+    }
+
+    /**
+     * The one staff member the booking must go to, or null for anyone free: the flow's own when it is fixed, the
+     * client's choice when she may choose, else nobody in particular.
+     */
+    private UUID staffFor(Resolved resolved, UUID serviceId, UUID chosen) {
+        if (!staff.inUse()) {
+            return null;
+        }
+        StaffRule rule = staffRule(resolved);
+        return switch (rule.choice()) {
+            case FIXED -> rule.staffId();
+            case CLIENT_CHOOSES -> {
+                if (chosen == null) {
+                    yield null;
+                }
+                StaffView picked = staff.find(chosen).filter(StaffView::active)
+                        .orElseThrow(() -> ApplicationException.notFound("That person is not available. Please choose someone else."));
+                if (!picked.does(serviceId)) {
+                    throw ApplicationException.badRequest(picked.name() + " does not do this service. Please choose someone else.");
+                }
+                yield picked.id();
+            }
+            case AUTOMATIC -> null;
+        };
     }
 
     private Optional<OfferedService> presetOf(Resolved resolved) {

@@ -26,13 +26,21 @@ public record OwnerBookingCommand(
         Integer priceCents,
         Integer durationMinutes,
         Integer agreedPriceCents,
-        PaymentMode paymentMode
+        PaymentMode paymentMode,
+        UUID staffId
 ) {
+
+    public OwnerBookingCommand(UUID groupId, UUID calendarId, UUID serviceId, Instant startAt, UUID clientId, String fullName, String phone,
+                               String email, String notes, String ownerNotes, Integer priceCents, Integer durationMinutes,
+                               Integer agreedPriceCents, PaymentMode paymentMode) {
+        this(groupId, calendarId, serviceId, startAt, clientId, fullName, phone, email, notes, ownerNotes, priceCents, durationMinutes,
+                agreedPriceCents, paymentMode, null);
+    }
 
     public OwnerBookingCommand(UUID groupId, UUID calendarId, UUID serviceId, Instant startAt, UUID clientId, String fullName,
                                String phone, String email, String notes, String ownerNotes, Integer priceCents, Integer durationMinutes) {
         this(groupId, calendarId, serviceId, startAt, clientId, fullName, phone, email, notes, ownerNotes, priceCents, durationMinutes,
-                null, null);
+                null, null, null);
     }
 
     /** Books through the client's group (or the group offering the service) on that group's calendar, for the service's length. */

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { createAppointment, getClientPrices, listGroups, listServices, searchClients } from '../../api/owner';
+import { createAppointment, getClientPrices, listGroups, listServices, listStaff, searchClients } from '../../api/owner';
+import { doesService } from '../../lib/staff';
 import type { Client, OwnerAppointment, PaymentMode } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { useSlots } from '../../hooks/useSlots';
@@ -27,6 +28,9 @@ interface NewAppointmentSheetProps {
 export default function NewAppointmentSheet({ initialStart, level = 0, onClose, onCreated }: NewAppointmentSheetProps) {
   const services = useAsync(async () => (await listServices()).filter((s) => s.active), 'services-active');
   const groups = useAsync(async () => (await listGroups()).filter((g) => g.active), 'owner-groups-active');
+  const team = useAsync(async () => (await listStaff()).filter((s) => s.active), 'owner-staff-active');
+  /** '' for the first one free. */
+  const [staffId, setStaffId] = useState('');
   const [groupId, setGroupId] = useState<string | null>(null);
   const [serviceChoice, setServiceChoice] = useState<string | 'none' | null>(null);
   const [duration, setDuration] = useState<string | null>(null);
@@ -60,7 +64,14 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
   const basePrice = service ? (clientPrice?.priceCents ?? groupRow?.priceCents ?? service.priceCents) : 0;
   const timeOnlyMinutes = group ? (group.rules.timeOnlyDurationMinutes ?? group.inherited.timeOnlyDurationMinutes) : 60;
   const minutes = service ? service.durationMinutes : Number(duration ?? timeOnlyMinutes);
-  const query = group ? (service ? { groupId: group.id, serviceId: service.id } : { groupId: group.id, durationMinutes: minutes }) : null;
+  const staffOptions = (team.data ?? []).filter((s) => doesService(s, service?.id));
+  const chosenStaff = staffOptions.some((s) => s.id === staffId) ? staffId : '';
+  const staffPart = chosenStaff ? { staffId: chosenStaff } : {};
+  const query = group
+    ? service
+      ? { groupId: group.id, serviceId: service.id, ...staffPart }
+      : { groupId: group.id, durationMinutes: minutes, ...staffPart }
+    : null;
   const slots = useSlots(query, day);
 
   const save = async () => {
@@ -83,6 +94,7 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
         ...(price !== null ? { priceCents: centsFromInput(price) } : {}),
         ...(agreed.trim() !== '' ? { agreedPriceCents: centsFromInput(agreed) } : {}),
         ...(paymentMode !== '' ? { paymentMode } : {}),
+        ...staffPart,
       });
       onCreated(created);
     } catch (err) {
@@ -179,6 +191,19 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
                 </div>
               )}
             </div>
+
+            {staffOptions.length > 0 && (
+              <Field label="With" hint="The first one free, or someone in particular. You may book them outside their hours.">
+                <select className={inputClass} value={chosenStaff} onChange={(e) => { setStaffId(e.target.value); setSlot(null); }}>
+                  <option value="">First one free</option>
+                  {staffOptions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
 
             <div>
               <SectionLabel className="mb-2">When</SectionLabel>

@@ -1,6 +1,9 @@
 import api from './client';
 import { downloadCsv } from '../lib/download';
 import type {
+  StaffInput,
+  StaffMember,
+  StaffRule,
   GoogleCalendarOption,
   GoogleConnection,
   Availability,
@@ -118,6 +121,22 @@ export const cancelAppointment = (id: string) =>
   api.post<OwnerAppointment>(`/api/owner/appointments/${id}/cancel`).then((r) => r.data);
 export const setAppointmentStatus = (id: string, status: AppointmentStatus) =>
   api.post<OwnerAppointment>(`/api/owner/appointments/${id}/status`, { status }).then((r) => r.data);
+export const setAppointmentStaff = (id: string, staffId: string | null) =>
+  api.put<OwnerAppointment>(`/api/owner/appointments/${id}/staff`, { staffId }).then((r) => r.data);
+
+export const listStaff = () => api.get<StaffMember[]>('/api/owner/staff').then((r) => r.data);
+export const createStaff = (input: StaffInput) => api.post<StaffMember>('/api/owner/staff', input).then((r) => r.data);
+export const updateStaff = (id: string, input: StaffInput) => api.put<StaffMember>(`/api/owner/staff/${id}`, input).then((r) => r.data);
+export const deleteStaff = (id: string) => api.delete(`/api/owner/staff/${id}`);
+export const getGroupStaffRule = (groupId: string) =>
+  api.get<StaffRule>(`/api/owner/groups/${groupId}/staff-rule`).then((r) => r.data);
+export const saveGroupStaffRule = (groupId: string, rule: StaffRule) =>
+  api.put<StaffRule>(`/api/owner/groups/${groupId}/staff-rule`, rule).then((r) => r.data);
+export const getLinkStaffRule = (linkId: string) =>
+  api.get<StaffRule>(`/api/owner/booking-links/${linkId}/staff-rule`).then((r) => r.data);
+export const saveLinkStaffRule = (linkId: string, rule: StaffRule) =>
+  api.put<StaffRule>(`/api/owner/booking-links/${linkId}/staff-rule`, rule).then((r) => r.data);
+
 export const saveOwnerNotes = (id: string, ownerNotes: string) =>
   api.patch<OwnerAppointment>(`/api/owner/appointments/${id}/notes`, { ownerNotes }).then((r) => r.data);
 
@@ -125,6 +144,8 @@ export interface OwnerSlotQuery {
   groupId: string;
   serviceId?: string;
   durationMinutes?: number;
+  /** Only this staff member's free times. */
+  staffId?: string;
 }
 
 export const getOwnerAvailability = (query: OwnerSlotQuery, from: string, to: string, excludeAppointmentId?: string) =>

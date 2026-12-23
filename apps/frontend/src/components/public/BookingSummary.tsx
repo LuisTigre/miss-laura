@@ -18,7 +18,7 @@ function Row({ icon, label, children }: { icon: string; label: string; children:
 export default function BookingSummary({
   booking,
 }: {
-  booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> & Partial<Pick<PublicAppointment, 'status' | 'depositCents' | 'paidCents' | 'showPrices' | 'agreedPriceCents' | 'paymentMode' | 'manualPaymentInstructions' | 'answers'>>;
+  booking: Pick<PublicAppointment, 'serviceName' | 'startAt' | 'endAt' | 'priceCents' | 'currency'> & Partial<Pick<PublicAppointment, 'status' | 'depositCents' | 'paidCents' | 'showPrices' | 'agreedPriceCents' | 'paymentMode' | 'manualPaymentInstructions' | 'answers' | 'staffName'>>;
 }) {
   const deposit = booking.depositCents ?? 0;
   const agreed = booking.agreedPriceCents ?? null;
@@ -30,6 +30,11 @@ export default function BookingSummary({
       <Row icon="content_cut" label="Service">
         {booking.serviceName}
       </Row>
+      {booking.staffName && (
+        <Row icon="person" label="With">
+          {booking.staffName}
+        </Row>
+      )}
       <Row icon="event" label="Date">
         {formatDateLong(booking.startAt)}
       </Row>

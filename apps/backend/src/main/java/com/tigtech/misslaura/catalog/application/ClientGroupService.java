@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.catalog.application;
 
+import com.tigtech.misslaura.catalog.domain.StaffRule;
 import com.tigtech.misslaura.catalog.domain.CalendarDirectory;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
 import com.tigtech.misslaura.catalog.domain.EffectiveBookingRules;
@@ -124,6 +125,20 @@ public class ClientGroupService {
         return groups.save(entity).toView();
     }
 
+    /** How the group picks the staff member (null choice: automatic). */
+    @Transactional(readOnly = true)
+    public StaffRule staffRule(UUID groupId) {
+        return groups.findById(groupId).orElseThrow(() -> ApplicationException.notFound("Group not found.")).staffRule();
+    }
+
+    /** The staff member of a FIXED rule is checked by the caller, which knows the staff. */
+    @Transactional
+    public StaffRule setStaffRule(UUID groupId, StaffRule rule) {
+        ClientGroupEntity group = groups.findById(groupId).orElseThrow(() -> ApplicationException.notFound("Group not found."));
+        group.applyStaffRule(rule);
+        return groups.save(group).staffRule();
+    }
+
     /** A copy with the same rules and services; the other modules copy their own per-group data. */
     @Transactional
     public ClientGroupView duplicate(UUID id) {
@@ -137,6 +152,7 @@ public class ClientGroupService {
         copy.setActive(source.isActive());
         copy.setCalendarId(source.getCalendarId());
         copy.setDisplayStyle(source.getDisplayStyle());
+        copy.applyStaffRule(source.staffRule());
         copy.getRules().apply(source.getRules().toRuleSet());
         copy.setSortOrder(groups.maxSortOrder() + 1);
         ClientGroupEntity saved = groups.save(copy);

@@ -4,7 +4,11 @@ import com.tigtech.misslaura.catalog.application.BookingLinkService;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityEngine;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityRequest;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityRules;
+import com.tigtech.misslaura.scheduling.domain.BookedTime;
 import com.tigtech.misslaura.scheduling.domain.BookedTimeSource;
+import com.tigtech.misslaura.scheduling.domain.Placement;
+import com.tigtech.misslaura.scheduling.domain.StaffPicker;
+import com.tigtech.misslaura.scheduling.domain.StaffView;
 import com.tigtech.misslaura.scheduling.domain.BusinessSettings;
 import com.tigtech.misslaura.scheduling.domain.Slot;
 import com.tigtech.misslaura.scheduling.domain.TimeRange;
@@ -38,15 +42,17 @@ public class AvailabilityService {
     private final TimeBlockService timeBlocks;
     private final BookingLinkService links;
     private final List<BookedTimeSource> bookedTimeSources;
+    private final StaffService staff;
     private final Clock clock;
 
     public AvailabilityService(BusinessSettingsService settingsService, SlotService slots, TimeBlockService timeBlocks,
-                               BookingLinkService links, List<BookedTimeSource> bookedTimeSources, Clock clock) {
+                               BookingLinkService links, List<BookedTimeSource> bookedTimeSources, StaffService staff, Clock clock) {
         this.settingsService = settingsService;
         this.slots = slots;
         this.timeBlocks = timeBlocks;
         this.links = links;
         this.bookedTimeSources = bookedTimeSources;
+        this.staff = staff;
         this.clock = clock;
     }
 
@@ -65,7 +71,7 @@ public class AvailabilityService {
         List<TimeRange> blocks = timeBlocks.overlappingForCalendar(windowStart, windowEnd, query.calendarId()).stream()
                 .map(b -> new TimeRange(b.startAt(), b.endAt()))
                 .toList();
-        List<TimeRange> booked = new ArrayList<>();
+        List<BookedTime> booked = new ArrayList<>();
         for (BookedTimeSource source : bookedTimeSources) {
             booked.addAll(source.holdingBetween(query.calendarId(), windowStart, windowEnd, query.excludedAppointmentId()));
         }
@@ -73,7 +79,8 @@ public class AvailabilityService {
 
         return AvailabilityEngine.freeSlots(new AvailabilityRequest(from, to, query.durationMinutes(), query.mode(),
                 slots.fixedSlots(query.groupId()), slots.openWindows(query.groupId()),
-                slots.overridesFor(query.groupId(), from, to), linkTimes, blocks, booked, rules, clock.instant()));
+                slots.overridesFor(query.groupId(), from, to), linkTimes, blocks, booked, rules, clock.instant(),
+                staff.inUse(), staff.eligible(query.serviceId(), query.staffId())));
     }
 
     /** The free slot that starts exactly at {@code start}, with its end: a fixed slot ends where its range ends. */
@@ -90,27 +97,44 @@ public class AvailabilityService {
         return freeSlotAt(query, start).isPresent();
     }
 
-    /**
-     * The owner may book at any custom time, with no slot needed: only time off and other appointments of the
-     * calendar (with the buffer) get in the way.
-     */
+    /** True when the time is free for anyone who could take it (see {@link #placeAt}). */
     @Transactional
     public boolean isCalendarFree(UUID calendarId, Instant start, Instant end, int bufferMinutes, UUID excludedAppointmentId) {
-        Duration buffer = Duration.ofMinutes(bufferMinutes);
+        return placeAt(calendarId, start, end, bufferMinutes, excludedAppointmentId, null, null).isPresent();
+    }
+
+    /**
+     * The owner may book at any custom time, with no slot needed: only time off and other appointments of the
+     * calendar (with the buffer) get in the way. With staff members, {@code staffId} asks for that one (even outside
+     * their hours: the owner decides); without it, the first free staff member who does the service and works then,
+     * else the first free one at all. Empty when nobody can take it.
+     */
+    @Transactional
+    public Optional<Placement> placeAt(UUID calendarId, Instant start, Instant end, int bufferMinutes, UUID excludedAppointmentId,
+                                       UUID serviceId, UUID staffId) {
         for (var block : timeBlocks.overlappingForCalendar(start, end, calendarId)) {
             if (block.startAt().isBefore(end) && start.isBefore(block.endAt())) {
-                return false;
+                return Optional.empty();
             }
         }
         Instant lookupFrom = start.minus(Duration.ofDays(1));
         Instant lookupTo = end.plus(Duration.ofDays(1));
+        List<BookedTime> booked = new ArrayList<>();
         for (BookedTimeSource source : bookedTimeSources) {
-            for (TimeRange booked : source.holdingBetween(calendarId, lookupFrom, lookupTo, excludedAppointmentId)) {
-                if (booked.start().isBefore(end.plus(buffer)) && start.isBefore(booked.end().plus(buffer))) {
-                    return false;
-                }
-            }
+            booked.addAll(source.holdingBetween(calendarId, lookupFrom, lookupTo, excludedAppointmentId));
         }
-        return true;
+        Duration buffer = Duration.ofMinutes(bufferMinutes);
+        boolean inUse = staff.inUse();
+        ZoneId zone = settingsService.get().zone();
+        if (staffId != null) {
+            List<StaffView> one = staff.active().stream().filter(s -> s.id().equals(staffId)).toList();
+            if (one.isEmpty()) {
+                throw com.tigtech.misslaura.shared.domain.ApplicationException.badRequest("That staff member is not active.");
+            }
+            return StaffPicker.pick(booked, inUse, one, start, end, buffer, zone, false);
+        }
+        List<StaffView> eligible = staff.eligible(serviceId, null);
+        return StaffPicker.pick(booked, inUse, eligible, start, end, buffer, zone, true)
+                .or(() -> StaffPicker.pick(booked, inUse, eligible, start, end, buffer, zone, false));
     }
 }

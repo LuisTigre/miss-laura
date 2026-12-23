@@ -3,11 +3,15 @@ package com.tigtech.misslaura.catalog.infrastructure;
 import org.hibernate.annotations.TenantId;
 
 import com.tigtech.misslaura.catalog.domain.BookingLinkView;
+import com.tigtech.misslaura.catalog.domain.StaffChoice;
+import com.tigtech.misslaura.catalog.domain.StaffRule;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -103,6 +107,23 @@ public class BookingLinkEntity {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    /** How this flow picks the staff member; null follows the level above. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "staff_choice", length = 16)
+    private StaffChoice staffChoice;
+
+    @Column(name = "staff_id")
+    private UUID staffId;
+
+    public StaffRule staffRule() {
+        return new StaffRule(staffChoice, staffId);
+    }
+
+    public void applyStaffRule(StaffRule rule) {
+        this.staffChoice = rule.choice();
+        this.staffId = rule.staffId();
+    }
 
     @PrePersist
     void onCreate() {

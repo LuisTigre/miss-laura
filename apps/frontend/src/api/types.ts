@@ -88,6 +88,48 @@ export interface PublicLinkPage {
   manualPaymentInstructions: string | null;
   /** Only on her own personal link while the program is on; never on a group link. */
   loyalty: PublicLoyalty | null;
+  /** CLIENT_CHOOSES: show the "who" step. AUTOMATIC and FIXED: no such step. */
+  staffChoice: StaffChoice;
+  /** The staff members she may choose from; only with CLIENT_CHOOSES. */
+  staff: PublicStaff[];
+}
+
+export type StaffChoice = 'CLIENT_CHOOSES' | 'AUTOMATIC' | 'FIXED';
+
+export interface PublicStaff {
+  id: string;
+  name: string;
+  color: string;
+  /** Empty: they do every service. */
+  serviceIds: string[];
+}
+
+export interface StaffHours {
+  /** 1 = Monday … 7 = Sunday. */
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  color: string;
+  active: boolean;
+  sortOrder: number;
+  /** True: every service, including ones added later. */
+  allServices: boolean;
+  serviceIds: string[];
+  /** Empty: the business's hours. */
+  hours: StaffHours[];
+}
+
+export type StaffInput = Omit<StaffMember, 'id'>;
+
+/** On a link, a null choice follows its group; on a group, null means automatic. */
+export interface StaffRule {
+  staffChoice: StaffChoice | null;
+  staffId: string | null;
 }
 
 export interface PublicLoyalty {
@@ -152,6 +194,8 @@ export interface BookingRequest {
   paymentMode?: PaymentMode;
   /** The optional box on the form: the client agrees to hear about offers and news. */
   marketingConsent?: boolean;
+  /** Who she chose, when the link lets her choose. Leave out for anyone free. */
+  staffId?: string;
 }
 
 export interface PublicAppointment {
@@ -181,6 +225,8 @@ export interface PublicAppointment {
   /** The cancellation rule in force for this booking. */
   cancellationNoticeHours: number;
   linkName: string | null;
+  /** Who does it; null without staff members. */
+  staffName: string | null;
 }
 
 export interface PaymentConfig {
@@ -474,6 +520,9 @@ export interface OwnerAppointment {
   servicesDone: ServiceDone[];
   /** The reward used on this appointment; totalCents is already after its discount. */
   loyalty: AppointmentReward | null;
+  /** Who does it; null without staff members. The name stays after the staff member is removed. */
+  staffId: string | null;
+  staffName: string | null;
 }
 
 export interface AppointmentReward {
@@ -521,6 +570,8 @@ export interface NewAppointment {
   priceCents?: number;
   agreedPriceCents?: number;
   paymentMode?: PaymentMode;
+  /** The staff member, even outside their hours. Leave out for the first one free. */
+  staffId?: string;
 }
 
 export interface Client {

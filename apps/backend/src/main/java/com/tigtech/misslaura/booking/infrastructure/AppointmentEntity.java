@@ -69,6 +69,14 @@ public class AppointmentEntity {
     @Column(name = "booking_link_id")
     private UUID bookingLinkId;
 
+    /** Who does it; null without staff members, or after the staff member was removed. */
+    @Column(name = "staff_id")
+    private UUID staffId;
+
+    /** Their name when booked, kept after they are removed. */
+    @Column(name = "staff_name", length = 80)
+    private String staffName;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "client_id", nullable = false)
     private ClientEntity client;
@@ -233,6 +241,6 @@ public class AppointmentEntity {
                 cancelledAt, createdAt, depositCents, paidCents, paymentExpiresAt, calendarId, groupId, bookingLinkId,
                 agreedPriceCents, answers == null ? Map.of() : Map.copyOf(answers), paymentMode, doneServices(),
                 loyaltyRewardId == null ? null : new LoyaltyUse(loyaltyRewardId, loyaltyRewardName,
-                        loyaltyPointsSpent == null ? 0 : loyaltyPointsSpent, loyaltyDiscountCents));
+                        loyaltyPointsSpent == null ? 0 : loyaltyPointsSpent, loyaltyDiscountCents), staffId, staffName);
     }
 }

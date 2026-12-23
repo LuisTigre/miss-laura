@@ -36,7 +36,10 @@ public record AppointmentView(
         Map<String, StoredAnswer> answers,
         PaymentMode paymentMode,
         List<ServiceDone> servicesDone,
-        LoyaltyUse loyalty
+        LoyaltyUse loyalty,
+        /** Who does it; null without staff members. {@code staffName} stays after the staff member is removed. */
+        UUID staffId,
+        String staffName
 ) {
 
     /** The agreed price when there is one, else the sum of the services done, else the price of what was booked. */

@@ -59,8 +59,12 @@ public class OwnerAppointmentController {
             Integer priceCents,
             @Min(1) @Max(1440) Integer durationMinutes,
             @Schema(description = "A price agreed beforehand, in cents; it becomes the total") @Min(0) Integer agreedPriceCents,
-            @Schema(description = "How the client pays") PaymentMode paymentMode
+            @Schema(description = "How the client pays") PaymentMode paymentMode,
+            @Schema(description = "The staff member who does it, even outside their hours; null: the first one free") UUID staffId
     ) {
+    }
+
+    public record StaffRequest(@Schema(description = "null: whoever is free") UUID staffId) {
     }
 
     public record RescheduleRequest(@NotNull Instant startAt) {
@@ -126,13 +130,19 @@ public class OwnerAppointmentController {
         return OwnerAppointmentResponse.from(appointments.create(new OwnerBookingCommand(
                 request.groupId(), request.calendarId(), request.serviceId(), request.startAt(), request.clientId(), request.fullName(), request.phone(),
                 request.email(), request.notes(), request.ownerNotes(), request.priceCents(), request.durationMinutes(),
-                request.agreedPriceCents(), request.paymentMode())));
+                request.agreedPriceCents(), request.paymentMode(), request.staffId())));
     }
 
     @PostMapping("/{id}/reschedule")
     @Operation(summary = "Move a confirmed appointment to another start time")
     public OwnerAppointmentResponse reschedule(@PathVariable UUID id, @Valid @RequestBody RescheduleRequest request) {
         return OwnerAppointmentResponse.from(appointments.reschedule(id, request.startAt()));
+    }
+
+    @PutMapping("/{id}/staff")
+    @Operation(summary = "Give an upcoming appointment to another staff member", description = "409 when they are not free then.")
+    public OwnerAppointmentResponse staff(@PathVariable UUID id, @RequestBody StaffRequest request) {
+        return OwnerAppointmentResponse.from(appointments.assignStaff(id, request.staffId()));
     }
 
     @PostMapping("/{id}/cancel")

@@ -46,7 +46,9 @@ public class CalendarMoveService {
                 continue;
             }
             for (AppointmentEntity t : onTarget) {
-                if (t.getStartAt().isBefore(m.getGuardEndAt()) && m.getStartAt().isBefore(t.getGuardEndAt())) {
+                // Two staff members can work at the same time; the database only refuses the same one twice.
+                if (java.util.Objects.equals(t.getStaffId(), m.getStaffId())
+                        && t.getStartAt().isBefore(m.getGuardEndAt()) && m.getStartAt().isBefore(t.getGuardEndAt())) {
                     overlaps.add(new Overlap(m.toView(), t.toView()));
                 }
             }

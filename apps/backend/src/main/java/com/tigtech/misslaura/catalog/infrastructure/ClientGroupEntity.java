@@ -3,6 +3,8 @@ package com.tigtech.misslaura.catalog.infrastructure;
 import org.hibernate.annotations.TenantId;
 
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
+import com.tigtech.misslaura.catalog.domain.StaffChoice;
+import com.tigtech.misslaura.catalog.domain.StaffRule;
 import com.tigtech.misslaura.catalog.domain.DisplayStyle;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -80,6 +82,23 @@ public class ClientGroupEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "display_style", nullable = false, length = 16)
     private DisplayStyle displayStyle = DisplayStyle.LIST;
+
+    /** How this flow picks the staff member; null follows the level above. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "staff_choice", length = 16)
+    private StaffChoice staffChoice;
+
+    @Column(name = "staff_id")
+    private UUID staffId;
+
+    public StaffRule staffRule() {
+        return new StaffRule(staffChoice, staffId);
+    }
+
+    public void applyStaffRule(StaffRule rule) {
+        this.staffChoice = rule.choice();
+        this.staffId = rule.staffId();
+    }
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;

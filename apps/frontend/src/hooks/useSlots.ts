@@ -7,7 +7,7 @@ import { useAsync, type AsyncState } from './useAsync';
  * minimum-notice rule. A null query (no group yet) offers none; the owner can still type any time.
  */
 export function useSlots(query: OwnerSlotQuery | null, day: DayKey, excludeAppointmentId?: string): AsyncState<string[]> {
-  const key = query ? `${query.groupId}:${query.serviceId ?? ''}:${query.durationMinutes ?? ''}` : 'none';
+  const key = query ? `${query.groupId}:${query.serviceId ?? ''}:${query.durationMinutes ?? ''}:${query.staffId ?? ''}` : 'none';
   return useAsync(
     async () => (query ? ((await getOwnerAvailability(query, day, day, excludeAppointmentId)).days[day] ?? []) : []),
     `slots:${key}:${day}:${excludeAppointmentId ?? ''}`,

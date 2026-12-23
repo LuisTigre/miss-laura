@@ -20,6 +20,8 @@ interface BookingFormProps {
   answers: SurveyAnswers;
   onAnswers: (next: SurveyAnswers) => void;
   startAt: string;
+  /** The staff member she chose; undefined for anyone free. */
+  staffId?: string;
   onClose: () => void;
   onBooked: (booking: PublicAppointment) => void;
   /** The chosen time was taken in the meantime (409). */
@@ -27,7 +29,7 @@ interface BookingFormProps {
 }
 
 /** Last step: name and contact details for the chosen time. */
-export default function BookingForm({ link, service, answers, onAnswers, startAt, onClose, onBooked, onTaken }: BookingFormProps) {
+export default function BookingForm({ link, service, answers, onAnswers, startAt, staffId, onClose, onBooked, onTaken }: BookingFormProps) {
   const { prefill } = link;
   const fallbackTitle = link.name;
   const [fullName, setFullName] = useState(prefill?.fullName ?? '');
@@ -75,6 +77,7 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
         ...(link.survey ? { answers: visibleAnswers(link.survey.questions, answers) } : {}),
         ...(mode ? { paymentMode: mode } : {}),
         ...(marketing ? { marketingConsent: true } : {}),
+        ...(staffId ? { staffId } : {}),
       });
       if (booking.paymentUrl) {
         window.location.assign(booking.paymentUrl);

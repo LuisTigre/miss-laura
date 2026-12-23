@@ -29,6 +29,8 @@ public record PublicBookingRequest(
         @Schema(description = "How the client pays; needed when the link offers more than one way")
         PaymentMode paymentMode,
         @Schema(description = "The optional, unticked-by-default box: the client agrees to hear about offers and news. Ticking it records consent; leaving it unticked changes nothing.")
-        Boolean marketingConsent
+        Boolean marketingConsent,
+        @Schema(description = "The staff member the client chose; only when the link lets her choose (staffChoice CLIENT_CHOOSES). Null: anyone free.")
+        UUID staffId
 ) {
 }

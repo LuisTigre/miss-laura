@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.catalog.application;
 
+import com.tigtech.misslaura.catalog.domain.StaffRule;
 import com.tigtech.misslaura.catalog.domain.BookingLinkContext;
 import com.tigtech.misslaura.catalog.domain.BookingLinkView;
 import com.tigtech.misslaura.catalog.domain.ClientGroupView;
@@ -181,6 +182,19 @@ public class BookingLinkService {
         return links.save(entity).toView();
     }
 
+    /** The link's own staff setting (null choice: it follows its group). */
+    @Transactional(readOnly = true)
+    public StaffRule staffRule(UUID linkId) {
+        return links.findById(linkId).orElseThrow(() -> ApplicationException.notFound("Link not found.")).staffRule();
+    }
+
+    @Transactional
+    public StaffRule setStaffRule(UUID linkId, StaffRule rule) {
+        BookingLinkEntity link = links.findById(linkId).orElseThrow(() -> ApplicationException.notFound("Link not found."));
+        link.applyStaffRule(rule);
+        return links.save(link).staffRule();
+    }
+
     /** A new link with the same group, services and rule overrides; the old one is revoked and points at the new one. */
     @Transactional
     public BookingLinkView regenerate(UUID id) {
@@ -192,6 +206,7 @@ public class BookingLinkService {
         copy.setListed(old.isListed());
         copy.setActive(true);
         copy.getRules().apply(old.getRules().toRuleSet());
+        copy.applyStaffRule(old.staffRule());
         copy.setServiceIds(new HashSet<>(old.getServiceIds()));
         copy.setExpiresAt(old.getExpiresAt());
         copy.setMaxBookings(old.getMaxBookings());

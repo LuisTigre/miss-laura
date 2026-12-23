@@ -13,6 +13,7 @@ import EmptyState from '../ui/EmptyState';
 import ErrorNotice from '../ui/ErrorNotice';
 import Field from '../ui/Field';
 import SectionLabel from '../ui/SectionLabel';
+import StaffRuleField from './StaffRuleField';
 import Segmented from '../ui/Segmented';
 import Spinner from '../ui/Spinner';
 import Toggle from '../ui/Toggle';
@@ -245,6 +246,7 @@ export default function GroupSheet({
             <Field label="Description (only you see it)">
               <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
             </Field>
+            {group && <StaffRuleField groupId={group.id} />}
             <Field label="Display style" hint="How this group's booking page shows its services.">
               <Segmented
                 label="Display style"

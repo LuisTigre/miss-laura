@@ -27,7 +27,12 @@ export default function RescheduleSheet({
   const duration = Math.round((new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000);
 
   const query = appointment.groupId
-    ? { groupId: appointment.groupId, ...(appointment.serviceId ? { serviceId: appointment.serviceId } : { durationMinutes: duration }) }
+    ? {
+        groupId: appointment.groupId,
+        ...(appointment.serviceId ? { serviceId: appointment.serviceId } : { durationMinutes: duration }),
+        // The same person keeps it, so only their free times.
+        ...(appointment.staffId ? { staffId: appointment.staffId } : {}),
+      }
     : null;
   const slots = useSlots(query, day, appointment.id);
 

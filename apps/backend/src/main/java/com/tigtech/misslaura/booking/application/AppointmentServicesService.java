@@ -119,13 +119,19 @@ public class AppointmentServicesService {
                 clock.instant(), appointment.doneServices())
                 .orElseThrow(() -> ApplicationException.conflict("This appointment's length cannot change."));
         int buffer = bufferOf(appointment);
-        if (!availability.isCalendarFree(appointment.getCalendarId(), appointment.getStartAt(), proposal.endAt(), buffer, appointment.getId())) {
+        if (!fitsLonger(appointment, proposal.endAt(), buffer)) {
             throw ApplicationException.conflict("The longer appointment would overlap another booking or time off. Move that first.");
         }
         appointment.place(appointment.getStartAt(), proposal.endAt(), Duration.ofMinutes(buffer));
         AppointmentEntity saved = appointments.saveAndFlush(appointment);
         events.updated(saved);
         return saved.toView();
+    }
+
+    /** The same person keeps the longer appointment; without staff members, the calendar just has to be free. */
+    private boolean fitsLonger(AppointmentEntity appointment, Instant newEnd, int buffer) {
+        return availability.placeAt(appointment.getCalendarId(), appointment.getStartAt(), newEnd, buffer, appointment.getId(),
+                appointment.getServiceId(), appointment.getStaffId()).isPresent();
     }
 
     private Change changed(AppointmentEntity appointment) {
@@ -141,8 +147,7 @@ public class AppointmentServicesService {
         List<AppointmentView> overlaps = appointments.findOverlappingOnCalendarExcluding(appointment.getCalendarId(),
                 appointment.getStartAt(), guardEnd, AppointmentStatus.HOLDING_SLOT, appointment.getId()).stream()
                 .map(AppointmentEntity::toView).toList();
-        boolean fits = availability.isCalendarFree(appointment.getCalendarId(), appointment.getStartAt(), proposal.endAt(), buffer,
-                appointment.getId());
+        boolean fits = fitsLonger(appointment, proposal.endAt(), buffer);
         return new LengthOffer(proposal.durationMinutes(), proposal.endAt(), fits, overlaps);
     }
 

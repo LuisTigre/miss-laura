@@ -44,7 +44,7 @@ function clipToDay(day: DayKey, startAt: string, endAt: string): Segment | null 
   return { from: s <= dayFrom ? 0 : minutesOfDay(startAt), to: e >= dayTo ? 1440 : minutesOfDay(endAt) };
 }
 
-/** Appointments that overlap in time (on different calendars) sit side by side instead of on top of each other. */
+/** Appointments that overlap in time (on different calendars, or with different staff members) sit side by side instead of on top of each other. */
 function layoutLanes(items: { id: string; from: number; to: number }[]): Map<string, { lane: number; lanes: number }> {
   const sorted = [...items].sort((x, y) => x.from - y.from || x.to - y.to);
   const result = new Map<string, { lane: number; lanes: number }>();
@@ -214,6 +214,7 @@ export default function TimeGrid({ days, appointments, blocks, colorOf, now, sho
                             {formatTime(a.startAt)} · {a.serviceName ?? 'Time only'}
                           </div>
                         )}
+                        {a.staffName && h >= 56 && <div className="truncate text-[11px] font-semibold leading-tight text-text-dimmed">{a.staffName}</div>}
                       </button>
                     );
                   })}

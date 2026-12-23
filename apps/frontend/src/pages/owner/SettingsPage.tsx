@@ -3,12 +3,14 @@ import BusinessSettingsForm from '../../components/owner/BusinessSettingsForm';
 import SurveysPanel from '../../components/owner/SurveysPanel';
 import LoyaltySettingsForm from '../../components/owner/LoyaltySettingsForm';
 import NotificationSettingsForm from '../../components/owner/NotificationSettingsForm';
+import TeamPanel from '../../components/owner/TeamPanel';
 import Segmented from '../../components/ui/Segmented';
 
-type Tab = 'business' | 'surveys' | 'loyalty' | 'notifications';
+type Tab = 'business' | 'team' | 'surveys' | 'loyalty' | 'notifications';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'business', label: 'Business' },
+  { value: 'team', label: 'Team' },
   { value: 'surveys', label: 'Surveys' },
   { value: 'loyalty', label: 'Loyalty' },
   { value: 'notifications', label: 'Notifications' },
@@ -29,6 +31,7 @@ export default function SettingsPage() {
         />
       </div>
       {tab === 'business' && <BusinessSettingsForm />}
+      {tab === 'team' && <TeamPanel />}
       {tab === 'surveys' && <SurveysPanel />}
       {tab === 'loyalty' && <LoyaltySettingsForm />}
       {tab === 'notifications' && <NotificationSettingsForm />}

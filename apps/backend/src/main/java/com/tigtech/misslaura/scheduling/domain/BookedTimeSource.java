@@ -14,5 +14,5 @@ public interface BookedTimeSource {
      * Appointments on one calendar that hold their time (confirmed or waiting for a deposit) and overlap [from, to),
      * leaving out {@code excludedAppointmentId} when it is not null. Appointments of other calendars never block.
      */
-    List<TimeRange> holdingBetween(UUID calendarId, Instant from, Instant to, UUID excludedAppointmentId);
+    List<BookedTime> holdingBetween(UUID calendarId, Instant from, Instant to, UUID excludedAppointmentId);
 }

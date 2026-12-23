@@ -11,6 +11,7 @@ import Button from '../ui/Button';
 import CopyButton from '../ui/CopyButton';
 import Field from '../ui/Field';
 import SectionLabel from '../ui/SectionLabel';
+import StaffRuleField from './StaffRuleField';
 import Segmented from '../ui/Segmented';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
@@ -234,6 +235,8 @@ export default function LinkSheet({
                 </div>
               </div>
             )}
+
+            {link && <StaffRuleField linkId={link.id} />}
 
             <div>
               <SectionLabel className="mb-2">Access</SectionLabel>

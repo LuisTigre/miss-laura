@@ -19,6 +19,8 @@ import java.util.Map;
  * {@code linkStartTimes} are start times a single booking link adds for a date (a personal link for one client);
  * they replace that date's fixed slots. {@code blocks} are the time off of the whole business and of the calendar,
  * {@code appointments} the ones holding a time on that calendar.
+ * {@code staff} are the staff members who may take this booking, in order; with {@code staffInUse} false the business
+ * is one person and {@code staff} is ignored.
  */
 public record AvailabilityRequest(
         LocalDate from,
@@ -30,10 +32,20 @@ public record AvailabilityRequest(
         List<SlotOverride> overrides,
         Map<LocalDate, List<LocalTime>> linkStartTimes,
         List<TimeRange> blocks,
-        List<TimeRange> appointments,
+        List<BookedTime> appointments,
         AvailabilityRules rules,
-        Instant now
+        Instant now,
+        boolean staffInUse,
+        List<StaffView> staff
 ) {
+
+    /** A business without staff members: one person. */
+    public AvailabilityRequest(LocalDate from, LocalDate to, int durationMinutes, SchedulingMode mode, List<WeeklyRange> fixedSlots,
+                               List<WeeklyRange> openWindows, List<SlotOverride> overrides, Map<LocalDate, List<LocalTime>> linkStartTimes,
+                               List<TimeRange> blocks, List<TimeRange> appointments, AvailabilityRules rules, Instant now) {
+        this(from, to, durationMinutes, mode, fixedSlots, openWindows, overrides, linkStartTimes, blocks,
+                appointments.stream().map(t -> new BookedTime(t.start(), t.end())).toList(), rules, now, false, List.of());
+    }
 
     public AvailabilityRequest {
         if (to.isBefore(from)) {
@@ -48,5 +60,6 @@ public record AvailabilityRequest(
         linkStartTimes = Map.copyOf(linkStartTimes);
         blocks = List.copyOf(blocks);
         appointments = List.copyOf(appointments);
+        staff = List.copyOf(staff);
     }
 }

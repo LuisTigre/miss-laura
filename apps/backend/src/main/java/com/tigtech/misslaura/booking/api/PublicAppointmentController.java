@@ -50,7 +50,7 @@ public class PublicAppointmentController {
         return TenantContext.call(business, () -> PublicAppointmentResponse.from(booking.bookPublic(new PublicBookingCommand(
                 request.linkSlug(), request.serviceId(), request.startAt(), request.fullName(), request.phone(),
                 request.email(), request.notes(), request.website(), request.agreedPriceCents(), request.answers(),
-                request.paymentMode(), request.marketingConsent()))));
+                request.paymentMode(), request.marketingConsent(), request.staffId()))));
     }
 
     @GetMapping("/{cancelToken}")

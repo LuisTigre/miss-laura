@@ -65,12 +65,14 @@ public class BookingService {
     private final AppointmentRules appointmentRules;
     private final LoyaltyService loyalty;
     private final Clock clock;
+    private final StaffAssignment staffAssignment;
 
     public BookingService(CatalogService catalog, PublicLinkService publicLinks, BookingLinkService links, ClientGroupService groups,
                           AvailabilityService availability,
                           ClientService clients, AppointmentRepository appointments, AppointmentEvents events, PaymentService payments,
                           SurveyService surveys, ClientPriceService clientPrices, AppointmentRules appointmentRules,
-                          LoyaltyService loyalty, Clock clock) {
+                          LoyaltyService loyalty, StaffAssignment staffAssignment, Clock clock) {
+        this.staffAssignment = staffAssignment;
         this.loyalty = loyalty;
         this.surveys = surveys;
         this.clientPrices = clientPrices;
@@ -113,7 +115,7 @@ public class BookingService {
             throw ApplicationException.forbidden(BLOCKED);
         }
         PublicLinkService.Selection selection = publicLinks.select(resolved, command.serviceId());
-        Slot slot = availability.freeSlotAt(publicLinks.query(resolved, selection), command.startAt())
+        Slot slot = availability.freeSlotAt(publicLinks.query(resolved, selection, command.staffId()), command.startAt())
                 .orElseThrow(() -> ApplicationException.conflict(SLOT_TAKEN));
         EffectiveBookingRules form = resolved.rules();
         Integer agreedPrice = agreedPriceOf(form, command.agreedPriceCents());
@@ -140,6 +142,7 @@ public class BookingService {
         appointment.setGroupId(group.id());
         appointment.setBookingLinkId(resolved.context().link().id());
         appointment.setClient(client);
+        staffAssignment.assign(appointment, slot.staffId());
         appointment.place(slot.start(), slot.end(),
                 Duration.ofMinutes(resolved.rules().bufferMinutes()));
         boolean needsOnlineDeposit = paymentMode == PaymentMode.ONLINE && deposit > 0 && payments.onlineEnabled();
@@ -231,7 +234,7 @@ public class BookingService {
         AppointmentView view = new AppointmentView(null, null, service == null ? "Appointment" : service.name(), null,
                 command.fullName(), command.phone(), command.email(), start, start.plus(Duration.ofMinutes(minutes)),
                 AppointmentStatus.CONFIRMED, service == null ? 0 : service.priceCents(), command.notes(), null,
-                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null, null, Map.of(), null, List.of(), null);
+                newCancelToken(), AppointmentSource.PUBLIC, null, clock.instant(), 0, 0, null, null, null, null, null, Map.of(), null, List.of(), null, null, null);
         return new AppointmentSummary(view, service == null ? "PLN" : service.currency(), true, null, null, true);
     }
 

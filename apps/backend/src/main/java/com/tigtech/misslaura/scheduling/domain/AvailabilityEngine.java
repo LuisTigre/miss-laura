@@ -20,8 +20,8 @@ import java.util.TreeMap;
  *
  * <p>A candidate comes from the fixed slots of the weekday ({@code FIXED_SLOTS}: a range, held whole by a booking) or
  * from the slot grid inside an open window ({@code FLEXIBLE}: the service's own length). It is offered when it overlaps
- * no time off and no appointment of the same
- * calendar (including that appointment's buffer), starts at least the minimum notice after {@code now}, and no
+ * no time off, someone is free to take it on that calendar ({@link StaffPicker}; appointments count with their
+ * buffer), it starts at least the minimum notice after {@code now}, and no
  * later than the maximum advance.
  *
  * <p>Times are wall-clock times in the business time zone. Flexible slots step through a window in real elapsed
@@ -56,9 +56,11 @@ public final class AvailabilityEngine {
         // One slot per start: a fixed slot and a start from an override never meet on the same day, so the first wins.
         TreeMap<Instant, Slot> free = new TreeMap<>();
         for (Slot candidate : candidates(request, date)) {
-            if (!candidate.start().isBefore(earliestStart) && isFree(request, candidate.start(), candidate.end())) {
-                free.putIfAbsent(candidate.start(), candidate);
+            if (candidate.start().isBefore(earliestStart) || free.containsKey(candidate.start())) {
+                continue;
             }
+            placement(request, candidate.start(), candidate.end())
+                    .ifPresent(p -> free.put(candidate.start(), new Slot(candidate.start(), candidate.end(), p.staffId())));
         }
         return List.copyOf(free.values());
     }
@@ -159,22 +161,16 @@ public final class AvailabilityEngine {
     }
 
     /**
-     * A booked appointment keeps its buffer after it, and the new service needs its own buffer before the next
-     * one, so both sides are widened by the buffer. Time off only has to stay clear of the service itself.
+     * Time off closes everyone and only has to stay clear of the service itself. A booked appointment keeps its buffer
+     * after it, and the new service needs its own buffer before the next one (see {@link StaffPicker}).
      */
-    private static boolean isFree(AvailabilityRequest request, Instant start, Instant serviceEnd) {
-        Duration buffer = Duration.ofMinutes(request.rules().bufferMinutes());
-        Instant endWithBuffer = serviceEnd.plus(buffer);
+    private static Optional<Placement> placement(AvailabilityRequest request, Instant start, Instant serviceEnd) {
         for (TimeRange block : request.blocks()) {
             if (block.overlaps(start, serviceEnd)) {
-                return false;
+                return Optional.empty();
             }
         }
-        for (TimeRange booked : request.appointments()) {
-            if (booked.start().isBefore(endWithBuffer) && start.isBefore(booked.end().plus(buffer))) {
-                return false;
-            }
-        }
-        return true;
+        return StaffPicker.pick(request.appointments(), request.staffInUse(), request.staff(), start, serviceEnd,
+                Duration.ofMinutes(request.rules().bufferMinutes()), request.rules().zone(), true);
     }
 }

@@ -42,7 +42,9 @@ public record OwnerAppointmentResponse(
         PaymentMode paymentMode,
         List<Answer> answers,
         List<ServiceDoneBody> servicesDone,
-        @Schema(description = "The loyalty reward used on this appointment; the total already has its discount taken off") LoyaltyBody loyalty
+        @Schema(description = "The loyalty reward used on this appointment; the total already has its discount taken off") LoyaltyBody loyalty,
+        @Schema(description = "The staff member who does it; null without staff members") UUID staffId,
+        @Schema(description = "Their name when booked, kept after they are removed") String staffName
 ) {
 
     /** One survey answer as it was given, with the question's label as it was at booking time. */
@@ -65,7 +67,7 @@ public record OwnerAppointmentResponse(
                 a.servicesDone().stream().map(d -> new ServiceDoneBody(d.id(), d.serviceId(), d.serviceName(), d.priceCents(),
                         d.durationMinutes(), d.createdAt())).toList(),
                 a.loyalty() == null ? null : new LoyaltyBody(a.loyalty().rewardId(), a.loyalty().rewardName(), a.loyalty().pointsSpent(),
-                        a.loyalty().discountCents()));
+                        a.loyalty().discountCents()), a.staffId(), a.staffName());
     }
 
     private static List<Answer> answers(AppointmentView a) {

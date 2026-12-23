@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getAvailability, getLinkPage } from '../../api/public';
-import type { PublicAppointment, PublicLinkPage, PublicLoyalty, PublicService, SurveyAnswers } from '../../api/types';
+import { doesService } from '../../lib/staff';
+import type { PublicAppointment, PublicLinkPage, PublicLoyalty, PublicService, SurveyAnswers, PublicStaff } from '../../api/types';
 import BookingForm from '../../components/public/BookingForm';
 import BookingSummary from '../../components/public/BookingSummary';
 import MonthCalendar from '../../components/public/MonthCalendar';
@@ -79,6 +80,8 @@ function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAp
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<SurveyAnswers>({});
   const [surveyDone, setSurveyDone] = useState(false);
+  /** The chosen staff member's id, 'ANY' for whoever is free, or null before the step. */
+  const [staffPick, setStaffPick] = useState<string | null>(null);
   const picks = link.serviceSelection === 'CLIENT_CHOOSES';
   const single = link.services.length === 1 ? link.services[0] : null;
   const service: PublicService | null = picks
@@ -95,6 +98,13 @@ function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAp
   if (picks && !service) {
     return <ServiceStep link={link} onPick={(s) => setChosenId(s.id)} />;
   }
+  const backToServices = picks && !single ? () => { setChosenId(null); setStaffPick(null); } : undefined;
+  // The client picks who only when the link lets her and more than one person does this service.
+  const eligible = link.staffChoice === 'CLIENT_CHOOSES' ? link.staff.filter((s) => doesService(s, service?.id)) : [];
+  if (eligible.length > 1 && staffPick === null) {
+    return <StaffStep link={link} service={service} staff={eligible} onPick={setStaffPick} onBack={backToServices} />;
+  }
+  const chosenStaff = eligible.find((s) => s.id === staffPick) ?? null;
   if (link.survey && link.survey.position === 'BEFORE_TIME' && !surveyDone) {
     return <SurveyStep link={link} service={service} answers={answers} onChange={setAnswers} onDone={() => setSurveyDone(true)} onBack={picks && !single ? () => setChosenId(null) : undefined} />;
   }
@@ -104,9 +114,69 @@ function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAp
       service={service}
       answers={answers}
       onAnswers={setAnswers}
-      onChangeService={picks && !single ? () => setChosenId(null) : undefined}
+      onChangeService={backToServices}
+      staff={chosenStaff}
+      onChangeStaff={eligible.length > 1 ? () => setStaffPick(null) : undefined}
       onBooked={onBooked}
     />
+  );
+}
+
+/** "With whom?": the staff members who do the service, and "anyone" for the first one free. */
+function StaffStep({
+  link,
+  service,
+  staff,
+  onPick,
+  onBack,
+}: {
+  link: PublicLinkPage;
+  service: PublicService | null;
+  staff: PublicStaff[];
+  onPick: (id: string) => void;
+  onBack?: () => void;
+}) {
+  const row = 'flex w-full items-center gap-3.5 rounded-2xl border border-hud-border bg-card-bg p-4 text-left transition-colors hover:border-brand/60 active:bg-hover';
+  return (
+    <div>
+      <LinkHeader link={link} />
+      {service && (
+        <div className="mb-4 flex items-center justify-between gap-3 text-[14px]">
+          <span className="font-semibold">{service.name}</span>
+          {onBack && (
+            <button type="button" onClick={onBack} className="text-[13px] font-semibold text-brand">
+              Change
+            </button>
+          )}
+        </div>
+      )}
+      <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">With whom?</h2>
+      <ul className="space-y-3">
+        <li>
+          <button type="button" onClick={() => onPick('ANY')} className={row}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-hover">
+              <span className="material-symbols-outlined text-[22px] text-text-dimmed">groups</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-[16px] font-bold leading-tight">Anyone</span>
+              <span className="mt-0.5 block text-[13px] text-text-dimmed">The most free times</span>
+            </span>
+            <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>
+          </button>
+        </li>
+        {staff.map((s) => (
+          <li key={s.id}>
+            <button type="button" onClick={() => onPick(s.id)} className={row}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[16px] font-bold text-white" style={{ backgroundColor: s.color }}>
+                {s.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="min-w-0 flex-1 font-display text-[16px] font-bold leading-tight">{s.name}</span>
+              <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -234,6 +304,8 @@ function Picker({
   answers,
   onAnswers,
   onChangeService,
+  staff,
+  onChangeStaff,
   onBooked,
 }: {
   link: PublicLinkPage;
@@ -241,6 +313,9 @@ function Picker({
   answers: SurveyAnswers;
   onAnswers: (next: SurveyAnswers) => void;
   onChangeService?: () => void;
+  /** The staff member she chose; null for anyone free. */
+  staff: PublicStaff | null;
+  onChangeStaff?: () => void;
   onBooked: (b: PublicAppointment) => void;
 }) {
   const today = todayKey();
@@ -252,7 +327,10 @@ function Picker({
 
   const from = month > today ? month : today;
   const to = monthEnd(month) < lastBookable ? monthEnd(month) : lastBookable;
-  const availability = useAsync(() => getAvailability(link.slug, service?.id, from, to), `${link.slug}:${service?.id ?? ''}:${from}:${to}`);
+  const availability = useAsync(
+    () => getAvailability(link.slug, service?.id, from, to, staff?.id),
+    `${link.slug}:${service?.id ?? ''}:${staff?.id ?? ''}:${from}:${to}`,
+  );
 
   const days = availability.data?.days;
   const freeDays = useMemo(() => new Set(Object.entries(days ?? {}).filter(([, times]) => times.length > 0).map(([d]) => d)), [days]);
@@ -294,6 +372,17 @@ function Picker({
           </button>
         )}
       </div>
+      {onChangeStaff && (
+        <div className="-mt-3 mb-5 flex items-center justify-between gap-3 px-1 text-[14px]">
+          <span className="flex items-center gap-2">
+            {staff && <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: staff.color }} />}
+            <span>{staff ? `With ${staff.name}` : 'With anyone free'}</span>
+          </span>
+          <button type="button" onClick={onChangeStaff} className="text-[13px] font-semibold text-brand">
+            Change
+          </button>
+        </div>
+      )}
 
       {notice && (
         <p role="alert" className="mb-4 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-[14px] font-semibold text-warning">
@@ -354,6 +443,7 @@ function Picker({
           answers={answers}
           onAnswers={onAnswers}
           startAt={slot}
+          staffId={staff?.id}
           onClose={() => setSlot(null)}
           onBooked={onBooked}
           onTaken={(message) => {

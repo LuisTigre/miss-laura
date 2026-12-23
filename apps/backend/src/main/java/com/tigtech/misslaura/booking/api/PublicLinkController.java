@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.booking.api;
 
+import com.tigtech.misslaura.catalog.domain.StaffChoice;
 import com.tigtech.misslaura.booking.application.LoyaltyService;
 import com.tigtech.misslaura.booking.application.PublicLinkService;
 import com.tigtech.misslaura.booking.domain.SurveyDateMode;
@@ -116,8 +117,15 @@ public class PublicLinkController {
             @Schema(description = "The ways to pay on offer; with more than one the client chooses (paymentMode)") List<PaymentMode> paymentModes,
             @Schema(description = "How to pay by cash or transfer; only when MANUAL is on offer") String manualPaymentInstructions,
             @Schema(description = "Her points and next reward. Only on a personal link, and only while the loyalty program is on; "
-                    + "never on a group link") PublicLoyalty loyalty
+                    + "never on a group link") PublicLoyalty loyalty,
+            @Schema(description = "CLIENT_CHOOSES: show the staff step (staff, plus \"anyone\"). AUTOMATIC and FIXED: no staff step.")
+            StaffChoice staffChoice,
+            @Schema(description = "The staff members she may choose from; only with CLIENT_CHOOSES") List<PublicStaff> staff
     ) {
+    }
+
+    @Schema(description = "A staff member the client may choose. serviceIds empty: they do every service.")
+    public record PublicStaff(UUID id, String name, String color, java.util.Set<UUID> serviceIds) {
     }
 
     public record PublicNextReward(String name, int pointsCost, long pointsToGo) {
@@ -160,7 +168,8 @@ public class PublicLinkController {
                 settingsView.timeZone(), rules.serviceSelection(), resolved.context().group().displayStyle(), rules.showPrices(), rules.maxAdvanceDays(), rules.cancellationNoticeHours(), services,
                 rules.serviceSelection() == ServiceSelection.TIME_ONLY ? rules.timeOnlyDurationMinutes() : null, prefill, link.isPersonal(),
                 rules.askAgreedPrice(), page.survey() == null ? null : PublicSurvey.of(page.survey()), modes.stream().toList(),
-                modes.contains(PaymentMode.MANUAL) ? rules.manualPaymentInstructions() : null, loyaltyOf(link, resolved));
+                modes.contains(PaymentMode.MANUAL) ? rules.manualPaymentInstructions() : null, loyaltyOf(link, resolved), page.staffChoice(),
+                page.staffOptions().stream().map(s -> new PublicStaff(s.id(), s.name(), s.color(), s.allServices() ? java.util.Set.of() : s.serviceIds())).toList());
     }
 
     /** Points are shown only to whoever holds her personal link: a phone or email typed on a group link proves nothing. */
@@ -182,6 +191,7 @@ public class PublicLinkController {
     public PublicAvailabilityResponse availability(
             @RequestParam String link,
             @RequestParam(required = false) UUID service,
+            @RequestParam(required = false) UUID staff,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         if (to.isBefore(from)) {
@@ -192,7 +202,7 @@ public class PublicLinkController {
         }
         PublicLinkService.Resolved resolved = publicLinks.resolve(link);
         PublicLinkService.Selection selection = publicLinks.select(resolved, service);
-        Map<LocalDate, List<Slot>> slots = publicLinks.freeSlots(resolved, selection, from, to);
+        Map<LocalDate, List<Slot>> slots = publicLinks.freeSlots(resolved, selection, staff, from, to);
         Map<LocalDate, List<Instant>> days = new LinkedHashMap<>();
         Map<LocalDate, List<FreeTime>> withEnds = new LinkedHashMap<>();
         slots.forEach((date, list) -> {

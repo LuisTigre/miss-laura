@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cancelAppointment, listCalendars, listGroups, markDepositPaid, markManualPaid, saveAgreedPrice, saveOwnerNotes, setAppointmentStatus } from '../../api/owner';
+import { cancelAppointment, listCalendars, listGroups, listStaff, markDepositPaid, markManualPaid, saveAgreedPrice, saveOwnerNotes, setAppointmentStaff, setAppointmentStatus } from '../../api/owner';
 import type { AppointmentStatus, OwnerAppointment } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
@@ -45,6 +45,9 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
   const [agreed, setAgreed] = useState(initial.agreedPriceCents === null ? '' : inputFromCents(initial.agreedPriceCents));
   const groups = useAsync(listGroups, 'owner-groups');
   const calendars = useAsync(listCalendars, 'owner-calendars');
+  const team = useAsync(listStaff, 'owner-staff');
+  const upcoming = appointment.status === 'CONFIRMED' || appointment.status === 'AWAITING_PAYMENT';
+  const staffOptions = (team.data ?? []).filter((s) => s.active || s.id === appointment.staffId);
   const groupName = groups.data?.find((g) => g.id === appointment.groupId)?.name;
   const calendarName = calendars.data?.find((c) => c.id === appointment.calendarId)?.name;
 
@@ -93,6 +96,28 @@ export default function AppointmentSheet({ appointment: initial, level = 0, onCl
                 {formatTime(appointment.startAt)} – {formatTime(appointment.endAt)} · {formatDuration(duration)}
               </div>
             </Line>
+            {(appointment.staffName || (upcoming && staffOptions.length > 0)) && (
+              <Line icon="person">
+                {upcoming && staffOptions.length > 0 ? (
+                  <select
+                    aria-label="Staff member"
+                    className={`${inputClass} py-2`}
+                    disabled={busy}
+                    value={appointment.staffId ?? ''}
+                    onChange={(e) => void run(() => setAppointmentStaff(appointment.id, e.target.value || null))}
+                  >
+                    {!appointment.staffId && <option value="">{appointment.staffName ?? 'Nobody yet'}</option>}
+                    {staffOptions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        With {s.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="font-semibold">With {appointment.staffName}</div>
+                )}
+              </Line>
+            )}
             {(groupName || calendarName) && (
               <Line icon="diversity_3">
                 <div className="font-semibold">{groupName ?? 'Group'}</div>

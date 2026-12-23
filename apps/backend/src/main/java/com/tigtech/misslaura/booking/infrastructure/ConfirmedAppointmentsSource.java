@@ -2,7 +2,7 @@ package com.tigtech.misslaura.booking.infrastructure;
 
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.scheduling.domain.BookedTimeSource;
-import com.tigtech.misslaura.scheduling.domain.TimeRange;
+import com.tigtech.misslaura.scheduling.domain.BookedTime;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -20,10 +20,10 @@ class ConfirmedAppointmentsSource implements BookedTimeSource {
     }
 
     @Override
-    public List<TimeRange> holdingBetween(UUID calendarId, Instant from, Instant to, UUID excludedAppointmentId) {
+    public List<BookedTime> holdingBetween(UUID calendarId, Instant from, Instant to, UUID excludedAppointmentId) {
         List<AppointmentEntity> found = excludedAppointmentId == null
                 ? appointments.findOverlappingOnCalendar(calendarId, from, to, AppointmentStatus.HOLDING_SLOT)
                 : appointments.findOverlappingOnCalendarExcluding(calendarId, from, to, AppointmentStatus.HOLDING_SLOT, excludedAppointmentId);
-        return found.stream().map(a -> new TimeRange(a.getStartAt(), a.getEndAt())).toList();
+        return found.stream().map(a -> new BookedTime(a.getStartAt(), a.getEndAt(), a.getStaffId())).toList();
     }
 }

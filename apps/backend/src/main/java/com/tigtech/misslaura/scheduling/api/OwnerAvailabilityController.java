@@ -61,7 +61,8 @@ public class OwnerAvailabilityController {
             @RequestParam(required = false) Integer durationMinutes,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(required = false) UUID excludeAppointmentId) {
+            @RequestParam(required = false) UUID excludeAppointmentId,
+            @RequestParam(required = false) UUID staffId) {
         if (to.isBefore(from)) {
             throw ApplicationException.badRequest("\"to\" must not be before \"from\".");
         }
@@ -84,7 +85,7 @@ public class OwnerAvailabilityController {
             throw ApplicationException.badRequest("Duration must be between 1 minute and 24 hours.");
         }
         Map<LocalDate, List<Slot>> slots = availability.freeSlots(
-                new SlotQuery(group.calendarId(), group.id(), null, mode, duration, effective, true, excludeAppointmentId), from, to);
+                new SlotQuery(group.calendarId(), group.id(), null, mode, duration, effective, true, excludeAppointmentId, serviceId, staffId), from, to);
         Map<LocalDate, List<Instant>> days = new LinkedHashMap<>();
         slots.forEach((date, list) -> days.put(date, list.stream().map(Slot::start).toList()));
         return new AvailabilityResponse(null, settings.get().timeZone(), duration, days);

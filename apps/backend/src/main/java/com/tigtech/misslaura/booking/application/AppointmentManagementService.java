@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.scheduling.application.StaffService;
+import com.tigtech.misslaura.scheduling.domain.Placement;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
@@ -51,6 +53,10 @@ public class AppointmentManagementService {
     private final ClientPriceService clientPrices;
     private final LoyaltyService loyalty;
     private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired
+    private StaffAssignment staffAssignment;
+    @org.springframework.beans.factory.annotation.Autowired
+    private StaffService staff;
 
     public AppointmentManagementService(AppointmentRepository appointments, ClientRepository clientRepository,
                                         ClientService clients, CatalogService catalog, ClientGroupService groups, RulesResolver rules,
@@ -125,9 +131,9 @@ public class AppointmentManagementService {
         Instant start = command.startAt();
         Instant end = start.plus(Duration.ofMinutes(minutes));
         Duration buffer = Duration.ofMinutes(effective.bufferMinutes());
-        if (!availability.isCalendarFree(calendarId, start, end, effective.bufferMinutes(), null)) {
-            throw ApplicationException.conflict("That time is not free.");
-        }
+        Placement placement = availability.placeAt(calendarId, start, end, effective.bufferMinutes(), null,
+                        service == null ? null : service.id(), command.staffId())
+                .orElseThrow(() -> ApplicationException.conflict(command.staffId() == null ? "That time is not free." : "That person is not free at that time."));
 
         if (command.agreedPriceCents() != null && (command.agreedPriceCents() < 0 || command.agreedPriceCents() > BookingService.MAX_AGREED_PRICE_CENTS)) {
             throw ApplicationException.badRequest("The agreed price is not valid.");
@@ -141,6 +147,7 @@ public class AppointmentManagementService {
         appointment.setCalendarId(calendarId);
         appointment.setGroupId(group.id());
         appointment.setClient(client);
+        staffAssignment.assign(appointment, placement.staffId());
         appointment.place(start, end, buffer);
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.setPriceCents(command.priceCents() == null ? price : command.priceCents());
@@ -168,14 +175,39 @@ public class AppointmentManagementService {
         }
         Duration length = Duration.between(appointment.getStartAt(), appointment.getEndAt());
         int bufferMinutes = bufferOf(appointment);
-        if (!availability.isCalendarFree(appointment.getCalendarId(), newStart, newStart.plus(length), bufferMinutes, id)) {
-            throw ApplicationException.conflict("That time is not free.");
-        }
+        Placement placement = availability.placeAt(appointment.getCalendarId(), newStart, newStart.plus(length), bufferMinutes, id,
+                        appointment.getServiceId(), activeStaffOf(appointment))
+                .orElseThrow(() -> ApplicationException.conflict("That time is not free."));
         Instant previousStart = appointment.getStartAt();
+        if (!java.util.Objects.equals(placement.staffId(), appointment.getStaffId())) {
+            staffAssignment.assign(appointment, placement.staffId());
+        }
         appointment.place(newStart, newStart.plus(length), Duration.ofMinutes(bufferMinutes));
         AppointmentEntity saved = saveChecked(appointment);
         events.rescheduled(saved, previousStart);
         return saved.toView();
+    }
+
+    /** Gives an upcoming appointment to another staff member (or, with null, to whoever is free). */
+    @Transactional
+    public AppointmentView assignStaff(UUID id, UUID staffId) {
+        AppointmentEntity appointment = load(id);
+        if (!AppointmentStatus.HOLDING_SLOT.contains(appointment.getStatus())) {
+            throw ApplicationException.conflict("Only upcoming appointments can be given to someone else.");
+        }
+        Placement placement = availability.placeAt(appointment.getCalendarId(), appointment.getStartAt(), appointment.getEndAt(),
+                        bufferOf(appointment), id, appointment.getServiceId(), staffId)
+                .orElseThrow(() -> ApplicationException.conflict("That person is not free at that time."));
+        staffAssignment.assign(appointment, placement.staffId());
+        AppointmentEntity saved = saveChecked(appointment);
+        events.updated(saved);
+        return saved.toView();
+    }
+
+    /** The appointment's staff member while they are still active, so a move keeps them; else null, for whoever is free. */
+    private UUID activeStaffOf(AppointmentEntity appointment) {
+        UUID staffId = appointment.getStaffId();
+        return staffId != null && staff.find(staffId).map(com.tigtech.misslaura.scheduling.domain.StaffView::active).orElse(false) ? staffId : null;
     }
 
     @Transactional
@@ -210,10 +242,11 @@ public class AppointmentManagementService {
                     ? "A cancelled appointment cannot be changed. Book a new one instead."
                     : "This status change is not allowed.");
         }
-        if (target == AppointmentStatus.CONFIRMED && !appointments
+        // Like the database guard: only an appointment of the same staff member (or both without one) is in the way.
+        if (target == AppointmentStatus.CONFIRMED && appointments
                 .findOverlappingOnCalendarExcluding(appointment.getCalendarId(), appointment.getStartAt(), appointment.getEndAt(),
                         AppointmentStatus.HOLDING_SLOT, id)
-                .isEmpty()) {
+                .stream().anyMatch(other -> java.util.Objects.equals(other.getStaffId(), appointment.getStaffId()))) {
             throw ApplicationException.conflict("Another appointment is booked at that time.");
         }
         if (current == AppointmentStatus.AWAITING_PAYMENT) {

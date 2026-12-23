@@ -30,7 +30,8 @@ public record PublicAppointmentResponse(
         String manualPaymentInstructions,
         List<String> answers,
         int cancellationNoticeHours,
-        String linkName
+        String linkName,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Who does it; null without staff members") String staffName
 ) {
 
     static PublicAppointmentResponse from(AppointmentSummary summary) {
@@ -40,6 +41,6 @@ public record PublicAppointmentResponse(
                 prices ? a.priceCents() : 0, summary.currency(), a.clientName(), summary.cancellable(), summary.cancellationMessage(),
                 prices ? a.depositCents() : 0, prices ? a.paidCents() : 0, summary.paymentUrl(), a.paymentExpiresAt(), summary.showPrices(),
                 a.agreedPriceCents(), a.paymentMode(), summary.manualPaymentInstructions(), summary.answerLines(),
-                summary.cancellationNoticeHours(), summary.linkName());
+                summary.cancellationNoticeHours(), summary.linkName(), a.staffName());
     }
 }
