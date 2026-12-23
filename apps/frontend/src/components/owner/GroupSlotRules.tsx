@@ -8,6 +8,7 @@ import Button from '../ui/Button';
 import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
 import Toggle from '../ui/Toggle';
+import { t } from '../../i18n';
 
 interface Row {
   slotId: string;
@@ -71,7 +72,7 @@ export default function GroupSlotRules({ groupId, groupName }: { groupId: string
   if (rows.length === 0) {
     return (
       <p className="px-4 py-3 text-[13px] text-text-dimmed">
-        Default has no time slots yet. Add them on the Default group first: {groupName} follows them.
+        {t('o.defaultHasNoTimeSlots')}{' '}{groupName}{' '}{t('o.followsThem')}
       </p>
     );
   }
@@ -89,10 +90,10 @@ export default function GroupSlotRules({ groupId, groupName }: { groupId: string
                   <p className="text-[15px] font-bold leading-tight">{dayName}</p>
                   <p className="text-[12px] text-text-dimmed">
                     {dayRows.length === 0
-                      ? 'Closed on Default'
+                      ? t('o.closedOnDefault')
                       : on.length === 0
-                        ? `Closed for ${groupName}`
-                        : `${on.length} of ${dayRows.length} ${dayRows.length === 1 ? 'slot' : 'slots'}`}
+                        ? t('o.closedForGroupname', { groupName })
+                        : t('count.slotsOf', { on: on.length, count: dayRows.length })}
                   </p>
                 </div>
                 {dayRows.length > 0 && (
@@ -130,9 +131,9 @@ export default function GroupSlotRules({ groupId, groupName }: { groupId: string
             {error}
           </p>
         )}
-        {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">Time slots saved.</p>}
+        {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">{t('o.timeSlotsSaved')}</p>}
         <Button block disabled={!dirty || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save time slots'}
+          {busy ? t('o.saving') : t('o.saveTimeSlots')}
         </Button>
       </div>
     </div>

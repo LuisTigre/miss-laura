@@ -1,22 +1,23 @@
 import type { PublicQuestion, SurveyAnswers } from '../api/types';
+import { t, lazy } from '../i18n';
 
-export const QUESTION_TYPE_LABEL = {
-  SHORT_TEXT: 'Short text',
-  LONG_TEXT: 'Long text',
-  SINGLE_CHOICE: 'Pick one',
-  MULTIPLE_CHOICE: 'Pick several',
-  YES_NO: 'Yes or no',
-  NUMBER: 'Number',
-  DATE: 'Date',
-} as const;
+export const QUESTION_TYPE_LABEL = lazy({
+  SHORT_TEXT: 'o.shortText',
+  LONG_TEXT: 'o.longText',
+  SINGLE_CHOICE: 'o.pickOne',
+  MULTIPLE_CHOICE: 'o.pickSeveral',
+  YES_NO: 'o.yesOrNo',
+  NUMBER: 'o.number',
+  DATE: 'o.date',
+} as const);
 
 export const HAS_OPTIONS = new Set<string>(['SINGLE_CHOICE', 'MULTIPLE_CHOICE']);
 
-export const DATE_MODE_LABEL = {
-  DATE: 'Date',
-  TIME: 'Time',
-  DATE_TIME: 'Date and time',
-} as const;
+export const DATE_MODE_LABEL = lazy({
+  DATE: 'o.date',
+  TIME: 'o.time',
+  DATE_TIME: 'o.dateAndTime',
+} as const);
 
 /** What a number field accepts while typing: digits, one decimal mark, a leading minus. */
 export const NUMBER_TYPING = /^-?\d*([.,]\d*)?$/;
@@ -33,16 +34,16 @@ export function parseNumber(text: string): number | null {
 export function rangeText(min: number | null | undefined, max: number | null | undefined): string | null {
   const hasMin = min !== null && min !== undefined;
   const hasMax = max !== null && max !== undefined;
-  if (hasMin && hasMax) return `From ${min} to ${max}`;
-  if (hasMin) return `${min} or more`;
-  if (hasMax) return `Up to ${max}`;
+  if (hasMin && hasMax) return t('o.fromMinToMax', { min, max });
+  if (hasMin) return t('o.minOrMore', { min });
+  if (hasMax) return t('o.upToMax', { max });
   return null;
 }
 
 /** The answer as the words a condition compares against ("Yes"/"No" for a yes-or-no question). */
 export function answerWords(value: string | boolean | string[] | undefined): string[] {
   if (value === undefined) return [];
-  if (typeof value === 'boolean') return [value ? 'Yes' : 'No'];
+  if (typeof value === 'boolean') return [value ? t('o.yes') : t('o.no')];
   if (Array.isArray(value)) return value;
   return value.trim() === '' ? [] : [value.trim()];
 }

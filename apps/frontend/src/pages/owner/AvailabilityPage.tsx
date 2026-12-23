@@ -16,6 +16,7 @@ import { useHeaderAction } from '../../contexts/HeaderActionsContext';
 import { useAsync } from '../../hooks/useAsync';
 import { describeBlock } from '../../lib/blocks';
 import { addDays, dayStart, formatDay, todayKey } from '../../lib/time';
+import { t as tr } from '../../i18n';
 
 export default function AvailabilityPage() {
   const groups = useAsync(listGroups, 'owner-groups');
@@ -26,7 +27,7 @@ export default function AvailabilityPage() {
   const [selected, setSelected] = useState<TimeBlock | null>(null);
   const [override, setOverride] = useState<SlotOverride | 'new' | null>(null);
 
-  useHeaderAction('Add time off', () => setAdding(true));
+  useHeaderAction(tr('o.addTimeOff'), () => setAdding(true));
 
   // Default first: every other group follows its time slots.
   const groupList = [...(groups.data ?? [])].sort((a, b) => Number(b.defaultGroup) - Number(a.defaultGroup));
@@ -36,14 +37,14 @@ export default function AvailabilityPage() {
     () => (group ? listSlotOverrides(todayKey(), addDays(todayKey(), 731), group.id) : Promise.resolve([])),
     `slot-overrides:${group?.id ?? ''}`,
   );
-  const calendarName = (id: string | null) => (id === null ? 'All calendars' : (calendars.data?.find((c) => c.id === id)?.name ?? ''));
+  const calendarName = (id: string | null) => (id === null ? tr('o.allCalendars') : (calendars.data?.find((c) => c.id === id)?.name ?? ''));
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
       <div className="px-4 pt-4">
-        <SectionLabel>Group</SectionLabel>
+        <SectionLabel>{tr('o.group')}</SectionLabel>
         <p className="mb-2 mt-1 text-[13px] text-text-dimmed">
-          Set your hours on Default. Every other group follows them, and can only turn days or slots off.
+          {tr('o.setYourHoursOnDefault')}
         </p>
         {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
         {groups.loading && !groups.data && <Spinner />}
@@ -51,7 +52,7 @@ export default function AvailabilityPage() {
           <div className="relative">
             <span className="pointer-events-none absolute left-3.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full" style={{ background: group.color }} aria-hidden />
             <select
-              aria-label="Group"
+              aria-label={tr('o.group')}
               className={`${inputClass} appearance-none pl-9 pr-10 font-semibold`}
               value={group.id}
               onChange={(e) => setPickedGroup(e.target.value)}
@@ -59,7 +60,7 @@ export default function AvailabilityPage() {
               {groupList.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
-                  {g.defaultGroup ? ' (your hours)' : ''}
+                  {g.defaultGroup ? tr('o.yourHours') : ''}
                   {!g.active ? ' (inactive)' : ''}
                 </option>
               ))}
@@ -68,8 +69,8 @@ export default function AvailabilityPage() {
           </div>
         )}
         {groups.data && groupList.length === 0 && (
-          <EmptyState icon="diversity_3" title="No groups yet">
-            Create a group on the Groups screen, then set its times here.
+          <EmptyState icon="diversity_3" title={tr('o.noGroupsYet')}>
+            {tr('o.createAGroupOnThe')}
           </EmptyState>
         )}
       </div>
@@ -77,11 +78,11 @@ export default function AvailabilityPage() {
       {group && (
         <>
           <div className="px-4 pb-2 pt-6">
-            <SectionLabel>Time slots</SectionLabel>
+            <SectionLabel>{tr('o.timeSlots')}</SectionLabel>
             <p className="mt-1 text-[13px] text-text-dimmed">
               {group.defaultGroup
-                ? 'Your hours. A client picks a slot, and her booking holds the whole slot. Every group follows these slots.'
-                : `${group.name} follows your Default slots. Turn off the days or slots ${group.name} cannot book.`}
+                ? tr('o.yourHoursAClientPicks')
+                : tr('o.nameFollowsYourDefaultSlots', { name: group.name, name2: group.name })}
             </p>
           </div>
           {group.defaultGroup ? (
@@ -92,15 +93,15 @@ export default function AvailabilityPage() {
 
 
           <div className="flex items-center justify-between px-4 pb-2 pt-6">
-            <SectionLabel>Changes for a date</SectionLabel>
+            <SectionLabel>{tr('o.changesForADate')}</SectionLabel>
             <Button small variant="soft" onClick={() => setOverride('new')}>
               <span className="material-symbols-outlined text-[18px]">add</span>
-              Change a date
+              {tr('o.changeADate')}
             </Button>
           </div>
           {overrides.error && <ErrorNotice message={overrides.error} onRetry={overrides.reload} />}
           {overrides.data && overrides.data.length === 0 && (
-            <p className="px-4 pb-2 text-[13px] text-text-dimmed">No date changes. Use one to close a day or offer other start times on it.</p>
+            <p className="px-4 pb-2 text-[13px] text-text-dimmed">{tr('o.noDateChangesUseOne')}</p>
           )}
           <ul className="border-t border-hud-border">
             {(overrides.data ?? []).map((o) => (
@@ -109,8 +110,8 @@ export default function AvailabilityPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-semibold">{formatDay(o.date, 'EEE d MMM yyyy')}</span>
                     <span className="block truncate text-[12px] text-text-dimmed">
-                      {o.closed ? 'Closed' : o.startTimes.map((t) => t.slice(0, 5)).join(', ')}
-                      {o.groupId === null && ' · all groups'}
+                      {o.closed ? tr('o.closed') : o.startTimes.map((t) => t.slice(0, 5)).join(', ')}
+                      {o.groupId === null && tr('o.allGroups2')}
                     </span>
                   </span>
                   <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>
@@ -122,17 +123,17 @@ export default function AvailabilityPage() {
       )}
 
       <div className="flex items-center justify-between px-4 pb-2 pt-6">
-        <SectionLabel>Time off</SectionLabel>
+        <SectionLabel>{tr('o.timeOff2')}</SectionLabel>
         <Button small variant="soft" onClick={() => setAdding(true)}>
           <span className="material-symbols-outlined text-[18px]">add</span>
-          Add time off
+          {tr('o.addTimeOff')}
         </Button>
       </div>
       {blocks.error && <ErrorNotice message={blocks.error} onRetry={blocks.reload} />}
       {blocks.loading && !blocks.data && <Spinner />}
       {blocks.data && blocks.data.length === 0 && (
-        <EmptyState icon="beach_access" title="No time off planned">
-          Holidays and appointments elsewhere go here. Nobody can book those times on the calendar you choose.
+        <EmptyState icon="beach_access" title={tr('o.noTimeOffPlanned')}>
+          {tr('o.holidaysAndAppointmentsElsewhereGo')}
         </EmptyState>
       )}
       <ul className="border-t border-hud-border">

@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useSidebar } from '../contexts/SidebarContext';
 import { NAV_ITEMS } from './navigation';
+import { t } from '../i18n';
 
 export default function Sidebar() {
   const { isCollapsed, toggleSidebar } = useSidebar();
@@ -30,7 +31,7 @@ export default function Sidebar() {
       <button
         onClick={toggleSidebar}
         className="m-2 flex items-center justify-center rounded-lg py-2 text-text-dimmed hover:text-text-main hover:bg-hover"
-        aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-label={isCollapsed ? t('o.expandSidebar') : t('o.collapseSidebar')}
       >
         <span className="material-symbols-outlined text-[20px]">
           {isCollapsed ? 'left_panel_open' : 'left_panel_close'}

@@ -7,6 +7,7 @@ import { dayKeyOf, formatDateLong, formatTime, todayKey } from '../../lib/time';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
 import SlotPicker from './SlotPicker';
+import { t } from '../../i18n';
 
 export default function RescheduleSheet({
   appointment,
@@ -51,7 +52,7 @@ export default function RescheduleSheet({
   return (
     <StackSheet
       level={level}
-      title="Reschedule"
+      title={t('o.reschedule')}
       subtitle={`${appointment.clientName} · now ${formatDateLong(appointment.startAt)}, ${formatTime(appointment.startAt)}`}
       onClose={onClose}
     >
@@ -73,7 +74,7 @@ export default function RescheduleSheet({
           </p>
         )}
         <Button block disabled={!slot || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Move appointment'}
+          {busy ? t('o.saving') : t('o.moveAppointment')}
         </Button>
       </div>
     </StackSheet>

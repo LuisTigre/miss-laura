@@ -29,7 +29,7 @@ export default function ReviewsSection() {
         <div>
           <Stars rating={data.average} size={20} label={t('public.reviews.average', { value: data.average.toFixed(1) })} />
           <div className="mt-0.5 text-[12px] text-text-dimmed">
-            {data.count} {data.count === 1 ? 'review' : 'reviews'}
+            {t('count.review', { count: data.count })}
           </div>
         </div>
       </div>

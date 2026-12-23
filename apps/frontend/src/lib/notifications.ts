@@ -1,31 +1,32 @@
 import type { NotificationStatus } from '../api/types';
+import { lazy } from '../i18n';
 
-export const NOTIFICATION_KIND_LABEL: Record<string, string> = {
-  CLIENT_CONFIRMATION: 'Booking confirmation',
-  OWNER_NEW_BOOKING: 'New booking copy',
-  CLIENT_REMINDER: 'Reminder',
-  CLIENT_RESCHEDULED: 'Appointment moved',
-  CLIENT_CANCELLED: 'Cancellation',
-  CLIENT_REVIEW_REQUEST: 'Review request',
-  OWNER_CANCELLED: 'Cancellation copy',
-  OWNER_TEST: 'Test email',
-  CLIENT_REMINDER_SMS: 'Text reminder',
-  OWNER_TEST_SMS: 'Test text',
-  CALENDAR_UPSERT: 'Calendar: add or update',
-  CALENDAR_DELETE: 'Calendar: remove',
-};
+export const NOTIFICATION_KIND_LABEL: Record<string, string> = lazy({
+  CLIENT_CONFIRMATION: 'o.bookingConfirmation',
+  OWNER_NEW_BOOKING: 'o.newBookingCopy',
+  CLIENT_REMINDER: 'o.reminder',
+  CLIENT_RESCHEDULED: 'o.appointmentMoved',
+  CLIENT_CANCELLED: 'o.cancellation',
+  CLIENT_REVIEW_REQUEST: 'o.reviewRequest',
+  OWNER_CANCELLED: 'o.cancellationCopy',
+  OWNER_TEST: 'o.testEmail',
+  CLIENT_REMINDER_SMS: 'o.textReminder',
+  OWNER_TEST_SMS: 'o.testText',
+  CALENDAR_UPSERT: 'o.calendarAddOrUpdate',
+  CALENDAR_DELETE: 'o.calendarRemove',
+});
 
 export function notificationKindLabel(kind: string): string {
   return NOTIFICATION_KIND_LABEL[kind] ?? kind;
 }
 
-export const NOTIFICATION_STATUS_LABEL: Record<NotificationStatus, string> = {
-  PENDING: 'Scheduled',
-  SENT: 'Sent',
-  FAILED: 'Failed',
-  SKIPPED: 'Not sent',
-  CANCELLED: 'Cancelled',
-};
+export const NOTIFICATION_STATUS_LABEL: Record<NotificationStatus, string> = lazy({
+  PENDING: 'o.scheduled',
+  SENT: 'o.sent',
+  FAILED: 'o.failed',
+  SKIPPED: 'o.notSent',
+  CANCELLED: 'o.cancelled',
+});
 
 export const NOTIFICATION_STATUS_CLASS: Record<NotificationStatus, string> = {
   PENDING: 'bg-brand/15 text-brand',

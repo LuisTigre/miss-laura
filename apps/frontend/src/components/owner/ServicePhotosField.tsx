@@ -4,6 +4,7 @@ import { prepareImage } from '../../lib/image';
 import { errorMessage } from '../../lib/errors';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
+import { t } from '../../i18n';
 
 export const MAX_SERVICE_PHOTOS = 6;
 
@@ -39,8 +40,8 @@ export default function ServicePhotosField({ photos, onChange }: { photos: strin
 
   return (
     <Field
-      label="Photos (shown to clients)"
-      hint={`Up to ${MAX_SERVICE_PHOTOS}. The first one is the picture on the service's card; the others open in its gallery.`}
+      label={t('o.photosShownToClients')}
+      hint={t('o.upToMaxServicePhotos', { MAX_SERVICE_PHOTOS })}
     >
       {photos.length > 0 && (
         <ul className="mb-3 grid grid-cols-3 gap-2">
@@ -48,19 +49,19 @@ export default function ServicePhotosField({ photos, onChange }: { photos: strin
             <li key={url} className="relative overflow-hidden rounded-xl border border-hud-border bg-sunken">
               <img src={url} alt="" className="aspect-square w-full object-cover" />
               {i === 0 ? (
-                <span className="absolute left-1.5 top-1.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-on-brand">Card</span>
+                <span className="absolute left-1.5 top-1.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-on-brand">{t('o.card')}</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => makeFirst(url)}
                   className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white"
                 >
-                  Use on card
+                  {t('o.useOnCard')}
                 </button>
               )}
               <button
                 type="button"
-                aria-label="Remove photo"
+                aria-label={t('o.removePhoto')}
                 onClick={() => remove(url)}
                 className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white"
               >
@@ -73,7 +74,7 @@ export default function ServicePhotosField({ photos, onChange }: { photos: strin
       <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => add(e.target.files)} />
       <Button variant="soft" disabled={busy > 0 || room <= 0} onClick={() => input.current?.click()}>
         <span className="material-symbols-outlined mr-1.5 align-[-4px] text-[18px]">add_photo_alternate</span>
-        {busy > 0 ? `Uploading ${busy}…` : room <= 0 ? 'Gallery is full' : 'Add photos'}
+        {busy > 0 ? t('o.uploadingBusy', { busy }) : room <= 0 ? t('o.galleryIsFull') : t('o.addPhotos')}
       </Button>
       {error && (
         <p role="alert" className="mt-2 text-[13px] font-semibold text-danger">

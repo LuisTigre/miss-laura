@@ -34,8 +34,12 @@ export function detectLanguage(): Lang {
   return 'en';
 }
 
+/** Portuguese runs as pt-PT inside i18next: plain "pt" takes Brazilian plural rules, where 0 is singular. */
+const i18nCode = (lang: Lang): string => (lang === 'pt' ? 'pt-PT' : lang);
+
 export function currentLang(): Lang {
-  return isLang(i18n.language) ? i18n.language : 'en';
+  const base = (i18n.language ?? '').split('-')[0];
+  return isLang(base) ? base : 'en';
 }
 
 export function dateLocale(): Locale {
@@ -53,16 +57,16 @@ export function setLanguage(lang: Lang): void {
   } catch {
     // Not remembered, but still switched for this visit.
   }
-  void i18n.changeLanguage(lang);
+  void i18n.changeLanguage(i18nCode(lang));
 }
 
-i18n.on('languageChanged', (lang) => {
-  document.documentElement.lang = lang;
+i18n.on('languageChanged', () => {
+  document.documentElement.lang = currentLang();
 });
 
 void i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, pt: { translation: ptDict }, pl: { translation: plDict } },
-  lng: detectLanguage(),
+  resources: { en: { translation: en }, 'pt-PT': { translation: ptDict }, pl: { translation: plDict } },
+  lng: i18nCode(detectLanguage()),
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
   returnNull: false,
@@ -74,3 +78,19 @@ export default i18n;
 
 /** Translate outside React too (module helpers). The app remounts its pages when the language changes, so this stays current. */
 export const t = i18n.t.bind(i18n) as typeof i18n.t;
+
+/**
+ * Module-level labels (status names, weekdays, menu items) hold dictionary keys; reading one through this wrapper gives
+ * its text in the current language at the moment it is read. Values that are not keys come back unchanged.
+ */
+export function lazy<T>(value: T): T {
+  if (value === null || typeof value !== 'object') return value;
+  return new Proxy(value as object, {
+    get(target, prop, receiver) {
+      const v = Reflect.get(target, prop, receiver);
+      if (typeof v === 'string') return i18n.exists(v) ? i18n.t(v) : v;
+      if (v !== null && typeof v === 'object') return lazy(v);
+      return v;
+    },
+  }) as T;
+}

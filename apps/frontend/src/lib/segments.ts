@@ -1,5 +1,6 @@
 import type { Group, OwnerService, SegmentFilter } from '../api/types';
 import { formatDay } from './time';
+import { t } from '../i18n';
 
 /** The filter as the form edits it: numbers and dates stay text until they are sent. */
 export interface FilterDraft {
@@ -92,19 +93,19 @@ export function activeFilters(filter: SegmentFilter): number {
 export function describeFilter(filter: SegmentFilter, services: OwnerService[], groups: Group[]): string {
   const parts: string[] = [];
   if (filter.serviceIds.length > 0) {
-    const names = filter.serviceIds.map((id) => services.find((s) => s.id === id)?.name ?? 'a service');
+    const names = filter.serviceIds.map((id) => services.find((s) => s.id === id)?.name ?? t('o.aService'));
     parts.push(names.join(filter.serviceMatch === 'ALL' ? ' and ' : ' or '));
   }
   if (filter.groupId) parts.push(`group ${groups.find((g) => g.id === filter.groupId)?.name ?? ''}`.trim());
-  if (filter.notSeenForMonths !== null) parts.push(`not seen for ${filter.notSeenForMonths} ${filter.notSeenForMonths === 1 ? 'month' : 'months'}`);
-  if (filter.lastVisitBefore) parts.push(`last visit before ${formatDay(filter.lastVisitBefore, 'd MMM yyyy')}`);
-  if (filter.lastVisitAfter) parts.push(`last visit after ${formatDay(filter.lastVisitAfter, 'd MMM yyyy')}`);
-  if (filter.minVisits !== null && filter.maxVisits !== null) parts.push(`${filter.minVisits} to ${filter.maxVisits} visits`);
+  if (filter.notSeenForMonths !== null) parts.push(t('o.notSeenForNotseenformonthsValue', { value: t('count.monthGen', { count: filter.notSeenForMonths }) }));
+  if (filter.lastVisitBefore) parts.push(t('o.lastVisitBeforeValue', { value: formatDay(filter.lastVisitBefore, 'd MMM yyyy') }));
+  if (filter.lastVisitAfter) parts.push(t('o.lastVisitAfterValue', { value: formatDay(filter.lastVisitAfter, 'd MMM yyyy') }));
+  if (filter.minVisits !== null && filter.maxVisits !== null) parts.push(t('o.minvisitsToMaxvisitsVisits', { minVisits: filter.minVisits, maxVisits: filter.maxVisits }));
   else if (filter.minVisits !== null) parts.push(`${filter.minVisits}+ visits`);
-  else if (filter.maxVisits !== null) parts.push(`at most ${filter.maxVisits} ${filter.maxVisits === 1 ? 'visit' : 'visits'}`);
-  if (filter.minPoints !== null && filter.maxPoints !== null) parts.push(`${filter.minPoints} to ${filter.maxPoints} points`);
+  else if (filter.maxVisits !== null) parts.push(t('o.atMostMaxvisitsValue', { value: t('count.visit', { count: filter.maxVisits }) }));
+  if (filter.minPoints !== null && filter.maxPoints !== null) parts.push(t('o.minpointsToMaxpointsPoints', { minPoints: filter.minPoints, maxPoints: filter.maxPoints }));
   else if (filter.minPoints !== null) parts.push(`${filter.minPoints}+ points`);
-  else if (filter.maxPoints !== null) parts.push(`at most ${filter.maxPoints} points`);
-  if (filter.marketingConsent !== null) parts.push(filter.marketingConsent ? 'agreed to marketing' : 'no marketing consent');
-  return parts.length === 0 ? 'Every client' : parts.join(', ');
+  else if (filter.maxPoints !== null) parts.push(t('o.atMostMaxpointsPoints', { maxPoints: filter.maxPoints }));
+  if (filter.marketingConsent !== null) parts.push(filter.marketingConsent ? t('o.agreedToMarketing2') : t('o.noMarketingConsent'));
+  return parts.length === 0 ? t('o.everyClient') : parts.join(', ');
 }

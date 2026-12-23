@@ -10,6 +10,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
 import { formatDuration } from '../../lib/time';
+import { t } from '../../i18n';
 
 export default function ServicesPage() {
   const data = useAsync(listServices, 'owner-services');
@@ -17,7 +18,7 @@ export default function ServicesPage() {
   const [order, setOrder] = useState<OwnerService[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useHeaderAction('New service', () => setEditing('new'));
+  useHeaderAction(t('o.newService'), () => setEditing('new'));
 
   const services = order ?? data.data ?? [];
 
@@ -44,8 +45,8 @@ export default function ServicesPage() {
       {error && <ErrorNotice message={error} />}
       {data.loading && !data.data && <Spinner />}
       {data.data && services.length === 0 && (
-        <EmptyState icon="content_cut" title="No services yet">
-          Add what you offer, with its duration and price. Use the + at the top.
+        <EmptyState icon="content_cut" title={t('o.noServicesYet')}>
+          {t('o.addWhatYouOfferWith')}
         </EmptyState>
       )}
 
@@ -59,14 +60,14 @@ export default function ServicesPage() {
                 <span className="block text-[12px] text-text-dimmed">
                   {formatDuration(service.durationMinutes)} · {formatMoney(service.priceCents, service.currency)}
                   {service.depositCents > 0 && ` · ${formatMoney(service.depositCents, service.currency)} deposit`}
-                  {!service.active && ' · Hidden'}
+                  {!service.active && t('o.hidden')}
                 </span>
               </span>
             </button>
             <div className="flex shrink-0 items-center">
               <button
                 type="button"
-                aria-label={`Move ${service.name} up`}
+                aria-label={t('o.moveNameUp', { name: service.name })}
                 disabled={index === 0}
                 onClick={() => move(index, -1)}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-text-main disabled:opacity-25"
@@ -75,7 +76,7 @@ export default function ServicesPage() {
               </button>
               <button
                 type="button"
-                aria-label={`Move ${service.name} down`}
+                aria-label={t('o.moveNameDown', { name: service.name })}
                 disabled={index === services.length - 1}
                 onClick={() => move(index, 1)}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-text-main disabled:opacity-25"

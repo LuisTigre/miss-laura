@@ -16,6 +16,7 @@ import Segmented from '../ui/Segmented';
 import Spinner from '../ui/Spinner';
 import { inputClass } from '../ui/classes';
 import SlotPicker from './SlotPicker';
+import { t } from '../../i18n';
 
 interface NewAppointmentSheetProps {
   /** A start picked on the calendar, ISO instant. */
@@ -76,10 +77,10 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
 
   const save = async () => {
     if (!group || !slot) return;
-    if (!service && !(minutes >= 5)) return setError('Give the appointment a length of at least 5 minutes.');
-    if (clientMode === 'new' && !fullName.trim()) return setError('Please enter the client\'s name.');
-    if (clientMode === 'existing' && !client) return setError('Please choose a client.');
-    if (clientMode === 'new' && !phone.trim() && !email.trim()) return setError('Please add a phone number or an email address.');
+    if (!service && !(minutes >= 5)) return setError(t('o.giveTheAppointmentALength'));
+    if (clientMode === 'new' && !fullName.trim()) return setError(t('o.pleaseEnterTheClientsName'));
+    if (clientMode === 'existing' && !client) return setError(t('o.pleaseChooseAClient'));
+    if (clientMode === 'new' && !phone.trim() && !email.trim()) return setError(t('o.pleaseAddAPhoneNumber'));
     setBusy(true);
     setError(null);
     try {
@@ -104,19 +105,19 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
   };
 
   return (
-    <StackSheet level={level} title="New appointment" onClose={onClose}>
+    <StackSheet level={level} title={t('o.newAppointment')} onClose={onClose}>
       <div className="space-y-5 px-4 pt-4">
         {(services.loading || groups.loading) && !services.data && <Spinner />}
         {services.error && <ErrorNotice message={services.error} onRetry={services.reload} />}
         {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
         {groups.data && groupList.length === 0 && (
-          <p className="rounded-xl bg-hover px-4 py-3 text-[14px] text-text-dimmed">Add a group first (Groups screen), then you can book into it here.</p>
+          <p className="rounded-xl bg-hover px-4 py-3 text-[14px] text-text-dimmed">{t('o.addAGroupFirstGroups')}</p>
         )}
 
         {group && (
           <>
             {groupList.length > 1 && (
-              <Field label="Group" hint="Decides the calendar and the prices.">
+              <Field label={t('o.group')} hint={t('o.decidesTheCalendarAndThe')}>
                 <select
                   className={inputClass}
                   value={group.id}
@@ -138,7 +139,7 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
             )}
 
             <div>
-              <SectionLabel className="mb-2">Service</SectionLabel>
+              <SectionLabel className="mb-2">{t('o.service')}</SectionLabel>
               <div className="space-y-2">
                 {offered.map((s) => {
                   const row = group.services.find((r) => r.serviceId === s.id);
@@ -178,14 +179,14 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
                 >
                   <span className="h-8 w-1.5 shrink-0 rounded-full bg-hud-border" aria-hidden />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold">No service yet</span>
-                    <span className="block text-[12px] text-text-dimmed">Just a time slot of a set length</span>
+                    <span className="block text-[15px] font-semibold">{t('o.noServiceYet')}</span>
+                    <span className="block text-[12px] text-text-dimmed">{t('o.justATimeSlotOf')}</span>
                   </span>
                 </button>
               </div>
               {!service && (
                 <div className="mt-3">
-                  <Field label="Length (minutes)">
+                  <Field label={t('o.lengthMinutes')}>
                     <input className={inputClass} inputMode="numeric" value={duration ?? String(timeOnlyMinutes)} onChange={(e) => setDuration(e.target.value.replace(/\D/g, ''))} />
                   </Field>
                 </div>
@@ -193,9 +194,9 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
             </div>
 
             {staffOptions.length > 0 && (
-              <Field label="With" hint="The first one free, or someone in particular. You may book them outside their hours.">
+              <Field label={t('o.with')} hint={t('o.theFirstOneFreeOr')}>
                 <select className={inputClass} value={chosenStaff} onChange={(e) => { setStaffId(e.target.value); setSlot(null); }}>
-                  <option value="">First one free</option>
+                  <option value="">{t('o.firstOneFree')}</option>
                   {staffOptions.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -206,7 +207,7 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
             )}
 
             <div>
-              <SectionLabel className="mb-2">When</SectionLabel>
+              <SectionLabel className="mb-2">{t('o.when')}</SectionLabel>
               <SlotPicker
                 slots={slots}
                 day={day}
@@ -221,23 +222,23 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
             </div>
 
             <div>
-              <SectionLabel className="mb-2">Client</SectionLabel>
+              <SectionLabel className="mb-2">{t('o.client')}</SectionLabel>
               <Segmented
-                label="Client"
+                label={t('o.client')}
                 value={clientMode}
                 onChange={setClientMode}
                 options={[
-                  { value: 'new', label: 'New client' },
-                  { value: 'existing', label: 'Existing' },
+                  { value: 'new', label: t('o.newClient') },
+                  { value: 'existing', label: t('o.existing') },
                 ]}
               />
               <div className="mt-3 space-y-3">
                 {clientMode === 'new' ? (
                   <>
-                    <Field label="Full name">
+                    <Field label={t('o.fullName')}>
                       <input className={inputClass} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="off" />
                     </Field>
-                    <Field label="Phone">
+                    <Field label={t('o.phone')}>
                       <input className={inputClass} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
                     </Field>
                     <Field label="Email">
@@ -248,10 +249,10 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
                   <>
                     <input
                       className={inputClass}
-                      placeholder="Search by name, phone or email"
+                      placeholder={t('o.searchByNamePhoneOr')}
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      aria-label="Search clients"
+                      aria-label={t('o.searchClients')}
                     />
                     <ul className="max-h-48 divide-y divide-hud-border overflow-y-auto rounded-xl border border-hud-border">
                       {(matches.data ?? []).slice(0, 30).map((c) => (
@@ -270,17 +271,17 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
                           </button>
                         </li>
                       ))}
-                      {matches.data?.length === 0 && <li className="px-3.5 py-3 text-[13px] text-text-dimmed">No clients found.</li>}
+                      {matches.data?.length === 0 && <li className="px-3.5 py-3 text-[13px] text-text-dimmed">{t('o.noClientsFound')}</li>}
                     </ul>
                   </>
                 )}
               </div>
             </div>
 
-            <Field label="Notes">
+            <Field label={t('o.notes')}>
               <textarea className={`${inputClass} min-h-20 resize-none`} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
             </Field>
-            <Field label="Price" hint={clientPrice ? "Her own price for this service." : 'Leave as is for the group price.'}>
+            <Field label={t('o.price')} hint={clientPrice ? t('o.herOwnPriceForThis') : t('o.leaveAsIsForThe')}>
               <div className="relative">
                 <input
                   className={`${inputClass} pr-12`}
@@ -292,14 +293,14 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
               </div>
             </Field>
 
-            <Field label="Agreed price" hint="Optional. A price you agreed beforehand; it becomes the total.">
-              <input className={inputClass} inputMode="decimal" value={agreed} placeholder="Not set" onChange={(e) => setAgreed(e.target.value)} />
+            <Field label={t('o.agreedPrice')} hint={t('o.optionalAPriceYouAgreed')}>
+              <input className={inputClass} inputMode="decimal" value={agreed} placeholder={t('o.notSet')} onChange={(e) => setAgreed(e.target.value)} />
             </Field>
-            <Field label="How she pays" hint="Cash or transfer lets you mark the booking as paid later.">
+            <Field label={t('o.howShePays')} hint={t('o.cashOrTransferLetsYou')}>
               <select className={inputClass} value={paymentMode} onChange={(e) => setPaymentMode(e.target.value as PaymentMode | '')}>
-                <option value="">Not set</option>
+                <option value="">{t('o.notSet')}</option>
                 <option value="ONLINE">Online</option>
-                <option value="MANUAL">Cash or transfer</option>
+                <option value="MANUAL">{t('o.cashOrTransfer')}</option>
               </select>
             </Field>
 
@@ -309,7 +310,7 @@ export default function NewAppointmentSheet({ initialStart, level = 0, onClose, 
               </p>
             )}
             <Button block disabled={!slot || busy} onClick={save}>
-              {busy ? 'Saving…' : slot ? 'Add appointment' : 'Pick a time'}
+              {busy ? t('o.saving') : slot ? t('o.addAppointment') : t('o.pickATime')}
             </Button>
           </>
         )}

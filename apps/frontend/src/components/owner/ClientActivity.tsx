@@ -6,8 +6,9 @@ import { formatMoney } from '../../lib/money';
 import { formatDateShort } from '../../lib/time';
 import SectionLabel from '../ui/SectionLabel';
 import Toggle from '../ui/Toggle';
+import { t, lazy } from '../../i18n';
 
-const SOURCE_LABEL = { BOOKING_FORM: 'on the booking form', IN_PERSON: 'in person' } as const;
+const SOURCE_LABEL = lazy({ BOOKING_FORM: 'o.onTheBookingForm', IN_PERSON: 'o.inPerson' } as const);
 
 /** Whether she agreed to hear about offers and news. The owner can record a yes given in person, or withdraw it. */
 export function MarketingConsent({ client, onChanged }: { client: Client; onChanged: () => void }) {
@@ -30,18 +31,18 @@ export function MarketingConsent({ client, onChanged }: { client: Client; onChan
   };
 
   return (
-    <section aria-label="Marketing consent" className="rounded-2xl border border-hud-border bg-card-bg p-4">
+    <section aria-label={t('o.marketingConsent')} className="rounded-2xl border border-hud-border bg-card-bg p-4">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold">Agrees to offers and news</div>
+          <div className="text-[15px] font-semibold">{t('o.agreesToOffersAndNews')}</div>
           <div className="text-[12px] text-text-dimmed">
             {on && client.marketingConsentAt
-              ? `Agreed ${SOURCE_LABEL[client.marketingConsentSource ?? 'IN_PERSON']} on ${formatDateShort(client.marketingConsentAt)}.`
-              : 'Not agreed. She is left out of campaign lists. Turn this on only if she told you yes.'}
+              ? t('o.agreedValueOnValue2', { value: SOURCE_LABEL[client.marketingConsentSource ?? 'IN_PERSON'], value2: formatDateShort(client.marketingConsentAt) })
+              : t('o.notAgreedSheIsLeft')}
           </div>
         </div>
         <div className={busy ? 'pointer-events-none opacity-50' : ''}>
-          <Toggle checked={on} onChange={change} label="Agrees to offers and news" />
+          <Toggle checked={on} onChange={change} label={t('o.agreesToOffersAndNews')} />
         </div>
       </div>
       {error && <p role="alert" className="mt-2 text-[13px] font-semibold text-danger">{error}</p>}
@@ -60,9 +61,9 @@ export function ServicesDoneSummary({ appointments }: { appointments: OwnerAppoi
 
   return (
     <div>
-      <SectionLabel className="mb-1">Services done ({rows.length})</SectionLabel>
+      <SectionLabel className="mb-1">{t('o.servicesDone2')}{rows.length})</SectionLabel>
       {rows.length === 0 ? (
-        <p className="py-3 text-[13px] text-text-dimmed">Nothing recorded yet. Open an appointment to add the services you did.</p>
+        <p className="py-3 text-[13px] text-text-dimmed">{t('o.nothingRecordedYetOpenAn')}</p>
       ) : (
         <>
           <div className="mb-2 mt-1 flex flex-wrap gap-1.5">
@@ -94,19 +95,19 @@ export function SurveyAnswersSummary({ appointments }: { appointments: OwnerAppo
   if (withAnswers.length === 0) return null;
   return (
     <div>
-      <SectionLabel className="mb-1">Survey answers</SectionLabel>
+      <SectionLabel className="mb-1">{t('o.surveyAnswers')}</SectionLabel>
       <ul className="space-y-3 pt-1">
         {withAnswers.map((a) => (
           <li key={a.id} className="rounded-xl border border-hud-border bg-card-bg p-3">
             <div className="mb-1.5 text-[12px] font-semibold text-text-dimmed">
-              {formatDateShort(a.startAt)} · {a.serviceName ?? 'Time only'}
+              {formatDateShort(a.startAt)} · {a.serviceName ?? t('o.timeOnly')}
             </div>
             <dl className="space-y-1.5">
               {a.answers.map((answer) => (
                 <div key={answer.questionId}>
                   <dt className="text-[12px] text-text-dimmed">{answer.label}</dt>
                   <dd className="whitespace-pre-wrap text-[14px] font-semibold">
-                    {Array.isArray(answer.answer) ? answer.answer.join(', ') : typeof answer.answer === 'boolean' ? (answer.answer ? 'Yes' : 'No') : String(answer.answer)}
+                    {Array.isArray(answer.answer) ? answer.answer.join(', ') : typeof answer.answer === 'boolean' ? (answer.answer ? t('o.yes') : t('o.no')) : String(answer.answer)}
                   </dd>
                 </div>
               ))}

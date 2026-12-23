@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useAsync } from '../hooks/useAsync';
 import { errorMessage } from '../lib/errors';
 import { supabase } from '../lib/supabase';
+import { t } from '../i18n';
 
 /**
  * Where an invitation email leads. The invited person signs in (Google, or a sign-in link sent to their email, which
@@ -31,7 +32,7 @@ export default function InvitePage() {
     const { error: authError } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: back } });
     setBusy(false);
     if (authError) setError(authError.message);
-    else setNotice('Check your inbox: the sign-in link brings you back here.');
+    else setNotice(t('o.checkYourInboxTheSign'));
   };
 
   const google = async () => {
@@ -64,30 +65,30 @@ export default function InvitePage() {
             <>
               <span className="material-symbols-outlined text-[36px] text-brand">mail</span>
               <h1 className="mt-2 font-display text-2xl font-extrabold">{invitation.data.businessName}</h1>
-              <p className="mt-1 text-[14px] text-text-dimmed">You are invited to run this business's online booking.</p>
+              <p className="mt-1 text-[14px] text-text-dimmed">{t('o.youAreInvitedToRun')}</p>
 
               {isAuthenticated ? (
                 <div className="mt-6 space-y-3">
                   <p className="text-[14px]">
-                    Signed in as <span className="font-semibold">{user?.email}</span>.
+                    {t('o.signedInAs')}{' '}<span className="font-semibold">{user?.email}</span>.
                   </p>
                   <Button block disabled={busy} onClick={accept}>
-                    {busy ? 'Accepting…' : 'Accept and open my panel'}
+                    {busy ? t('o.accepting') : t('o.acceptAndOpenMyPanel')}
                   </Button>
                   <Button block variant="ghost" onClick={logout}>
-                    Use another account
+                    {t('o.useAnotherAccount')}
                   </Button>
                 </div>
               ) : (
                 <div className="mt-6 space-y-4">
-                  <p className="text-[13px] text-text-dimmed">Sign in with the email address the invitation was sent to.</p>
+                  <p className="text-[13px] text-text-dimmed">{t('o.signInWithTheEmail')}</p>
                   <Button block variant="soft" onClick={google}>
-                    Continue with Google
+                    {t('o.continueWithGoogle')}
                   </Button>
                   <form onSubmit={sendLink} className="space-y-3">
                     <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
                     <Button type="submit" block disabled={busy}>
-                      {busy ? 'Sending…' : 'Email me a sign-in link'}
+                      {busy ? t('o.sending') : t('o.emailMeASignIn')}
                     </Button>
                   </form>
                   {notice && <p className="text-[13px] font-semibold text-emerald-500">{notice}</p>}

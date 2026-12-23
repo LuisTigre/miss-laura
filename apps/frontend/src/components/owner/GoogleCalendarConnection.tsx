@@ -8,14 +8,15 @@ import { confirmDialog } from '../Shared/confirmDialog';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
 import { inputClass } from '../ui/classes';
+import { t, lazy } from '../../i18n';
 
-const REASONS: Record<string, string> = {
-  denied: 'You did not allow access in Google, so nothing was connected.',
-  calendar_permission: 'Google did not give access to your calendar. Connect again and leave the calendar box ticked.',
-  expired: 'The connection took too long or was started elsewhere. Please try again.',
-  exchange: 'Google did not finish the connection. Please try again.',
-  google: 'Google did not finish the connection. Please try again.',
-};
+const REASONS: Record<string, string> = lazy({
+  denied: 'o.youDidNotAllowAccess',
+  calendar_permission: 'o.googleDidNotGiveAccess',
+  expired: 'o.theConnectionTookTooLong',
+  exchange: 'o.googleDidNotFinishThe',
+  google: 'o.googleDidNotFinishThe',
+});
 
 /**
  * Connects the owner's own Google account, so appointments go to their calendar. Google sends the browser back here
@@ -43,7 +44,7 @@ export default function GoogleCalendarConnection({ serviceAccountEmail, serverCa
     if (!result) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setNote(result === 'connected'
-      ? { ok: true, text: 'Google Calendar is connected. New, moved and cancelled bookings will go to your calendar.' }
+      ? { ok: true, text: t('o.googleCalendarIsConnectedNew') }
       : { ok: false, text: REASONS[params.get('reason') ?? ''] ?? REASONS.google });
     setParams({ tab: 'notifications' }, { replace: true });
     if (result === 'connected') onChange();
@@ -73,7 +74,7 @@ export default function GoogleCalendarConnection({ serviceAccountEmail, serverCa
     setNote(null);
     try {
       setStatus(await chooseGoogleCalendar(id, picked?.name ?? id));
-      setNote({ ok: true, text: 'New bookings will go to this calendar. Use "Add upcoming appointments" to copy the ones already booked.' });
+      setNote({ ok: true, text: t('o.newBookingsWillGoTo') });
       onChange();
     } catch (err) {
       setNote({ ok: false, text: errorMessage(err) });
@@ -84,9 +85,9 @@ export default function GoogleCalendarConnection({ serviceAccountEmail, serverCa
 
   const disconnect = async () => {
     const ok = await confirmDialog({
-      title: 'Disconnect Google Calendar?',
-      message: 'New bookings will no longer go to your calendar. Events already there stay.',
-      confirmLabel: 'Disconnect',
+      title: t('o.disconnectGoogleCalendar'),
+      message: t('o.newBookingsWillNoLonger'),
+      confirmLabel: t('o.disconnect'),
     });
     if (!ok) return;
     setBusy(true);
@@ -114,9 +115,8 @@ export default function GoogleCalendarConnection({ serviceAccountEmail, serverCa
       <div className="space-y-2">
         {serviceAccountEmail && (
           <p className="text-[12px] text-text-dimmed">
-            In Google Calendar, share <span className="font-semibold text-text-main">{serverCalendarId}</span> with{' '}
-            <code className="break-all rounded bg-sunken px-1.5 py-0.5 text-[12px] text-text-main">{serviceAccountEmail}</code> and allow it to
-            make changes to events.
+            {t('o.inGoogleCalendarShare')}{' '}<span className="font-semibold text-text-main">{serverCalendarId}</span> with{' '}
+            <code className="break-all rounded bg-sunken px-1.5 py-0.5 text-[12px] text-text-main">{serviceAccountEmail}</code>{' '}{t('o.andAllowItToMake')}
           </p>
         )}
         {noteLine}
@@ -128,11 +128,11 @@ export default function GoogleCalendarConnection({ serviceAccountEmail, serverCa
     return (
       <div className="space-y-3 rounded-2xl border border-hud-border bg-card-bg p-4">
         <p className="text-[13px] text-text-dimmed">
-          Connect the Google account whose calendar should get your bookings. Google asks you once to allow it.
-          {serviceAccountEmail && ' Until then, bookings keep going to the calendar shared with the server.'}
+          {t('o.connectTheGoogleAccountWhose')}
+          {serviceAccountEmail && t('o.untilThenBookingsKeepGoing')}
         </p>
         <Button small disabled={busy} onClick={connect}>
-          {busy ? 'Opening Google…' : 'Connect Google Calendar'}
+          {busy ? t('o.openingGoogle') : t('o.connectGoogleCalendar')}
         </Button>
         {noteLine}
       </div>
@@ -145,18 +145,18 @@ export default function GoogleCalendarConnection({ serviceAccountEmail, serverCa
   return (
     <div className="space-y-3 rounded-2xl border border-hud-border bg-card-bg p-4">
       <div className="text-[13px]">
-        <div className="font-bold">Connected as {status.email}</div>
+        <div className="font-bold">{t('o.connectedAs')}{' '}{status.email}</div>
         {status.needsReconnect ? (
-          <div className="mt-1 font-semibold text-warning">Google stopped accepting the permission, so bookings are not reaching your calendar. Connect again.</div>
+          <div className="mt-1 font-semibold text-warning">{t('o.googleStoppedAcceptingThePermission')}</div>
         ) : (
-          <div className="text-text-dimmed">Bookings go to {status.calendarName ?? 'your main calendar'}.</div>
+          <div className="text-text-dimmed">{t('o.bookingsGoTo')}{' '}{status.calendarName ?? t('o.yourMainCalendar')}.</div>
         )}
       </div>
       {!status.needsReconnect && (
-        <Field label="Calendar">
+        <Field label={t('o.calendar')}>
           <select className={inputClass} disabled={busy || !calendars} value={selected} onChange={(e) => choose(e.target.value)}>
-            {!calendars && <option value={selected}>Loading your calendars…</option>}
-            {calendars && !options.some((c) => c.id === selected) && <option value={selected}>{status.calendarName ?? 'Main calendar'}</option>}
+            {!calendars && <option value={selected}>{t('o.loadingYourCalendars')}</option>}
+            {calendars && !options.some((c) => c.id === selected) && <option value={selected}>{status.calendarName ?? t('o.mainCalendar')}</option>}
             {options.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -169,11 +169,11 @@ export default function GoogleCalendarConnection({ serviceAccountEmail, serverCa
       <div className="flex flex-wrap gap-3">
         {status.needsReconnect && (
           <Button small disabled={busy} onClick={connect}>
-            Reconnect
+            {t('o.reconnect')}
           </Button>
         )}
         <Button small variant="soft" disabled={busy} onClick={disconnect}>
-          Disconnect
+          {t('o.disconnect')}
         </Button>
       </div>
       {noteLine}

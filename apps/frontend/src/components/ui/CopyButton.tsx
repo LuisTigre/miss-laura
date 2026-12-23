@@ -17,7 +17,7 @@ export default function CopyButton({ text, label = t('common.copyLink'), small =
       }}
     >
       <span className="material-symbols-outlined text-[16px] leading-none">{copied ? 'check' : 'content_copy'}</span>
-      {copied ? 'Copied' : label}
+      {copied ? t('o.copied') : label}
     </Button>
   );
 }

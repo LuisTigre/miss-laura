@@ -2,6 +2,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useHeaderActionValue } from '../contexts/HeaderActionsContext';
 import { useTheme } from '../hooks/useTheme';
 import { useMe } from '../contexts/MeContext';
+import { t } from '../i18n';
+import LanguageSwitcher from './ui/LanguageSwitcher';
 
 /** Top bar: desktop shows the brand and account actions, mobile shows the page title. The page's "+" action sits on the right. */
 export default function Header({ title }: { title: string }) {
@@ -38,17 +40,18 @@ export default function Header({ title }: { title: string }) {
             <span className="hidden text-[13px] font-bold md:inline">{action.label}</span>
           </button>
         )}
+        <LanguageSwitcher />
         <button
           onClick={toggleTheme}
           className="rounded-lg p-2 text-text-dimmed hover:text-text-main hover:bg-hover"
-          aria-label="Toggle theme"
+          aria-label={t('o.toggleTheme')}
         >
           <span className="material-symbols-outlined text-[20px]">{theme === 'light' ? 'dark_mode' : 'light_mode'}</span>
         </button>
         <button
           onClick={logout}
           className="rounded-lg p-2 text-text-dimmed hover:text-text-main hover:bg-hover"
-          aria-label="Sign out"
+          aria-label={t('o.signOut')}
         >
           <span className="material-symbols-outlined text-[20px]">logout</span>
         </button>

@@ -8,6 +8,7 @@ import EmptyState from '../../ui/EmptyState';
 import ErrorNotice from '../../ui/ErrorNotice';
 import Spinner from '../../ui/Spinner';
 import SegmentSheet from './SegmentSheet';
+import { t } from '../../../i18n';
 
 /** Campaigns tab: saved segments with a live count of who matches and who agreed to marketing. */
 export default function CampaignsTab() {
@@ -27,19 +28,19 @@ export default function CampaignsTab() {
     <div className="mx-auto w-full max-w-5xl">
       <div className="flex items-start gap-3 px-4 py-4">
         <p className="min-w-0 flex-1 text-[13px] text-text-dimmed">
-          A segment is a saved set of filters. The counts update as clients book. A campaign list only includes clients who agreed to hear from you.
+          {t('o.aSegmentIsASaved')}
         </p>
         <Button small onClick={() => setEditing('new')}>
           <span className="material-symbols-outlined text-[18px]">add</span>
-          New segment
+          {t('o.newSegment')}
         </Button>
       </div>
 
       {segments.error && <ErrorNotice message={segments.error} onRetry={segments.reload} />}
       {segments.loading && !segments.data && <Spinner />}
       {segments.data && segments.data.length === 0 && (
-        <EmptyState icon="campaign" title="No segments yet">
-          Set filters on the Clients tab and choose “Save as segment”, or start one here.
+        <EmptyState icon="campaign" title={t('o.noSegmentsYet')}>
+          {t('o.setFiltersOnTheClients')}
         </EmptyState>
       )}
       <ul className="border-t border-hud-border">
@@ -62,7 +63,7 @@ export default function CampaignsTab() {
 
       <div className="mx-4 mt-6 flex items-start gap-3 rounded-2xl border border-dashed border-hud-border px-4 py-3.5 text-[13px] text-text-dimmed">
         <span className="material-symbols-outlined text-[20px]">mail</span>
-        <p>Sending messages from here comes later. For now, download a campaign list and send it from your own email or messaging tool.</p>
+        <p>{t('o.sendingMessagesFromHereComes')}</p>
       </div>
 
       {editing && (

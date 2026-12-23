@@ -11,6 +11,7 @@ import SectionLabel from '../ui/SectionLabel';
 import TimeField from '../ui/TimeField';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 interface Props {
   staff?: StaffMember;
@@ -47,11 +48,11 @@ export default function StaffSheet({ staff, nextSortOrder, services, onClose, on
     setHours((list) => list.map((h) => (h.dayOfWeek === day ? { ...h, [key]: value } : h)));
 
   const save = async () => {
-    if (!name.trim()) return setError('Please enter a name.');
-    if (!allServices && serviceIds.length === 0) return setError('Choose at least one service, or let them do every service.');
+    if (!name.trim()) return setError(t('o.pleaseEnterAName'));
+    if (!allServices && serviceIds.length === 0) return setError(t('o.chooseAtLeastOneService'));
     const chosenHours = ownHours ? hours : [];
-    if (ownHours && chosenHours.length === 0) return setError('Choose at least one working day, or let them follow the business hours.');
-    if (chosenHours.some((h) => h.endTime <= h.startTime)) return setError('Each working day must end after it starts.');
+    if (ownHours && chosenHours.length === 0) return setError(t('o.chooseAtLeastOneWorking'));
+    if (chosenHours.some((h) => h.endTime <= h.startTime)) return setError(t('o.eachWorkingDayMustEnd'));
     const input: StaffInput = {
       name: name.trim(),
       color,
@@ -87,27 +88,27 @@ export default function StaffSheet({ staff, nextSortOrder, services, onClose, on
 
   return (
     <StackSheet
-      title={staff ? staff.name : 'New staff member'}
+      title={staff ? staff.name : t('o.newStaffMember')}
       onClose={onClose}
       actions={
         <Button small disabled={busy} onClick={save}>
-          Save
+          {t('o.save')}
         </Button>
       }
     >
       <div className="space-y-5 p-4">
         {error && <ErrorNotice message={error} />}
-        <Field label="Name">
-          <input className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ana" />
+        <Field label={t('o.name')}>
+          <input className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder={t('o.eGAna')} />
         </Field>
         <div>
-          <SectionLabel className="mb-2">Color in the calendar</SectionLabel>
+          <SectionLabel className="mb-2">{t('o.colorInTheCalendar')}</SectionLabel>
           <div className="flex flex-wrap gap-2.5">
             {STAFF_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
-                aria-label={`Color ${c}`}
+                aria-label={t('o.colorC', { c })}
                 aria-pressed={c === color}
                 onClick={() => setColor(c)}
                 className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-[var(--bg-elevated)] ${c === color ? 'ring-2 ring-text-main' : ''}`}
@@ -118,17 +119,17 @@ export default function StaffSheet({ staff, nextSortOrder, services, onClose, on
         </div>
         <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
           <div>
-            <div className="text-[14px] font-semibold">Takes bookings</div>
-            <div className="text-[12px] text-text-dimmed">Turned off, they get no new bookings and clients cannot choose them.</div>
+            <div className="text-[14px] font-semibold">{t('o.takesBookings')}</div>
+            <div className="text-[12px] text-text-dimmed">{t('o.turnedOffTheyGetNo')}</div>
           </div>
-          <Toggle checked={active} onChange={setActive} label="Takes bookings" />
+          <Toggle checked={active} onChange={setActive} label={t('o.takesBookings')} />
         </div>
 
         <div>
-          <SectionLabel className="mb-2">Services</SectionLabel>
+          <SectionLabel className="mb-2">{t('o.services')}</SectionLabel>
           <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
-            <div className="text-[14px] font-semibold">Every service</div>
-            <Toggle checked={allServices} onChange={setAllServices} label="Every service" />
+            <div className="text-[14px] font-semibold">{t('o.everyService')}</div>
+            <Toggle checked={allServices} onChange={setAllServices} label={t('o.everyService')} />
           </div>
           {!allServices && (
             <ul className="mt-2 space-y-1">
@@ -146,13 +147,13 @@ export default function StaffSheet({ staff, nextSortOrder, services, onClose, on
         </div>
 
         <div>
-          <SectionLabel className="mb-2">Working hours</SectionLabel>
+          <SectionLabel className="mb-2">{t('o.workingHours')}</SectionLabel>
           <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
             <div>
-              <div className="text-[14px] font-semibold">Own hours</div>
-              <div className="text-[12px] text-text-dimmed">Off: they work whenever the business takes bookings.</div>
+              <div className="text-[14px] font-semibold">{t('o.ownHours')}</div>
+              <div className="text-[12px] text-text-dimmed">{t('o.offTheyWorkWheneverThe')}</div>
             </div>
-            <Toggle checked={ownHours} onChange={setOwnHours} label="Own hours" />
+            <Toggle checked={ownHours} onChange={setOwnHours} label={t('o.ownHours')} />
           </div>
           {ownHours && (
             <ul className="mt-2 space-y-1">
@@ -172,7 +173,7 @@ export default function StaffSheet({ staff, nextSortOrder, services, onClose, on
                         <TimeField bare value={h.endTime} onChange={(v) => setTime(n, 'endTime', v)} label={`${day} end`} />
                       </span>
                     ) : (
-                      <span className="text-[13px] text-text-dimmed">Off</span>
+                      <span className="text-[13px] text-text-dimmed">{t('o.off')}</span>
                     )}
                   </li>
                 );
@@ -180,13 +181,13 @@ export default function StaffSheet({ staff, nextSortOrder, services, onClose, on
             </ul>
           )}
           <p className="mt-2 text-[12px] text-text-dimmed">
-            Clients only see times inside both the business's slots and these hours. You can still book them at any time yourself.
+            {t('o.clientsOnlySeeTimesInside')}
           </p>
         </div>
 
         {staff && (
           <Button variant="danger" block disabled={busy} onClick={remove}>
-            Remove {staff.name}
+            {t('o.remove')}{' '}{staff.name}
           </Button>
         )}
       </div>

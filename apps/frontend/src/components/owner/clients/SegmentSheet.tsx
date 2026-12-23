@@ -12,6 +12,7 @@ import SectionLabel from '../../ui/SectionLabel';
 import { inputClass } from '../../ui/classes';
 import ClientFilters from './ClientFilters';
 import { useLoyaltyEnabled } from '../../../hooks/useLoyaltyEnabled';
+import { t } from '../../../i18n';
 
 interface SegmentSheetProps {
   /** Editing this segment; a new one when absent. */
@@ -49,7 +50,7 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
   const dirty = !segment || JSON.stringify(filter) !== JSON.stringify(segment.filter);
 
   const save = async () => {
-    if (!name.trim()) return setError('Give the segment a name.');
+    if (!name.trim()) return setError(t('o.giveTheSegmentAName'));
     setBusy(true);
     setError(null);
     try {
@@ -64,7 +65,7 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
 
   const remove = async () => {
     if (!segment) return;
-    if (!(await confirmDialog({ title: `Delete “${segment.name}”?`, message: 'Only the saved filter is deleted. No clients are touched.' }))) return;
+    if (!(await confirmDialog({ title: t('o.deleteName3', { name: segment.name }), message: t('o.onlyTheSavedFilterIs') }))) return;
     setBusy(true);
     try {
       await deleteSegment(segment.id);
@@ -82,7 +83,7 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
     try {
       const { fileName } =
         segment && !dirty ? await exportSegment(segment.id, purpose) : await exportClients(filter, '', purpose);
-      setNotice(purpose === 'CAMPAIGN' ? `Saved ${fileName} with the clients who agreed to hear from you.` : `Saved ${fileName}. This list is for your own records, not for marketing.`);
+      setNotice(purpose === 'CAMPAIGN' ? t('o.savedFilenameWithTheClients', { fileName }) : t('o.savedFilenameThisListIs', { fileName }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -95,21 +96,21 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
   const shown = people.data?.slice(0, PREVIEW_ROWS) ?? [];
 
   return (
-    <StackSheet title={segment ? 'Edit segment' : 'New segment'} subtitle={segment?.name} onClose={onClose}>
+    <StackSheet title={segment ? t('o.editSegment') : t('o.newSegment')} subtitle={segment?.name} onClose={onClose}>
       <div className="space-y-5 px-4 pb-6 pt-4">
-        <Field label="Name">
-          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Knotless, not seen for 3 months" autoFocus={!segment} />
+        <Field label={t('o.name')}>
+          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={t('o.eGKnotlessNotSeen')} autoFocus={!segment} />
         </Field>
 
-        <section aria-label="Who matches" className="rounded-2xl border border-hud-border bg-card-bg p-4">
+        <section aria-label={t('o.whoMatches')} className="rounded-2xl border border-hud-border bg-card-bg p-4">
           <div className="flex items-end gap-6" aria-live="polite">
             <div>
               <div className="font-display text-[28px] font-bold leading-none">{everyone ?? '…'}</div>
-              <div className="mt-1 text-[12px] text-text-dimmed">{everyone === 1 ? 'client matches' : 'clients match'}</div>
+              <div className="mt-1 text-[12px] text-text-dimmed">{everyone === 1 ? t('o.clientMatches') : t('o.clientsMatch')}</div>
             </div>
             <div>
               <div className="font-display text-[28px] font-bold leading-none text-success">{agreed ?? '…'}</div>
-              <div className="mt-1 text-[12px] text-text-dimmed">agreed to marketing</div>
+              <div className="mt-1 text-[12px] text-text-dimmed">{t('o.agreedToMarketing2')}</div>
             </div>
           </div>
           {shown.length > 0 && (
@@ -117,7 +118,7 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
               {shown.map((row) => (
                 <li key={row.id} className="flex items-center gap-1.5">
                   <span className="truncate">{row.fullName}</span>
-                  {row.marketingConsent && <span className="material-symbols-outlined text-[15px] text-success" aria-label="Agreed to marketing">campaign</span>}
+                  {row.marketingConsent && <span className="material-symbols-outlined text-[15px] text-success" aria-label={t('o.agreedToMarketing')}>campaign</span>}
                 </li>
               ))}
               {people.data && people.data.length > PREVIEW_ROWS && <li className="text-text-dimmed">and {people.data.length - PREVIEW_ROWS} more</li>}
@@ -127,19 +128,19 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
 
         <ClientFilters draft={draft} onChange={setDraft} services={services} groups={groups} loyaltyEnabled={loyaltyEnabled || draft.minPoints !== '' || draft.maxPoints !== ''} />
 
-        <section aria-label="Downloads" className="space-y-2">
-          <SectionLabel>Download</SectionLabel>
+        <section aria-label={t('o.downloads')} className="space-y-2">
+          <SectionLabel>{t('o.download')}</SectionLabel>
           <Button block disabled={busy || !agreed} onClick={() => download('CAMPAIGN')}>
             <span className="material-symbols-outlined text-[20px]">campaign</span>
-            Campaign list ({agreed ?? 0} who agreed)
+            {t('o.campaignList')}{agreed ?? 0}{' '}{t('o.whoAgreed')}
           </Button>
           <Button block variant="soft" disabled={busy || !everyone} onClick={() => download('RECORDS')}>
             <span className="material-symbols-outlined text-[20px]">download</span>
-            Everyone, for my records ({everyone ?? 0})
+            {t('o.everyoneForMyRecords')}{everyone ?? 0})
           </Button>
           <p className="text-[12px] text-text-dimmed">
-            The campaign list never includes clients who did not agree. The records list is not for marketing.
-            {segment && dirty ? ' Your unsaved filters are used.' : ''}
+            {t('o.theCampaignListNeverIncludes')}
+            {segment && dirty ? t('o.yourUnsavedFiltersAreUsed') : ''}
           </p>
         </section>
 
@@ -151,10 +152,10 @@ export default function SegmentSheet({ segment, initialDraft, services, groups, 
         )}
         <div className="flex gap-2">
           <Button className="flex-1" disabled={busy} onClick={save}>
-            {segment ? 'Save changes' : 'Save segment'}
+            {segment ? t('o.saveChanges') : t('o.saveSegment')}
           </Button>
           {segment && (
-            <Button variant="danger" disabled={busy} onClick={remove} aria-label="Delete segment">
+            <Button variant="danger" disabled={busy} onClick={remove} aria-label={t('o.deleteSegment')}>
               <span className="material-symbols-outlined text-[20px]">delete</span>
             </Button>
           )}

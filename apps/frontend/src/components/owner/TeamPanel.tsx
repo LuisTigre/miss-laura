@@ -8,6 +8,7 @@ import EmptyState from '../ui/EmptyState';
 import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
 import StaffSheet from './StaffSheet';
+import { t } from '../../i18n';
 
 /** Settings > Team: the staff members. With none, the business works as one person, one client at a time. */
 export default function TeamPanel() {
@@ -18,25 +19,24 @@ export default function TeamPanel() {
   const serviceName = new Map((services.data ?? []).map((s) => [s.id, s.name]));
 
   const servicesText = (m: StaffMember) =>
-    m.allServices ? 'Every service' : m.serviceIds.map((id) => serviceName.get(id)).filter(Boolean).join(', ') || 'No services';
+    m.allServices ? t('o.everyService') : m.serviceIds.map((id) => serviceName.get(id)).filter(Boolean).join(', ') || t('o.noServices');
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-4 pb-8">
       <div className="mb-3 flex items-start justify-between gap-3">
         <p className="text-[13px] text-text-dimmed">
-          With a team, you can take one client per free staff member at the same time. Each group or link decides whether the client picks who, or
-          someone is assigned.
+          {t('o.withATeamYouCan')}
         </p>
         <Button small className="shrink-0" onClick={() => setEditing('new')}>
           <span className="material-symbols-outlined text-[18px]">add</span>
-          Add
+          {t('o.add')}
         </Button>
       </div>
       {staff.error && <ErrorNotice message={staff.error} onRetry={staff.reload} />}
       {staff.loading && !staff.data && <Spinner />}
       {staff.data && list.length === 0 && (
-        <EmptyState icon="groups" title="Just you for now">
-          Add staff members to take several clients at the same time.
+        <EmptyState icon="groups" title={t('o.justYouForNow')}>
+          {t('o.addStaffMembersToTake')}
         </EmptyState>
       )}
       <ul className="space-y-2">
@@ -48,7 +48,7 @@ export default function TeamPanel() {
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: m.color }} />
                   <span className="truncate text-[15px] font-semibold">{m.name}</span>
                 </span>
-                {!m.active && <span className="shrink-0 rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">Turned off</span>}
+                {!m.active && <span className="shrink-0 rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">{t('o.turnedOff2')}</span>}
               </span>
               <span className="mt-0.5 block truncate text-[12px] text-text-dimmed">{servicesText(m)}</span>
               <span className="mt-0.5 block truncate text-[12px] text-text-dimmed">{hoursSummary(m.hours)}</span>

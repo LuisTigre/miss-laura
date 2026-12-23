@@ -27,6 +27,7 @@ import {
   weekStart,
   type DayKey,
 } from '../../lib/time';
+import { t } from '../../i18n';
 
 type View = 'day' | 'week' | 'month';
 
@@ -80,7 +81,7 @@ export default function CalendarPage() {
     return { appointments: appointments.filter((a) => a.status !== 'CANCELLED'), blocks, groups, calendars };
   }, `calendar:${first}:${last}`);
 
-  useHeaderAction('New appointment', () => setSheet({ kind: 'new' }));
+  useHeaderAction(t('o.newAppointment'), () => setSheet({ kind: 'new' }));
 
   const groups = useMemo(() => data.data?.groups ?? [], [data.data]);
   const colorOf = useMemo(() => {
@@ -119,7 +120,7 @@ export default function CalendarPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Previous"
+            aria-label={t('o.previous')}
             onClick={() => step(-1)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-text-main hover:bg-hover"
           >
@@ -127,7 +128,7 @@ export default function CalendarPage() {
           </button>
           <button
             type="button"
-            aria-label="Next"
+            aria-label={t('o.next')}
             onClick={() => step(1)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-text-main hover:bg-hover"
           >
@@ -141,18 +142,18 @@ export default function CalendarPage() {
             onClick={() => setAnchor(todayKey())}
             className="rounded-full border border-hud-border px-3 py-1.5 text-[12px] font-bold text-text-main hover:bg-hover"
           >
-            Today
+            {t('o.today')}
           </button>
         </div>
         <div className="mt-2">
           <Segmented
-            label="Calendar view"
+            label={t('o.calendarView')}
             value={view}
             onChange={setView}
             options={[
-              { value: 'day', label: 'Day' },
-              { value: 'week', label: 'Week' },
-              { value: 'month', label: 'Month' },
+              { value: 'day', label: t('o.day') },
+              { value: 'week', label: t('o.week') },
+              { value: 'month', label: t('o.month') },
             ]}
           />
         </div>
@@ -160,11 +161,11 @@ export default function CalendarPage() {
           <div className="mt-2">
             <Chips
               small
-              label="Group"
+              label={t('o.group')}
               value={groupFilter}
               onChange={setGroupFilter}
               options={[
-                { value: 'all', label: 'All groups' },
+                { value: 'all', label: t('o.allGroups') },
                 ...groups.map((g) => ({ value: g.id, label: g.name, color: g.color })),
               ]}
             />
@@ -200,7 +201,7 @@ export default function CalendarPage() {
       {sheet?.kind === 'choose' && (
         <StackSheet
           title={`${formatDay(sheet.day, 'EEE d MMM')}, ${minutesToTime(sheet.minutes)}`}
-          subtitle="What would you like to add?"
+          subtitle={t('o.whatWouldYouLikeTo')}
           onClose={close}
         >
           <div className="grid gap-3 px-4 pt-4">
@@ -211,8 +212,8 @@ export default function CalendarPage() {
             >
               <span className="material-symbols-outlined text-[26px] text-brand">event_available</span>
               <span>
-                <span className="block text-[15px] font-bold">New appointment</span>
-                <span className="block text-[12px] text-text-dimmed">Book a client at this time</span>
+                <span className="block text-[15px] font-bold">{t('o.newAppointment')}</span>
+                <span className="block text-[12px] text-text-dimmed">{t('o.bookAClientAtThis')}</span>
               </span>
             </button>
             <button
@@ -222,8 +223,8 @@ export default function CalendarPage() {
             >
               <span className="material-symbols-outlined text-[26px] text-brand">event_busy</span>
               <span>
-                <span className="block text-[15px] font-bold">Block time</span>
-                <span className="block text-[12px] text-text-dimmed">Time off: clients cannot book it</span>
+                <span className="block text-[15px] font-bold">{t('o.blockTime')}</span>
+                <span className="block text-[12px] text-text-dimmed">{t('o.timeOffClientsCannotBook')}</span>
               </span>
             </button>
           </div>

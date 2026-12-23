@@ -12,11 +12,12 @@ import SectionLabel from '../ui/SectionLabel';
 import Segmented from '../ui/Segmented';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
+import { t as tr, lazy } from '../../i18n';
 
-const POSITION_OPTIONS: { value: SurveyPosition; label: string }[] = [
-  { value: 'BEFORE_TIME', label: 'Before the time' },
-  { value: 'AFTER_TIME', label: 'After the time' },
-];
+const POSITION_OPTIONS: { value: SurveyPosition; label: string }[] = lazy([
+  { value: 'BEFORE_TIME', label: 'o.beforeTheTime' },
+  { value: 'AFTER_TIME', label: 'o.afterTheTime' },
+]);
 
 const DATE_MODE_OPTIONS = (Object.keys(DATE_MODE_LABEL) as DateMode[]).map((value) => ({ value, label: DATE_MODE_LABEL[value] }));
 
@@ -80,28 +81,28 @@ function QuestionCard({
   onRemove: () => void;
 }) {
   const controlling = earlier.find((e) => e.id === q.showIfQuestionId);
-  const answerChoices = !controlling ? [] : controlling.type === 'YES_NO' ? ['Yes', 'No'] : HAS_OPTIONS.has(controlling.type) ? optionsOf(controlling) : null;
+  const answerChoices = !controlling ? [] : controlling.type === 'YES_NO' ? [tr('o.yes'), tr('o.no')] : HAS_OPTIONS.has(controlling.type) ? optionsOf(controlling) : null;
   return (
     <li className={`rounded-2xl border border-hud-border bg-card-bg p-3.5 ${q.active ? '' : 'opacity-60'}`}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="text-[12px] font-bold text-text-dimmed">Question {index + 1}</span>
+        <span className="text-[12px] font-bold text-text-dimmed">{tr('o.question')}{' '}{index + 1}</span>
         <div className="flex items-center">
-          <button type="button" aria-label={`Move question ${index + 1} up`} disabled={index === 0} onClick={() => onMove(-1)} className="flex h-8 w-8 items-center justify-center rounded-full text-text-dimmed hover:bg-hover disabled:opacity-25">
+          <button type="button" aria-label={tr('o.moveQuestionValueUp', { value: index + 1 })} disabled={index === 0} onClick={() => onMove(-1)} className="flex h-8 w-8 items-center justify-center rounded-full text-text-dimmed hover:bg-hover disabled:opacity-25">
             <span className="material-symbols-outlined text-[20px]">arrow_upward</span>
           </button>
-          <button type="button" aria-label={`Move question ${index + 1} down`} disabled={index === total - 1} onClick={() => onMove(1)} className="flex h-8 w-8 items-center justify-center rounded-full text-text-dimmed hover:bg-hover disabled:opacity-25">
+          <button type="button" aria-label={tr('o.moveQuestionValueDown', { value: index + 1 })} disabled={index === total - 1} onClick={() => onMove(1)} className="flex h-8 w-8 items-center justify-center rounded-full text-text-dimmed hover:bg-hover disabled:opacity-25">
             <span className="material-symbols-outlined text-[20px]">arrow_downward</span>
           </button>
-          <button type="button" aria-label={`Remove question ${index + 1}`} onClick={onRemove} className="flex h-8 w-8 items-center justify-center rounded-full text-danger hover:bg-danger/10">
+          <button type="button" aria-label={tr('o.removeQuestionValue', { value: index + 1 })} onClick={onRemove} className="flex h-8 w-8 items-center justify-center rounded-full text-danger hover:bg-danger/10">
             <span className="material-symbols-outlined text-[20px]">delete</span>
           </button>
         </div>
       </div>
       <div className="space-y-3">
-        <Field label="Question">
-          <input className={inputClass} value={q.label} maxLength={200} placeholder="What is your hair length?" onChange={(e) => onChange({ ...q, label: e.target.value })} />
+        <Field label={tr('o.question')}>
+          <input className={inputClass} value={q.label} maxLength={200} placeholder={tr('o.whatIsYourHairLength')} onChange={(e) => onChange({ ...q, label: e.target.value })} />
         </Field>
-        <Field label="Answer type">
+        <Field label={tr('o.answerType')}>
           <select className={inputClass} value={q.type} onChange={(e) => onChange({ ...q, type: e.target.value as QuestionType })}>
             {(Object.keys(QUESTION_TYPE_LABEL) as QuestionType[]).map((t) => (
               <option key={t} value={t}>
@@ -111,10 +112,10 @@ function QuestionCard({
           </select>
         </Field>
         {HAS_OPTIONS.has(q.type) && (
-          <Field label="Choices" hint="Separate them with commas, at least two. For example: Short, Medium, Long">
+          <Field label={tr('o.choices')} hint={tr('o.separateThemWithCommasAt')}>
             <input
               className={inputClass}
-              placeholder="Short, Medium, Long"
+              placeholder={tr('o.shortMediumLong')}
               value={q.optionsText}
               onChange={(e) => onChange({ ...q, optionsText: e.target.value })}
             />
@@ -122,20 +123,20 @@ function QuestionCard({
         )}
         {q.type === 'NUMBER' && (
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Smallest answer" hint="Optional">
+            <Field label={tr('o.smallestAnswer')} hint={tr('o.optional')}>
               <input
                 className={inputClass}
                 inputMode="decimal"
-                placeholder="No limit"
+                placeholder={tr('o.noLimit2')}
                 value={q.numberMinText}
                 onChange={(e) => NUMBER_TYPING.test(e.target.value) && onChange({ ...q, numberMinText: e.target.value })}
               />
             </Field>
-            <Field label="Largest answer" hint="Optional">
+            <Field label={tr('o.largestAnswer')} hint={tr('o.optional')}>
               <input
                 className={inputClass}
                 inputMode="decimal"
-                placeholder="No limit"
+                placeholder={tr('o.noLimit2')}
                 value={q.numberMaxText}
                 onChange={(e) => NUMBER_TYPING.test(e.target.value) && onChange({ ...q, numberMaxText: e.target.value })}
               />
@@ -144,51 +145,51 @@ function QuestionCard({
         )}
         {q.type === 'DATE' && (
           <div>
-            <SectionLabel className="mb-1.5">The client picks</SectionLabel>
+            <SectionLabel className="mb-1.5">{tr('o.theClientPicks')}</SectionLabel>
             <Segmented
-              label={`Question ${index + 1} asks for`}
+              label={tr('o.questionValueAsksFor', { value: index + 1 })}
               value={q.dateMode ?? 'DATE'}
               options={DATE_MODE_OPTIONS}
               onChange={(mode) => onChange({ ...q, dateMode: mode })}
             />
           </div>
         )}
-        <Field label="Help text" hint="Optional, shown under the question.">
+        <Field label={tr('o.helpText')} hint={tr('o.optionalShownUnderTheQuestion')}>
           <input className={inputClass} value={q.helpText ?? ''} maxLength={400} onChange={(e) => onChange({ ...q, helpText: e.target.value || null })} />
         </Field>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[14px] font-semibold">Required</span>
-          <Toggle checked={q.required} onChange={(v) => onChange({ ...q, required: v })} label={`Question ${index + 1} is required`} />
+          <span className="text-[14px] font-semibold">{tr('o.required')}</span>
+          <Toggle checked={q.required} onChange={(v) => onChange({ ...q, required: v })} label={tr('o.questionValueIsRequired', { value: index + 1 })} />
         </div>
         <div className="flex items-center justify-between gap-3">
           <span>
-            <span className="block text-[14px] font-semibold">Asked in new bookings</span>
-            <span className="block text-[12px] text-text-dimmed">Off keeps past answers but stops asking.</span>
+            <span className="block text-[14px] font-semibold">{tr('o.askedInNewBookings')}</span>
+            <span className="block text-[12px] text-text-dimmed">{tr('o.offKeepsPastAnswersBut')}</span>
           </span>
-          <Toggle checked={q.active} onChange={(v) => onChange({ ...q, active: v })} label={`Question ${index + 1} is asked`} />
+          <Toggle checked={q.active} onChange={(v) => onChange({ ...q, active: v })} label={tr('o.questionValueIsAsked', { value: index + 1 })} />
         </div>
         {earlier.length > 0 && (
           <div className="rounded-xl bg-sunken p-3">
-            <Field label="Show only if">
+            <Field label={tr('o.showOnlyIf')}>
               <select
                 className={inputClass}
                 value={q.showIfQuestionId ?? ''}
                 onChange={(e) => onChange({ ...q, showIfQuestionId: e.target.value || null, showIfAnswer: null })}
               >
-                <option value="">Always show</option>
+                <option value="">{tr('o.alwaysShow')}</option>
                 {earlier.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {e.label.trim() || 'Untitled question'}
+                    {e.label.trim() || tr('o.untitledQuestion')}
                   </option>
                 ))}
               </select>
             </Field>
             {controlling && (
               <div className="mt-3">
-                <Field label="Is answered with">
+                <Field label={tr('o.isAnsweredWith')}>
                   {answerChoices ? (
                     <select className={inputClass} value={q.showIfAnswer ?? ''} onChange={(e) => onChange({ ...q, showIfAnswer: e.target.value || null })}>
-                      <option value="">Choose an answer</option>
+                      <option value="">{tr('o.chooseAnAnswer')}</option>
                       {answerChoices.map((c) => (
                         <option key={c} value={c}>
                           {c}
@@ -232,10 +233,10 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
     const saved = survey?.questions.some((s) => s.id === q.id);
     if (saved) {
       const ok = await confirmDialog({
-        title: 'Remove this question?',
-        message: 'If clients already answered it, it is only switched off: their answers stay on their bookings.',
-        confirmLabel: 'Remove question',
-        cancelLabel: 'Keep it',
+        title: tr('o.removeThisQuestion'),
+        message: tr('o.ifClientsAlreadyAnsweredIt'),
+        confirmLabel: tr('o.removeQuestion'),
+        cancelLabel: tr('o.keepIt'),
       });
       if (!ok) return;
     }
@@ -247,7 +248,7 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
       .filter((q) => q.active)
       .map((q) => ({
         id: q.id,
-        label: q.label.trim() || 'Untitled question',
+        label: q.label.trim() || tr('o.untitledQuestion'),
         helpText: q.helpText,
         type: q.type,
         options: optionsOf(q),
@@ -262,18 +263,18 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
   }, [questions, intro]);
 
   const save = async () => {
-    if (!name.trim()) return setError('Please give the survey a name.');
+    if (!name.trim()) return setError(tr('o.pleaseGiveTheSurveyA'));
     for (const [i, q] of questions.entries()) {
-      if (!q.label.trim()) return setError(`Question ${i + 1} needs some text.`);
-      if (HAS_OPTIONS.has(q.type) && optionsOf(q).length < 2) return setError(`Question ${i + 1} needs at least two different choices.`);
-      if (q.showIfQuestionId && !q.showIfAnswer) return setError(`Question ${i + 1}: choose the answer that shows it.`);
+      if (!q.label.trim()) return setError(tr('o.questionValueNeedsSomeText', { value: i + 1 }));
+      if (HAS_OPTIONS.has(q.type) && optionsOf(q).length < 2) return setError(tr('o.questionValueNeedsAtLeast', { value: i + 1 }));
+      if (q.showIfQuestionId && !q.showIfAnswer) return setError(tr('o.questionValueChooseTheAnswer', { value: i + 1 }));
       if (q.type === 'NUMBER') {
         const min = parseNumber(q.numberMinText);
         const max = parseNumber(q.numberMaxText);
         if ((q.numberMinText.trim() && min === null) || (q.numberMaxText.trim() && max === null)) {
-          return setError(`Question ${i + 1}: the smallest and largest answers must be numbers.`);
+          return setError(tr('o.questionValueTheSmallestAnd', { value: i + 1 }));
         }
-        if (min !== null && max !== null && min > max) return setError(`Question ${i + 1}: the smallest answer is bigger than the largest.`);
+        if (min !== null && max !== null && min > max) return setError(tr('o.questionValueTheSmallestAnswer', { value: i + 1 }));
       }
     }
     setBusy(true);
@@ -323,10 +324,10 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
   const remove_ = async () => {
     if (!survey) return;
     const ok = await confirmDialog({
-      title: `Delete "${survey.name}"?`,
-      message: 'This cannot be undone. A survey that a group, link or client still uses cannot be deleted.',
-      confirmLabel: 'Delete survey',
-      cancelLabel: 'Keep it',
+      title: tr('o.deleteName2', { name: survey.name }),
+      message: tr('o.thisCannotBeUndoneA'),
+      confirmLabel: tr('o.deleteSurvey'),
+      cancelLabel: tr('o.keepIt'),
     });
     if (!ok) return;
     setBusy(true);
@@ -340,31 +341,31 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
   };
 
   const usedBy = survey?.usedBy;
-  const usedList = usedBy ? [...usedBy.groups.map((g) => `Group ${g}`), ...usedBy.links.map((l) => `Link ${l}`), ...(usedBy.clients > 0 ? [`${usedBy.clients} client${usedBy.clients === 1 ? '' : 's'}`] : []), ...(usedBy.business ? ['Business default'] : [])] : [];
+  const usedList = usedBy ? [...usedBy.groups.map((g) => tr('o.groupG', { g })), ...usedBy.links.map((l) => tr('o.linkL', { l })), ...(usedBy.clients > 0 ? [`${usedBy.clients} client${usedBy.clients === 1 ? '' : 's'}`] : []), ...(usedBy.business ? [tr('o.businessDefault')] : [])] : [];
 
   return (
-    <StackSheet title={survey ? 'Edit survey' : 'New survey'} subtitle={survey?.name} onClose={onClose}>
+    <StackSheet title={survey ? tr('o.editSurvey') : tr('o.newSurvey')} subtitle={survey?.name} onClose={onClose}>
       <div className="space-y-4 px-4 pt-4 pb-6">
-        <Field label="Name" hint="Only you see this.">
-          <input className={inputClass} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Braids intake" />
+        <Field label={tr('o.name')} hint={tr('o.onlyYouSeeThis2')}>
+          <input className={inputClass} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder={tr('o.braidsIntake')} />
         </Field>
-        <Field label="Introduction" hint="Optional text above the questions.">
+        <Field label={tr('o.introduction')} hint={tr('o.optionalTextAboveTheQuestions')}>
           <textarea className={`${inputClass} min-h-20 resize-y`} value={intro} maxLength={1000} onChange={(e) => setIntro(e.target.value)} />
         </Field>
         <div>
-          <SectionLabel className="mb-1.5">Where it appears</SectionLabel>
-          <Segmented label="Survey position" value={position} options={POSITION_OPTIONS} onChange={setPosition} />
+          <SectionLabel className="mb-1.5">{tr('o.whereItAppears')}</SectionLabel>
+          <Segmented label={tr('o.surveyPosition')} value={position} options={POSITION_OPTIONS} onChange={setPosition} />
         </div>
         <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
           <div>
-            <div className="text-[14px] font-semibold">Turned on</div>
-            <div className="text-[12px] text-text-dimmed">Off hides the whole survey from clients.</div>
+            <div className="text-[14px] font-semibold">{tr('o.turnedOn')}</div>
+            <div className="text-[12px] text-text-dimmed">{tr('o.offHidesTheWholeSurvey')}</div>
           </div>
-          <Toggle checked={active} onChange={setActive} label="Survey is turned on" />
+          <Toggle checked={active} onChange={setActive} label={tr('o.surveyIsTurnedOn')} />
         </div>
         {usedList.length > 0 && (
           <div>
-            <SectionLabel className="mb-1.5">Used by</SectionLabel>
+            <SectionLabel className="mb-1.5">{tr('o.usedBy')}</SectionLabel>
             <div className="flex flex-wrap gap-1.5">
               {usedList.map((u) => (
                 <span key={u} className="rounded-full bg-hover px-2.5 py-1 text-[12px] font-semibold">
@@ -375,8 +376,8 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
           </div>
         )}
 
-        <SectionLabel>Questions ({questions.length})</SectionLabel>
-        {questions.length === 0 && <p className="text-[13px] text-text-dimmed">No questions yet.</p>}
+        <SectionLabel>{tr('o.questions')}{questions.length})</SectionLabel>
+        {questions.length === 0 && <p className="text-[13px] text-text-dimmed">{tr('o.noQuestionsYet')}</p>}
         <ul className="space-y-3">
           {questions.map((q, index) => (
             <QuestionCard
@@ -393,15 +394,15 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
         </ul>
         <Button block variant="soft" onClick={() => setQuestions((list) => [...list, newQuestion()])}>
           <span className="material-symbols-outlined text-[18px]">add</span>
-          Add a question
+          {tr('o.addAQuestion')}
         </Button>
 
         <div>
-          <SectionLabel className="mb-2">Preview on a phone</SectionLabel>
-          <div className="mx-auto w-full max-w-[320px] rounded-[28px] border-4 border-hud-border bg-card-bg p-4 shadow-sm" aria-label="Phone preview of the survey">
-            <div className="mb-3 text-center text-[11px] font-extrabold uppercase tracking-[2px] text-text-dimmed">A few questions</div>
+          <SectionLabel className="mb-2">{tr('o.previewOnAPhone')}</SectionLabel>
+          <div className="mx-auto w-full max-w-[320px] rounded-[28px] border-4 border-hud-border bg-card-bg p-4 shadow-sm" aria-label={tr('o.phonePreviewOfTheSurvey')}>
+            <div className="mb-3 text-center text-[11px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{tr('o.aFewQuestions')}</div>
             {preview.questions.length === 0 && !preview.intro ? (
-              <p className="py-6 text-center text-[13px] text-text-dimmed">Add a question to see it here.</p>
+              <p className="py-6 text-center text-[13px] text-text-dimmed">{tr('o.addAQuestionToSee')}</p>
             ) : (
               <SurveyForm survey={preview} answers={previewAnswers} onChange={setPreviewAnswers} />
             )}
@@ -414,15 +415,15 @@ export default function SurveySheet({ survey, onClose, onSaved }: { survey?: Sur
           </p>
         )}
         <Button block disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : survey ? 'Save survey' : 'Create survey'}
+          {busy ? tr('o.saving') : survey ? tr('o.saveSurvey') : tr('o.createSurvey')}
         </Button>
         {survey && (
           <div className="grid grid-cols-2 gap-2">
             <Button variant="soft" disabled={busy} onClick={copy}>
-              Duplicate
+              {tr('o.duplicate')}
             </Button>
             <Button variant="danger" disabled={busy} onClick={remove_}>
-              Delete
+              {tr('o.delete')}
             </Button>
           </div>
         )}

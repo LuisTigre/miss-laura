@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BookingLink } from '../../api/types';
 import { copyText } from '../../lib/clipboard';
 import { linkUrl } from '../../lib/links';
+import { t } from '../../i18n';
 
 /**
  * The "..." menu of a group row: copy one of its booking links (to paste into a chat with a client) or duplicate the
@@ -39,9 +40,9 @@ export default function GroupMenu({ groupName, links, onDuplicate }: { groupName
     <div ref={ref} className="relative">
       <button
         type="button"
-        aria-label={`More options for ${groupName}`}
+        aria-label={t('o.moreOptionsForGroupname', { groupName })}
         aria-expanded={open}
-        title={copied ? 'Link copied' : 'More options'}
+        title={copied ? t('o.linkCopied') : t('o.moreOptions')}
         onClick={() => setOpen(!open)}
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-hover ${copied ? 'text-success' : 'text-text-dimmed hover:text-text-main'}`}
       >
@@ -52,11 +53,11 @@ export default function GroupMenu({ groupName, links, onDuplicate }: { groupName
           {links.length <= 1 ? (
             <button type="button" role="menuitem" disabled={links.length === 0} onClick={() => copy(links[0])} className={item}>
               <span className="material-symbols-outlined text-[18px] text-brand">link</span>
-              {links.length === 0 ? 'No active link to copy' : 'Copy link'}
+              {links.length === 0 ? t('o.noActiveLinkToCopy') : t('o.copyLink')}
             </button>
           ) : (
             <>
-              <p className="px-3.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[1.5px] text-text-dimmed">Copy link</p>
+              <p className="px-3.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[1.5px] text-text-dimmed">{t('o.copyLink')}</p>
               <div className="max-h-56 overflow-y-auto">
                 {links.map((link) => (
                   <button key={link.id} type="button" role="menuitem" onClick={() => copy(link)} className={item}>
@@ -78,7 +79,7 @@ export default function GroupMenu({ groupName, links, onDuplicate }: { groupName
             className={item}
           >
             <span className="material-symbols-outlined text-[18px] text-text-dimmed">library_add</span>
-            Duplicate group
+            {t('o.duplicateGroup')}
           </button>
         </div>
       )}

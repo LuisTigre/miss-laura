@@ -21,6 +21,7 @@ import { inputClass } from '../ui/classes';
 import LinkRow from './LinkRow';
 import LinkSheet from './LinkSheet';
 import RulesEditor from './RulesEditor';
+import { t } from '../../i18n';
 
 const COLORS = ['#a8578f', '#d8a0c8', '#e11d48', '#c2410c', '#d97706', '#16a34a', '#0891b2', '#2563eb', '#7c3aed'];
 
@@ -151,16 +152,16 @@ export default function GroupSheet({
       }));
 
   const save = async () => {
-    if (!name.trim()) return setError('Please give the group a name.');
-    if (!calendarId) return setError('Choose the calendar this group books into.');
-    if (move && move.overlaps.length > 0) return setError('Some upcoming appointments would overlap on the other calendar. Resolve them first.');
+    if (!name.trim()) return setError(t('o.pleaseGiveTheGroupA'));
+    if (!calendarId) return setError(t('o.chooseTheCalendarThisGroup'));
+    if (move && move.overlaps.length > 0) return setError(t('o.someUpcomingAppointmentsWouldOverlap'));
     if (group && move && move.upcomingCount > 0) {
-      const target = calendarList.find((c) => c.id === calendarId)?.name ?? 'the other calendar';
+      const target = calendarList.find((c) => c.id === calendarId)?.name ?? t('o.theOtherCalendar');
       const ok = await confirmDialog({
-        title: `Move to ${target}?`,
-        message: `${move.upcomingCount} upcoming ${move.upcomingCount === 1 ? 'appointment' : 'appointments'} of this group will move to ${target}.`,
-        confirmLabel: 'Move them',
-        cancelLabel: 'Not now',
+        title: t('o.moveToTarget', { target }),
+        message: t('o.upcomingcountUpcomingValueOfThis', { upcomingCount: move.upcomingCount, value: t('count.upcomingAppointment', { count: move.upcomingCount }), target }),
+        confirmLabel: t('o.moveThem'),
+        cancelLabel: t('o.notNow'),
         danger: false,
       });
       if (!ok) return;
@@ -196,15 +197,15 @@ export default function GroupSheet({
       // The count only words the warning; deleting still works without it.
     }
     const ok = await confirmDialog({
-      title: `Delete ${group.name}?`,
+      title: t('o.deleteName', { name: group.name }),
       message: [
-        linkCount > 0 ? `Its ${linkCount} booking ${linkCount === 1 ? 'link stops' : 'links stop'} working, personal links included.` : '',
-        'Its services, prices and time slots are removed. Appointments already booked stay on the calendar, and its clients are left without a group.',
-        'This cannot be undone.',
+        linkCount > 0 ? t('o.itsLinkcountBookingValueWorking', { linkCount, value: linkCount === 1 ? t('o.linkStops') : t('o.linksStop') }) : '',
+        t('o.itsServicesPricesAndTime'),
+        t('o.thisCannotBeUndone'),
       ]
         .filter(Boolean)
         .join(' '),
-      confirmLabel: 'Delete group',
+      confirmLabel: t('o.deleteGroup'),
     });
     if (!ok) return;
     setBusy(true);
@@ -218,59 +219,59 @@ export default function GroupSheet({
   };
 
   const tabs: { value: Tab; label: string }[] = [
-    { value: 'details', label: 'Details' },
-    { value: 'services', label: 'Services' },
-    { value: 'flow', label: 'Booking flow' },
-    { value: 'form', label: 'Form' },
-    { value: 'payments', label: 'Payments' },
-    { value: 'messages', label: 'Emails' },
-    { value: 'rules', label: 'Rules' },
-    ...(group ? [{ value: 'links' as Tab, label: 'Links' }] : []),
+    { value: 'details', label: t('o.details') },
+    { value: 'services', label: t('o.services') },
+    { value: 'flow', label: t('o.bookingFlow') },
+    { value: 'form', label: t('o.form') },
+    { value: 'payments', label: t('o.payments') },
+    { value: 'messages', label: t('o.emails') },
+    { value: 'rules', label: t('o.rules') },
+    ...(group ? [{ value: 'links' as Tab, label: t('o.links') }] : []),
   ];
 
   const offeredServices = catalog.filter((s) => offers?.[s.id]?.offered);
   const calendarName = calendarList.find((c) => c.id === calendarId)?.name;
 
   return (
-    <StackSheet title={group ? 'Edit group' : 'New group'} subtitle={group?.name} onClose={onClose}>
+    <StackSheet title={group ? t('o.editGroup') : t('o.newGroup')} subtitle={group?.name} onClose={onClose}>
       <div className="space-y-4 px-4 pt-4">
         <div className="-mx-4 overflow-x-auto px-4">
-          <Segmented label="Group sections" value={tab} options={tabs} onChange={setTab} />
+          <Segmented label={t('o.groupSections')} value={tab} options={tabs} onChange={setTab} />
         </div>
 
         {tab === 'details' && (
           <>
-            <Field label="Name" hint="Clients never see this name unless you put it on a link.">
+            <Field label={t('o.name')} hint={t('o.clientsNeverSeeThisName')}>
               <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus={!group} />
             </Field>
-            <Field label="Description (only you see it)">
+            <Field label={t('o.descriptionOnlyYouSeeIt')}>
               <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
             </Field>
             {group && <StaffRuleField groupId={group.id} />}
-            <Field label="Display style" hint="How this group's booking page shows its services.">
+            <Field label={t('o.displayStyle')} hint={t('o.howThisGroupsBookingPage')}>
               <Segmented
-                label="Display style"
+                label={t('o.displayStyle')}
                 value={displayStyle}
                 options={[
-                  { value: 'LIST', label: 'List' },
-                  { value: 'CATALOG', label: 'Catalog' },
+                  { value: 'LIST', label: t('o.list') },
+                  { value: 'CATALOG', label: t('o.catalog') },
                 ]}
                 onChange={(v) => setDisplayStyle(v as DisplayStyle)}
               />
               <p className="mt-2 text-[12px] text-text-dimmed">
                 {displayStyle === 'LIST'
-                  ? 'A simple list: name, length and price.'
-                  : 'Cards with a photo, like an online shop. Tapping one opens its gallery, description, price and length. Add photos on the Services screen.'}
+                  ? t('o.aSimpleListNameLength')
+                  : t('o.cardsWithAPhotoLike')}
               </p>
             </Field>
             {move && move.overlaps.length === 0 && move.upcomingCount > 0 && (
               <p className="rounded-xl bg-hover px-3.5 py-2.5 text-[13px] text-text-dimmed">
-                {move.upcomingCount} upcoming {move.upcomingCount === 1 ? 'appointment' : 'appointments'} will move to {calendarName}.
+                {t('o.upcomingMoveTo', { value: t('count.upcomingAppointment', { count: move.upcomingCount }), calendar: calendarName })}
               </p>
             )}
             {move && move.overlaps.length > 0 && (
               <div role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-3 text-[13px] text-danger">
-                <p className="font-semibold">These appointments would overlap on {calendarName}:</p>
+                <p className="font-semibold">{t('o.theseAppointmentsWouldOverlapOn')}{' '}{calendarName}:</p>
                 <ul className="mt-1.5 space-y-1">
                   {move.overlaps.map((o) => (
                     <li key={o.moving.id + o.existing.id}>
@@ -278,17 +279,17 @@ export default function GroupSheet({
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1.5">Reschedule or cancel one of each pair, then move the group.</p>
+                <p className="mt-1.5">{t('o.rescheduleOrCancelOneOf')}</p>
               </div>
             )}
             <div>
-              <SectionLabel className="mb-2">Color</SectionLabel>
+              <SectionLabel className="mb-2">{t('o.color')}</SectionLabel>
               <div className="flex flex-wrap gap-2.5">
                 {COLORS.map((c) => (
                   <button
                     key={c}
                     type="button"
-                    aria-label={`Color ${c}`}
+                    aria-label={t('o.colorC', { c })}
                     aria-pressed={c === color}
                     onClick={() => setColor(c)}
                     className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-[var(--bg-elevated)] ${c === color ? 'ring-2 ring-text-main' : ''}`}
@@ -299,20 +300,20 @@ export default function GroupSheet({
             </div>
             <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
               <div>
-                <div className="text-[14px] font-semibold">Accepting bookings</div>
-                <div className="text-[12px] text-text-dimmed">Off stops every link of this group.</div>
+                <div className="text-[14px] font-semibold">{t('o.acceptingBookings')}</div>
+                <div className="text-[12px] text-text-dimmed">{t('o.offStopsEveryLinkOf')}</div>
               </div>
-              <Toggle checked={active} onChange={setActive} label="Accepting bookings" />
+              <Toggle checked={active} onChange={setActive} label={t('o.acceptingBookings')} />
             </div>
           </>
         )}
 
         {tab === 'services' && (
           <>
-            <p className="text-[13px] text-text-dimmed">Tick what this group can book. A price here replaces the catalog price for this group only.</p>
+            <p className="text-[13px] text-text-dimmed">{t('o.tickWhatThisGroupCan')}</p>
             {services.loading && !services.data && <Spinner />}
             {services.error && <ErrorNotice message={services.error} onRetry={services.reload} />}
-            {services.data && catalog.length === 0 && <EmptyState icon="content_cut" title="No services yet">Add a service on the Services screen first.</EmptyState>}
+            {services.data && catalog.length === 0 && <EmptyState icon="content_cut" title={t('o.noServicesYet')}>{t('o.addAServiceOnThe')}</EmptyState>}
             <ul className="space-y-2">
               {catalog.map((s) => {
                 const offer = offers?.[s.id];
@@ -325,16 +326,16 @@ export default function GroupSheet({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[14px] font-semibold">{s.name}</span>
                         <span className="block text-[12px] text-text-dimmed">
-                          Catalog price {formatMoney(s.priceCents, s.currency)}
+                          {t('o.catalogPrice')}{' '}{formatMoney(s.priceCents, s.currency)}
                         </span>
                       </span>
                     </label>
                     {offer.offered && (
                       <div className="mt-3 grid grid-cols-2 gap-3">
-                        <Field label={`Price (${s.currency})`}>
+                        <Field label={t('o.priceCurrency', { currency: s.currency })}>
                           <input className={inputClass} inputMode="decimal" value={offer.price} placeholder={inputFromCents(s.priceCents)} onChange={(e) => patch({ price: e.target.value })} />
                         </Field>
-                        <Field label={`Deposit (${s.currency})`}>
+                        <Field label={t('o.depositCurrency', { currency: s.currency })}>
                           <input className={inputClass} inputMode="decimal" value={offer.deposit} placeholder={inputFromCents(s.depositCents)} onChange={(e) => patch({ deposit: e.target.value })} />
                         </Field>
                       </div>
@@ -365,18 +366,18 @@ export default function GroupSheet({
             <div className="flex items-center justify-between px-4 pb-2">
               <label className="flex items-center gap-2 text-[13px] font-semibold text-text-dimmed">
                 <input type="checkbox" className="h-4 w-4 accent-[var(--brand)]" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-                Show revoked and expired
+                {t('o.showRevokedAndExpired')}
               </label>
               <Button small variant="soft" onClick={() => setEditingLink('new')}>
                 <span className="material-symbols-outlined text-[18px]">add</span>
-                New link
+                {t('o.newLink')}
               </Button>
             </div>
             {linksError && <ErrorNotice message={linksError} onRetry={loadLinks} />}
             {!links && !linksError && <Spinner />}
             {links && links.length === 0 && (
-              <EmptyState icon="link" title="No links">
-                A group needs a link before clients can book it.
+              <EmptyState icon="link" title={t('o.noLinks')}>
+                {t('o.aGroupNeedsALink')}
               </EmptyState>
             )}
             <ul className="border-t border-hud-border">
@@ -395,10 +396,10 @@ export default function GroupSheet({
               </p>
             )}
             <Button block disabled={busy || (move?.overlaps.length ?? 0) > 0} onClick={save}>
-              {busy ? 'Saving…' : group ? 'Save group' : 'Create group'}
+              {busy ? t('o.saving') : group ? t('o.saveGroup') : t('o.createGroup')}
             </Button>
             {group && tab === 'details' && group.defaultGroup && (
-              <p className="text-center text-[12px] text-text-dimmed">Default holds your hours, so it cannot be deleted.</p>
+              <p className="text-center text-[12px] text-text-dimmed">{t('o.defaultHoldsYourHoursSo')}</p>
             )}
             {group && tab === 'details' && (
               <button
@@ -408,7 +409,7 @@ export default function GroupSheet({
                 className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[14px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[18px]">delete</span>
-                Delete group
+                {t('o.deleteGroup')}
               </button>
             )}
           </>

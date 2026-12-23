@@ -5,6 +5,7 @@ import { PLACEHOLDERS, renderTemplate } from '../../lib/messageTemplate';
 import { INHERITED_TEXT, MODES_LABEL, SELECTION_LABEL, modesChoice, modesFromChoice, type ModesChoice } from '../../lib/rules';
 import Field from '../ui/Field';
 import { inputClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 interface RulesEditorProps {
   value: RuleSet;
@@ -22,10 +23,10 @@ interface RulesEditorProps {
 function Inherit({ active, text, onReset }: { active: boolean; text: string; onReset: () => void }) {
   return (
     <span className="mt-1 flex items-center justify-between gap-2 text-[12px] text-text-dimmed">
-      {active ? <span>Own value. Inherited: {text}</span> : <span>Inherited: {text}</span>}
+      {active ? <span>{t('o.ownValueInherited')}{' '}{text}</span> : <span>{t('o.inherited')}{' '}{text}</span>}
       {active && (
         <button type="button" onClick={onReset} className="shrink-0 font-semibold text-brand">
-          Reset to inherited
+          {t('o.resetToInherited')}
         </button>
       )}
     </span>
@@ -76,10 +77,10 @@ function SurveyRule({ value, inherited, onChange }: { value: RuleSet; inherited:
   const surveys = useAsync(listSurveys, 'owner-surveys');
   const list = surveys.data ?? [];
   const selected = value.noSurvey ? SURVEY_NONE : (value.surveyId ?? SURVEY_INHERIT);
-  const inheritedName = inherited.surveyId ? (list.find((s) => s.id === inherited.surveyId)?.name ?? 'a survey') : 'no survey';
+  const inheritedName = inherited.surveyId ? (list.find((s) => s.id === inherited.surveyId)?.name ?? t('o.aSurvey')) : t('o.noSurvey2');
   return (
     <div>
-      <Field label="Survey" hint="Questions the client answers while booking. Build them under Surveys.">
+      <Field label={t('o.survey')} hint={t('o.questionsTheClientAnswersWhile')}>
         <select
           className={inputClass}
           value={selected}
@@ -88,12 +89,12 @@ function SurveyRule({ value, inherited, onChange }: { value: RuleSet; inherited:
             onChange({ ...value, surveyId: v === SURVEY_INHERIT || v === SURVEY_NONE ? null : v, noSurvey: v === SURVEY_NONE ? true : null });
           }}
         >
-          <option value={SURVEY_INHERIT}>Inherited: {inheritedName}</option>
-          <option value={SURVEY_NONE}>No survey</option>
+          <option value={SURVEY_INHERIT}>{t('o.inherited')}{' '}{inheritedName}</option>
+          <option value={SURVEY_NONE}>{t('o.noSurvey')}</option>
           {list.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
-              {s.active ? '' : ' (turned off)'}
+              {s.active ? '' : t('o.turnedOff')}
             </option>
           ))}
         </select>
@@ -140,10 +141,10 @@ function TextRule({
           onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
         />
       </Field>
-      <Inherit active={value !== null} text={inheritedValue ? 'the text of the level above' : inheritedLabel} onReset={() => onChange(null)} />
+      <Inherit active={value !== null} text={inheritedValue ? t('o.theTextOfTheLevel') : inheritedLabel} onReset={() => onChange(null)} />
       {preview && shown && (
         <div className="mt-2 rounded-xl border border-hud-border bg-sunken px-3.5 py-2.5 text-[13px] text-text-main">
-          <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Preview</span>
+          <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('o.preview')}</span>
           <span className="whitespace-pre-line">{renderTemplate(shown)}</span>
         </div>
       )}
@@ -161,13 +162,13 @@ export default function RulesEditor({ value, inherited, onChange, part, services
     return (
       <div className="space-y-4">
         <div>
-          <Field label="What the client does">
+          <Field label={t('o.whatTheClientDoes')}>
             <select
               className={inputClass}
               value={value.serviceSelection ?? ''}
               onChange={(e) => set('serviceSelection', (e.target.value || null) as ServiceSelection | null)}
             >
-              <option value="">Inherited: {SELECTION_LABEL[inherited.serviceSelection]}</option>
+              <option value="">{t('o.inherited')}{' '}{SELECTION_LABEL[inherited.serviceSelection]}</option>
               {(Object.keys(SELECTION_LABEL) as ServiceSelection[]).map((key) => (
                 <option key={key} value={key}>
                   {SELECTION_LABEL[key]}
@@ -179,9 +180,9 @@ export default function RulesEditor({ value, inherited, onChange, part, services
         </div>
 
         {effectiveSelection === 'PRESET' && (
-          <Field label="The service that is booked" hint="Only services this group offers can be chosen.">
+          <Field label={t('o.theServiceThatIsBooked')} hint={t('o.onlyServicesThisGroupOffers')}>
             <select className={inputClass} value={value.defaultServiceId ?? inherited.defaultServiceId ?? ''} onChange={(e) => set('defaultServiceId', e.target.value || null)}>
-              <option value="">Choose a service</option>
+              <option value="">{t('o.chooseAService')}</option>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -193,7 +194,7 @@ export default function RulesEditor({ value, inherited, onChange, part, services
 
         {effectiveSelection === 'TIME_ONLY' && !hide.includes('timeOnlyDurationMinutes') && (
           <NumberRule
-            label="Length of the appointment"
+            label={t('o.lengthOfTheAppointment')}
             suffix="minutes"
             value={value.timeOnlyDurationMinutes}
             placeholder={inherited.timeOnlyDurationMinutes}
@@ -202,9 +203,9 @@ export default function RulesEditor({ value, inherited, onChange, part, services
           />
         )}
         <p className="text-[12px] text-text-dimmed">
-          {effectiveSelection === 'CLIENT_CHOOSES' && 'Clients see the services on this page and choose one. With a single service the step is skipped.'}
-          {effectiveSelection === 'PRESET' && 'Clients go straight to choosing a time for this service.'}
-          {effectiveSelection === 'TIME_ONLY' && 'Clients only choose a day and a time. The booking has no service attached.'}
+          {effectiveSelection === 'CLIENT_CHOOSES' && t('o.clientsSeeTheServicesOn')}
+          {effectiveSelection === 'PRESET' && t('o.clientsGoStraightToChoosing')}
+          {effectiveSelection === 'TIME_ONLY' && t('o.clientsOnlyChooseADay')}
         </p>
       </div>
     );
@@ -215,15 +216,15 @@ export default function RulesEditor({ value, inherited, onChange, part, services
     return (
       <div className="space-y-4">
         <div>
-          <Field label="Agreed price" hint="Adds a required price field to the form. It becomes the total of the booking.">
+          <Field label={t('o.agreedPrice')} hint={t('o.addsARequiredPriceField2')}>
             <select
               className={inputClass}
               value={asks}
               onChange={(e) => set('askAgreedPrice', e.target.value === 'inherit' ? null : e.target.value === 'yes')}
             >
-              <option value="inherit">Inherited: {INHERITED_TEXT.askAgreedPrice(inherited)}</option>
-              <option value="yes">Ask for the agreed price</option>
-              <option value="no">Do not ask</option>
+              <option value="inherit">{t('o.inherited')}{' '}{INHERITED_TEXT.askAgreedPrice(inherited)}</option>
+              <option value="yes">{t('o.askForTheAgreedPrice')}</option>
+              <option value="no">{t('o.doNotAsk')}</option>
             </select>
           </Field>
           <Inherit active={value.askAgreedPrice !== null} text={INHERITED_TEXT.askAgreedPrice(inherited)} onReset={() => set('askAgreedPrice', null)} />
@@ -238,9 +239,9 @@ export default function RulesEditor({ value, inherited, onChange, part, services
     return (
       <div className="space-y-4">
         <div>
-          <Field label="How clients pay" hint="Online uses the card payment for the deposit. Cash or transfer shows your instructions on the confirmation.">
+          <Field label={t('o.howClientsPay')} hint={t('o.onlineUsesTheCardPayment')}>
             <select className={inputClass} value={choice} onChange={(e) => set('paymentModes', modesFromChoice(e.target.value as ModesChoice | ''))}>
-              <option value="">Inherited: {INHERITED_TEXT.paymentModes(inherited)}</option>
+              <option value="">{t('o.inherited')}{' '}{INHERITED_TEXT.paymentModes(inherited)}</option>
               {(Object.keys(MODES_LABEL) as ModesChoice[]).map((key) => (
                 <option key={key} value={key}>
                   {MODES_LABEL[key]}
@@ -252,12 +253,12 @@ export default function RulesEditor({ value, inherited, onChange, part, services
         </div>
         {effectiveModes.includes('MANUAL') && !hide.includes('manualPaymentInstructions') && (
           <TextRule
-            label="Payment instructions"
-            hint="Shown on the confirmation page and in the email, for example your bank account number."
+            label={t('o.paymentInstructions')}
+            hint={t('o.shownOnTheConfirmationPage')}
             value={value.manualPaymentInstructions}
             inheritedValue={inherited.manualPaymentInstructions}
             inheritedLabel="none"
-            placeholder="Transfer to PL00 0000 0000 0000, title: your name"
+            placeholder={t('o.transferToPl0000000000')}
             onChange={(next) => set('manualPaymentInstructions', next)}
           />
         )}
@@ -269,27 +270,27 @@ export default function RulesEditor({ value, inherited, onChange, part, services
     return (
       <div className="space-y-4">
         <p className="text-[12px] text-text-dimmed">
-          Placeholders you can use: {PLACEHOLDERS.join(' ')}. Leave a text empty to use the one from the level above, or the standard wording.
+          {t('o.placeholdersYouCanUse')}{' '}{PLACEHOLDERS.join(' ')}{t('o.leaveATextEmptyTo')}
         </p>
         <TextRule
-          label="Confirmation message"
-          hint="Replaces the opening sentence of the confirmation email."
+          label={t('o.confirmationMessage')}
+          hint={t('o.replacesTheOpeningSentenceOf2')}
           value={value.confirmationMessage}
           inheritedValue={inherited.confirmationMessage}
-          inheritedLabel="the standard wording"
+          inheritedLabel={t('o.theStandardWording')}
           rows={3}
-          placeholder="Hi {firstName}, your appointment is confirmed."
+          placeholder={t('o.hiFirstnameYourAppointmentIs')}
           preview
           onChange={(next) => set('confirmationMessage', next)}
         />
         <TextRule
-          label="Welcome message"
-          hint="An extra paragraph, only in the confirmation of a client's first booking."
+          label={t('o.welcomeMessage')}
+          hint={t('o.anExtraParagraphOnlyIn')}
           value={value.welcomeMessage}
           inheritedValue={inherited.welcomeMessage}
-          inheritedLabel="the standard welcome"
+          inheritedLabel={t('o.theStandardWelcome')}
           rows={3}
-          placeholder="Welcome, {firstName}! We are looking forward to meeting you."
+          placeholder={t('o.welcomeFirstnameWeAreLooking')}
           preview
           onChange={(next) => set('welcomeMessage', next)}
         />
@@ -300,38 +301,38 @@ export default function RulesEditor({ value, inherited, onChange, part, services
   return (
     <div className="space-y-4">
       <div>
-        <Field label="Prices on the booking page">
+        <Field label={t('o.pricesOnTheBookingPage')}>
           <select
             className={inputClass}
             value={value.showPrices === null ? '' : value.showPrices ? 'show' : 'hide'}
             onChange={(e) => set('showPrices', e.target.value === '' ? null : e.target.value === 'show')}
           >
-            <option value="">Inherited: {INHERITED_TEXT.showPrices(inherited)}</option>
-            <option value="show">Show prices</option>
-            <option value="hide">Hide prices</option>
+            <option value="">{t('o.inherited')}{' '}{INHERITED_TEXT.showPrices(inherited)}</option>
+            <option value="show">{t('o.showPrices')}</option>
+            <option value="hide">{t('o.hidePrices')}</option>
           </select>
         </Field>
         <Inherit active={value.showPrices !== null} text={INHERITED_TEXT.showPrices(inherited)} onReset={() => set('showPrices', null)} />
       </div>
       <NumberRule
-        label="Earliest booking"
-        suffix="min ahead"
+        label={t('o.earliestBooking')}
+        suffix={t('o.minAhead')}
         value={value.minNoticeMinutes}
         placeholder={inherited.minNoticeMinutes}
         inheritedText={INHERITED_TEXT.minNoticeMinutes(inherited)}
         onChange={(n) => set('minNoticeMinutes', n)}
       />
       <NumberRule
-        label="Furthest booking"
-        suffix="days ahead"
+        label={t('o.furthestBooking')}
+        suffix={t('o.daysAhead')}
         value={value.maxAdvanceDays}
         placeholder={inherited.maxAdvanceDays}
         inheritedText={INHERITED_TEXT.maxAdvanceDays(inherited)}
         onChange={(n) => set('maxAdvanceDays', n)}
       />
       <NumberRule
-        label="Client can cancel until"
-        suffix="h before"
+        label={t('o.clientCanCancelUntil')}
+        suffix={t('o.hBefore')}
         value={value.cancellationNoticeHours}
         placeholder={inherited.cancellationNoticeHours}
         inheritedText={INHERITED_TEXT.cancellationNoticeHours(inherited)}
@@ -339,7 +340,7 @@ export default function RulesEditor({ value, inherited, onChange, part, services
       />
       {!hide.includes('bufferMinutes') && (
       <NumberRule
-        label="Break after each appointment"
+        label={t('o.breakAfterEachAppointment')}
         suffix="minutes"
         value={value.bufferMinutes}
         placeholder={inherited.bufferMinutes}

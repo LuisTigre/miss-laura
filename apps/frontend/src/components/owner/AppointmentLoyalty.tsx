@@ -8,6 +8,7 @@ import { formatMoney } from '../../lib/money';
 import { confirmDialog } from '../Shared/confirmDialog';
 import Button from '../ui/Button';
 import SectionLabel from '../ui/SectionLabel';
+import { t } from '../../i18n';
 
 interface AppointmentLoyaltyProps {
   appointment: OwnerAppointment;
@@ -40,28 +41,28 @@ export default function AppointmentLoyalty({ appointment, onUpdated }: Appointme
 
   const use = async (reward: LoyaltyReward) => {
     const ok = await confirmDialog({
-      title: `Use "${reward.name}"?`,
-      message: `${appointment.clientName} spends ${pointsText(reward.pointsCost)} of her ${data.balance}. You can undo it later and she gets the points back.`,
-      confirmLabel: 'Use reward',
-      cancelLabel: 'Not now',
+      title: t('o.useName', { name: reward.name }),
+      message: t('o.clientnameSpendsValueOfHer', { clientName: appointment.clientName, value: pointsText(reward.pointsCost), balance: data.balance }),
+      confirmLabel: t('o.useReward'),
+      cancelLabel: t('o.notNow'),
     });
     if (ok) await run(() => redeemReward(appointment.id, reward.id));
   };
 
   const undo = async () => {
     const ok = await confirmDialog({
-      title: 'Undo the reward?',
-      message: `The discount is removed and ${appointment.clientName} gets her ${data.used ? pointsText(data.used.pointsSpent) : 'points'} back.`,
-      confirmLabel: 'Undo reward',
-      cancelLabel: 'Keep it',
+      title: t('o.undoTheReward'),
+      message: t('o.theDiscountIsRemovedAnd', { clientName: appointment.clientName, value: data.used ? pointsText(data.used.pointsSpent) : 'points' }),
+      confirmLabel: t('o.undoReward'),
+      cancelLabel: t('o.keepIt'),
     });
     if (ok) await run(() => undoReward(appointment.id));
   };
 
   return (
-    <section className="mt-5" aria-label="Loyalty reward">
+    <section className="mt-5" aria-label={t('o.loyaltyReward')}>
       <div className="mb-1.5 flex items-center gap-2">
-        <SectionLabel className="flex-1">Loyalty reward</SectionLabel>
+        <SectionLabel className="flex-1">{t('o.loyaltyReward')}</SectionLabel>
         <span className="rounded-full border border-hud-border px-2.5 py-0.5 text-[12px] font-bold">{pointsText(data.balance)}</span>
       </div>
 
@@ -71,11 +72,11 @@ export default function AppointmentLoyalty({ appointment, onUpdated }: Appointme
           <div className="min-w-0 flex-1">
             <div className="truncate text-[15px] font-semibold">{data.used.rewardName}</div>
             <div className="text-[12px] text-text-dimmed">
-              {formatMoney(data.used.discountCents)} off for {pointsText(data.used.pointsSpent)}
+              {formatMoney(data.used.discountCents)}{' '}{t('o.offFor')}{' '}{pointsText(data.used.pointsSpent)}
             </div>
           </div>
           <Button small variant="soft" disabled={busy} onClick={undo}>
-            Undo
+            {t('o.undo')}
           </Button>
         </div>
       ) : data.canRedeem ? (
@@ -90,18 +91,18 @@ export default function AppointmentLoyalty({ appointment, onUpdated }: Appointme
                   </div>
                 </div>
                 <Button small disabled={busy} onClick={() => use(reward)}>
-                  Use
+                  {t('o.use')}
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
           <p className="rounded-xl border border-dashed border-hud-border px-3.5 py-3 text-[13px] text-text-dimmed">
-            {data.nextReward ? `Not enough points yet: ${pointsText(data.nextReward.pointsToGo)} to go for ${data.nextReward.name}.` : 'No rewards to use.'}
+            {data.nextReward ? t('o.notEnoughPointsYetValue', { value: pointsText(data.nextReward.pointsToGo), name: data.nextReward.name }) : t('o.noRewardsToUse')}
           </p>
         )
       ) : (
-        <p className="rounded-xl border border-dashed border-hud-border px-3.5 py-3 text-[13px] text-text-dimmed">{data.reason ?? 'Rewards cannot be used on this appointment.'}</p>
+        <p className="rounded-xl border border-dashed border-hud-border px-3.5 py-3 text-[13px] text-text-dimmed">{data.reason ?? t('o.rewardsCannotBeUsedOn')}</p>
       )}
       {error && <p role="alert" className="mt-2 text-[13px] font-semibold text-danger">{error}</p>}
     </section>

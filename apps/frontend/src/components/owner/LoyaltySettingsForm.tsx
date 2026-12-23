@@ -13,6 +13,7 @@ import SectionLabel from '../ui/SectionLabel';
 import Spinner from '../ui/Spinner';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
+import { t as tr } from '../../i18n';
 
 const number = (text: string): number | null => {
   const n = Number(text.replace(',', '.').trim());
@@ -68,9 +69,9 @@ export default function LoyaltySettingsForm() {
     const welcome = number(draft.welcomePoints || '0');
     const birthday = draft.birthdayPoints.trim() === '' ? 0 : number(draft.birthdayPoints);
     const months = draft.expireAfterMonths.trim() === '' ? null : number(draft.expireAfterMonths);
-    if (rate === null) return setError('Please enter how many points a client earns.');
-    if (welcome === null || birthday === null) return setError('Welcome and birthday points must be whole numbers, or empty.');
-    if (months !== null && (months < 1 || months > 120 || !Number.isInteger(months))) return setError('Points can expire after 1 to 120 months. Leave it empty for never.');
+    if (rate === null) return setError(tr('o.pleaseEnterHowManyPoints'));
+    if (welcome === null || birthday === null) return setError(tr('o.welcomeAndBirthdayPointsMust'));
+    if (months !== null && (months < 1 || months > 120 || !Number.isInteger(months))) return setError(tr('o.pointsCanExpireAfter1'));
     setBusy(true);
     setError(null);
     try {
@@ -97,38 +98,38 @@ export default function LoyaltySettingsForm() {
       <section className="rounded-2xl border border-hud-border bg-card-bg p-4">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-semibold">Loyalty program</div>
+            <div className="text-[15px] font-semibold">{tr('o.loyaltyProgram')}</div>
             <div className="text-[12px] text-text-dimmed">
               {draft.enabled
-                ? 'On. Points are earned when you mark a visit Completed.'
-                : 'Off. Nothing is recorded and clients see nothing about points.'}
+                ? tr('o.onPointsAreEarnedWhen')
+                : tr('o.offNothingIsRecordedAnd')}
             </div>
           </div>
-          <Toggle checked={draft.enabled} onChange={(on) => set('enabled', on)} label="Loyalty program" />
+          <Toggle checked={draft.enabled} onChange={(on) => set('enabled', on)} label={tr('o.loyaltyProgram')} />
         </div>
       </section>
 
-      <section className="space-y-4" aria-label="Earning rules">
-        <SectionLabel>How clients earn</SectionLabel>
-        <Field label="Earn by">
+      <section className="space-y-4" aria-label={tr('o.earningRules')}>
+        <SectionLabel>{tr('o.howClientsEarn')}</SectionLabel>
+        <Field label={tr('o.earnBy')}>
           <select className={inputClass} value={draft.earnMode} onChange={(e) => set('earnMode', e.target.value as EarnMode)}>
-            <option value="PER_VISIT">Each completed visit</option>
-            <option value="PER_AMOUNT">Money spent</option>
+            <option value="PER_VISIT">{tr('o.eachCompletedVisit')}</option>
+            <option value="PER_AMOUNT">{tr('o.moneySpent')}</option>
           </select>
         </Field>
-        <Field label={perAmount ? 'Points per 1 zł spent' : 'Points per visit'} hint={perAmount ? 'Counted on the total after any reward. 0.1 gives 1 point for each 10 zł.' : 'Every completed visit earns this many points.'}>
+        <Field label={perAmount ? tr('o.pointsPer1ZSpent') : tr('o.pointsPerVisit')} hint={perAmount ? tr('o.countedOnTheTotalAfter') : tr('o.everyCompletedVisitEarnsThis')}>
           <input className={inputClass} inputMode="decimal" value={draft.earnRate} onChange={(e) => set('earnRate', e.target.value)} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Welcome points" hint="Given once, on her first completed visit.">
+          <Field label={tr('o.welcomePoints')} hint={tr('o.givenOnceOnHerFirst')}>
             <input className={inputClass} inputMode="numeric" value={draft.welcomePoints} onChange={(e) => set('welcomePoints', e.target.value)} />
           </Field>
-          <Field label="Birthday points" hint="Given once a year, if you recorded her birthday.">
-            <input className={inputClass} inputMode="numeric" value={draft.birthdayPoints} placeholder="None" onChange={(e) => set('birthdayPoints', e.target.value)} />
+          <Field label={tr('o.birthdayPoints')} hint={tr('o.givenOnceAYearIf')}>
+            <input className={inputClass} inputMode="numeric" value={draft.birthdayPoints} placeholder={tr('o.none')} onChange={(e) => set('birthdayPoints', e.target.value)} />
           </Field>
         </div>
-        <Field label="Points expire after (months)" hint="Empty: points never expire. The oldest points go first.">
-          <input className={inputClass} inputMode="numeric" value={draft.expireAfterMonths} placeholder="Never" onChange={(e) => set('expireAfterMonths', e.target.value)} />
+        <Field label={tr('o.pointsExpireAfterMonths')} hint={tr('o.emptyPointsNeverExpireThe')}>
+          <input className={inputClass} inputMode="numeric" value={draft.expireAfterMonths} placeholder={tr('o.never')} onChange={(e) => set('expireAfterMonths', e.target.value)} />
         </Field>
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
@@ -136,21 +137,21 @@ export default function LoyaltySettingsForm() {
           </p>
         )}
         <Button block disabled={busy || !dirty} onClick={save}>
-          {busy ? 'Saving…' : dirty ? 'Save loyalty settings' : 'Saved'}
+          {busy ? tr('o.saving') : dirty ? tr('o.saveLoyaltySettings') : tr('o.saved')}
         </Button>
       </section>
 
-      <section className="space-y-3" aria-label="Rewards">
+      <section className="space-y-3" aria-label={tr('o.rewards')}>
         <div className="flex items-center gap-3">
-          <SectionLabel className="flex-1">Rewards</SectionLabel>
+          <SectionLabel className="flex-1">{tr('o.rewards')}</SectionLabel>
           <Button small variant="soft" onClick={() => setEditing('new')}>
             <span className="material-symbols-outlined text-[18px]">add</span>
-            Add reward
+            {tr('o.addReward')}
           </Button>
         </div>
         {config.data.rewards.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-hud-border px-4 py-6 text-center text-[13px] text-text-dimmed">
-            No rewards yet. Add one, for example 100 points for 50 zł off.
+            {tr('o.noRewardsYetAddOne')}
           </p>
         ) : (
           <ul className="divide-y divide-hud-border rounded-2xl border border-hud-border bg-card-bg">
@@ -161,7 +162,7 @@ export default function LoyaltySettingsForm() {
                     <span className={`block truncate text-[15px] font-semibold ${reward.active ? '' : 'text-text-dimmed line-through'}`}>{reward.name}</span>
                     <span className="block text-[12px] text-text-dimmed">
                       {rewardBenefit(reward, serviceList.find((s) => s.id === reward.serviceId)?.name)}
-                      {reward.active ? '' : ' · switched off'}
+                      {reward.active ? '' : tr('o.switchedOff')}
                     </span>
                   </span>
                   <span className="shrink-0 rounded-full border border-hud-border px-2.5 py-0.5 text-[13px] font-bold">{reward.pointsCost} pts</span>
@@ -173,9 +174,9 @@ export default function LoyaltySettingsForm() {
         )}
       </section>
 
-      <section className="space-y-3" aria-label="Group terms">
-        <SectionLabel>Client groups</SectionLabel>
-        <p className="-mt-1 text-[13px] text-text-dimmed">Each group can earn faster or slower, use its own rule, or not take part.</p>
+      <section className="space-y-3" aria-label={tr('o.groupTerms')}>
+        <SectionLabel>{tr('o.clientGroups')}</SectionLabel>
+        <p className="-mt-1 text-[13px] text-text-dimmed">{tr('o.eachGroupCanEarnFaster')}</p>
         {config.data.groups.map((terms) => (
           <GroupTermsCard key={terms.groupId} terms={terms} business={draft} onSaved={config.reload} />
         ))}
@@ -212,9 +213,9 @@ function GroupTermsCard({ terms, business, onSaved }: { terms: LoyaltyGroupTerms
 
   const save = async () => {
     const m = number(multiplier);
-    if (m === null || m > 10) return setError('The multiplier must be between 0 and 10.');
+    if (m === null || m > 10) return setError(tr('o.theMultiplierMustBeBetween'));
     const r = own === '' ? null : number(rate);
-    if (own !== '' && r === null) return setError('Enter the points for this rule.');
+    if (own !== '' && r === null) return setError(tr('o.enterThePointsForThis'));
     setBusy(true);
     setError(null);
     try {
@@ -233,24 +234,24 @@ function GroupTermsCard({ terms, business, onSaved }: { terms: LoyaltyGroupTerms
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[15px] font-semibold">{terms.groupName}</div>
-          <div className="text-[12px] text-text-dimmed">{takesPart ? 'Earns points' : 'Does not take part'}</div>
+          <div className="text-[12px] text-text-dimmed">{takesPart ? tr('o.earnsPoints') : tr('o.doesNotTakePart')}</div>
         </div>
-        <Toggle checked={takesPart} onChange={touch(setTakesPart)} label={`${terms.groupName} earns points`} />
+        <Toggle checked={takesPart} onChange={touch(setTakesPart)} label={tr('o.groupnameEarnsPoints', { groupName: terms.groupName })} />
       </div>
       {takesPart && (
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Field label="Multiplier" hint="1.5: half as much again">
+          <Field label={tr('o.multiplier')} hint="1.5: half as much again">
             <input className={inputClass} inputMode="decimal" value={multiplier} onChange={(e) => touch(setMultiplier)(e.target.value)} />
           </Field>
-          <Field label="Own rule">
+          <Field label={tr('o.ownRule')}>
             <select className={inputClass} value={own} onChange={(e) => touch(setOwn)(e.target.value as EarnMode | '')}>
-              <option value="">Same as business</option>
-              <option value="PER_VISIT">Each visit</option>
-              <option value="PER_AMOUNT">Money spent</option>
+              <option value="">{tr('o.sameAsBusiness')}</option>
+              <option value="PER_VISIT">{tr('o.eachVisit')}</option>
+              <option value="PER_AMOUNT">{tr('o.moneySpent')}</option>
             </select>
           </Field>
           {own !== '' && (
-            <Field label={own === 'PER_AMOUNT' ? 'Points per 1 zł' : 'Points per visit'}>
+            <Field label={own === 'PER_AMOUNT' ? tr('o.pointsPer1Z') : tr('o.pointsPerVisit')}>
               <input className={inputClass} inputMode="decimal" value={rate} placeholder={business.earnRate} onChange={(e) => touch(setRate)(e.target.value)} />
             </Field>
           )}
@@ -259,7 +260,7 @@ function GroupTermsCard({ terms, business, onSaved }: { terms: LoyaltyGroupTerms
       {error && <p role="alert" className="mt-2 text-[13px] font-semibold text-danger">{error}</p>}
       {!saved && (
         <Button small block className="mt-3" disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save group terms'}
+          {busy ? tr('o.saving') : tr('o.saveGroupTerms')}
         </Button>
       )}
     </div>
@@ -278,17 +279,17 @@ function RewardSheet({ reward, services, onClose, onSaved }: { reward: LoyaltyRe
 
   const save = async () => {
     const points = number(cost);
-    if (!name.trim()) return setError('Give the reward a name.');
-    if (points === null || points < 1 || !Number.isInteger(points)) return setError('Enter how many points it costs.');
+    if (!name.trim()) return setError(tr('o.giveTheRewardAName'));
+    if (points === null || points < 1 || !Number.isInteger(points)) return setError(tr('o.enterHowManyPointsIt'));
     let amount: number | null = null;
     if (type === 'DISCOUNT_AMOUNT') {
       amount = centsFromInput(value);
-      if (amount <= 0) return setError('Enter how much it takes off.');
+      if (amount <= 0) return setError(tr('o.enterHowMuchItTakes'));
     } else if (type === 'DISCOUNT_PERCENT') {
       amount = number(value);
-      if (amount === null || amount < 1 || amount > 100 || !Number.isInteger(amount)) return setError('Percent must be between 1 and 100.');
+      if (amount === null || amount < 1 || amount > 100 || !Number.isInteger(amount)) return setError(tr('o.percentMustBeBetween1'));
     } else if (!serviceId) {
-      return setError('Choose the free service.');
+      return setError(tr('o.chooseTheFreeService'));
     }
     setBusy(true);
     setError(null);
@@ -305,15 +306,15 @@ function RewardSheet({ reward, services, onClose, onSaved }: { reward: LoyaltyRe
   };
 
   return (
-    <StackSheet title={reward ? 'Edit reward' : 'New reward'} onClose={onClose}>
+    <StackSheet title={reward ? tr('o.editReward') : tr('o.newReward')} onClose={onClose}>
       <div className="space-y-4 px-4 pb-4 pt-4">
-        <Field label="Name">
+        <Field label={tr('o.name')}>
           <input className={inputClass} value={name} maxLength={120} placeholder="50 zł off" onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="Points it costs">
+        <Field label={tr('o.pointsItCosts')}>
           <input className={inputClass} inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} />
         </Field>
-        <Field label="What she gets">
+        <Field label={tr('o.whatSheGets')}>
           <select className={inputClass} value={type} onChange={(e) => setType(e.target.value as RewardType)}>
             {(Object.keys(REWARD_TYPE_LABEL) as RewardType[]).map((t) => (
               <option key={t} value={t}>
@@ -323,11 +324,11 @@ function RewardSheet({ reward, services, onClose, onSaved }: { reward: LoyaltyRe
           </select>
         </Field>
         {type !== 'FREE_SERVICE' ? (
-          <Field label={type === 'DISCOUNT_AMOUNT' ? 'Amount off (zł)' : 'Percent off'}>
+          <Field label={type === 'DISCOUNT_AMOUNT' ? tr('o.amountOffZ') : tr('o.percentOff')}>
             <input className={inputClass} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
           </Field>
         ) : (
-          <Field label="Service">
+          <Field label={tr('o.service')}>
             <select className={inputClass} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -339,10 +340,10 @@ function RewardSheet({ reward, services, onClose, onSaved }: { reward: LoyaltyRe
         )}
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-semibold">Available</div>
-            <div className="text-[12px] text-text-dimmed">Rewards are never deleted, because past visits refer to them. Switch one off to stop offering it.</div>
+            <div className="text-[15px] font-semibold">{tr('o.available')}</div>
+            <div className="text-[12px] text-text-dimmed">{tr('o.rewardsAreNeverDeletedBecause')}</div>
           </div>
-          <Toggle checked={active} onChange={setActive} label="Reward available" />
+          <Toggle checked={active} onChange={setActive} label={tr('o.rewardAvailable')} />
         </div>
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
@@ -350,7 +351,7 @@ function RewardSheet({ reward, services, onClose, onSaved }: { reward: LoyaltyRe
           </p>
         )}
         <Button block disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save reward'}
+          {busy ? tr('o.saving') : tr('o.saveReward')}
         </Button>
       </div>
     </StackSheet>

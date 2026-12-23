@@ -8,6 +8,7 @@ import Button from '../ui/Button';
 import Field from '../ui/Field';
 import SectionLabel from '../ui/SectionLabel';
 import { inputClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 const APP_BRAND = '#a8578f';
 
@@ -67,11 +68,11 @@ function ImagePicker({
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
           <Button variant="soft" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? 'Uploading…' : value ? 'Replace' : 'Upload'}
+            {busy ? t('o.uploading') : value ? t('o.replace') : t('o.upload')}
           </Button>
           {value && !busy && (
             <Button variant="soft" onClick={() => onChange(null)}>
-              Remove
+              {t('o.remove')}
             </Button>
           )}
         </div>
@@ -99,11 +100,11 @@ function BrandColorField({ value, onChange }: { value: string | null; onChange: 
   };
 
   return (
-    <Field label="Brand colour" hint="Used for the buttons and accents of your booking page and emails. Empty keeps the app's colour.">
+    <Field label={t('o.brandColour')} hint={t('o.usedForTheButtonsAnd')}>
       <div className="flex items-center gap-3">
         <input
           type="color"
-          aria-label="Pick the brand colour"
+          aria-label={t('o.pickTheBrandColour')}
           value={shown}
           onChange={(e) => {
             setText(e.target.value);
@@ -120,12 +121,12 @@ function BrandColorField({ value, onChange }: { value: string | null; onChange: 
               onChange(null);
             }}
           >
-            Reset
+            {t('o.reset')}
           </Button>
         )}
       </div>
       {text.trim() !== '' && !isHexColor(text.trim().startsWith('#') ? text.trim() : `#${text.trim()}`) && (
-        <p className="mt-2 text-[13px] font-semibold text-danger">Use six hex digits, such as #a8558c.</p>
+        <p className="mt-2 text-[13px] font-semibold text-danger">{t('o.useSixHexDigitsSuch')}</p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         {[
@@ -135,16 +136,16 @@ function BrandColorField({ value, onChange }: { value: string | null; onChange: 
           <div key={mode.name} className="rounded-xl border border-hud-border p-3" style={{ background: mode.bg, color: mode.fg }}>
             <div className="text-[11px] opacity-60">{mode.name} mode</div>
             <div className="font-display text-[16px] font-extrabold" style={{ color: mode.color }}>
-              Your business
+              {t('o.yourBusiness')}
             </div>
             <span className="mt-2 inline-block rounded-lg px-3 py-1.5 text-[13px] font-bold" style={{ background: mode.color, color: mode.on }}>
-              Book now
+              {t('o.bookNow')}
             </span>
           </div>
         ))}
       </div>
       {isHexColor(value) && (palette.light !== value || palette.dark !== value) && (
-        <p className="mt-2 text-[12px] text-text-dimmed">The colour is adjusted a little where it would be hard to read.</p>
+        <p className="mt-2 text-[12px] text-text-dimmed">{t('o.theColourIsAdjustedA')}</p>
       )}
     </Field>
   );
@@ -156,18 +157,18 @@ export default function BusinessProfileFields({ profile, onChange }: { profile: 
   return (
     <>
       <section className="space-y-4">
-        <SectionLabel>Brand</SectionLabel>
+        <SectionLabel>{t('o.brand')}</SectionLabel>
         <ImagePicker
           label="Logo"
-          hint="Square works best; it is cropped to a square. Shown on your booking page, in emails and in your panel."
+          hint={t('o.squareWorksBestItIs')}
           kind="logo"
           shape="square"
           value={profile.logoUrl}
           onChange={(url) => set('logoUrl', url)}
         />
         <ImagePicker
-          label="Cover image"
-          hint="A wide picture at the top of your booking page (cropped to 3:1)."
+          label={t('o.coverImage')}
+          hint={t('o.aWidePictureAtThe')}
           kind="cover"
           shape="wide"
           value={profile.coverUrl}
@@ -177,8 +178,8 @@ export default function BusinessProfileFields({ profile, onChange }: { profile: 
       </section>
 
       <section className="space-y-4">
-        <SectionLabel>Contact and place</SectionLabel>
-        <Field label="WhatsApp" hint="Shown as a “Message on WhatsApp” button. Include the country code.">
+        <SectionLabel>{t('o.contactAndPlace')}</SectionLabel>
+        <Field label="WhatsApp" hint={t('o.shownAsAMessageOn')}>
           <input
             className={inputClass}
             type="tel"
@@ -188,10 +189,10 @@ export default function BusinessProfileFields({ profile, onChange }: { profile: 
             onChange={(e) => set('whatsapp', e.target.value)}
           />
         </Field>
-        <Field label="Address" hint="For a salon or studio. Shown with a map link on the booking page and in the confirmation email.">
+        <Field label={t('o.address')} hint={t('o.forASalonOrStudio')}>
           <input className={inputClass} value={profile.address ?? ''} maxLength={300} placeholder="ul. Półwiejska 2, 61-888 Poznań" onChange={(e) => set('address', e.target.value)} />
         </Field>
-        <Field label="Currency of new services" hint="Each service keeps its own currency once it is created.">
+        <Field label={t('o.currencyOfNewServices')} hint={t('o.eachServiceKeepsItsOwn')}>
           <select className={inputClass} value={profile.defaultCurrency} onChange={(e) => set('defaultCurrency', e.target.value)}>
             {currencies(profile.defaultCurrency).map((code) => (
               <option key={code} value={code}>

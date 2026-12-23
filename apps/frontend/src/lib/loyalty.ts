@@ -1,26 +1,27 @@
 import type { LoyaltyEntry, LoyaltyReason, LoyaltyReward, RewardType } from '../api/types';
 import { formatMoney } from './money';
+import { t, lazy } from '../i18n';
 
-export const REASON_LABEL: Record<LoyaltyReason, string> = {
-  EARNED: 'Visit',
-  WELCOME: 'Welcome points',
-  BIRTHDAY: 'Birthday',
-  REDEEMED: 'Reward used',
-  EXPIRED: 'Expired',
-  MANUAL_ADJUSTMENT: 'Adjusted by you',
-  REVERSED: 'Taken back',
-};
+export const REASON_LABEL: Record<LoyaltyReason, string> = lazy({
+  EARNED: 'o.visit',
+  WELCOME: 'o.welcomePoints',
+  BIRTHDAY: 'o.birthday',
+  REDEEMED: 'o.rewardUsed',
+  EXPIRED: 'o.expired',
+  MANUAL_ADJUSTMENT: 'o.adjustedByYou',
+  REVERSED: 'o.takenBack',
+});
 
-export const REWARD_TYPE_LABEL: Record<RewardType, string> = {
-  DISCOUNT_AMOUNT: 'Money off',
-  DISCOUNT_PERCENT: 'Percent off',
-  FREE_SERVICE: 'Free service',
-};
+export const REWARD_TYPE_LABEL: Record<RewardType, string> = lazy({
+  DISCOUNT_AMOUNT: 'o.moneyOff',
+  DISCOUNT_PERCENT: 'o.percentOff',
+  FREE_SERVICE: 'o.freeService',
+});
 
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTHS = lazy(['o.january', 'o.february', 'o.march', 'o.april', 'o.may', 'o.june', 'o.july', 'o.august', 'o.september', 'o.october', 'o.november', 'o.december']);
 
 export function pointsText(points: number): string {
-  return `${points} ${Math.abs(points) === 1 ? 'point' : 'points'}`;
+  return t('count.point', { count: points });
 }
 
 export function signed(points: number): string {
@@ -31,7 +32,7 @@ export function signed(points: number): string {
 export function rewardBenefit(reward: LoyaltyReward, serviceName?: string): string {
   if (reward.type === 'DISCOUNT_AMOUNT') return `${formatMoney(reward.value ?? 0)} off`;
   if (reward.type === 'DISCOUNT_PERCENT') return `${reward.value ?? 0}% off`;
-  return `Free ${serviceName ?? 'service'}`;
+  return t('o.freeValue', { value: serviceName ?? 'service' });
 }
 
 export function entryTitle(entry: LoyaltyEntry): string {

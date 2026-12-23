@@ -9,6 +9,7 @@ import { confirmDialog } from '../Shared/confirmDialog';
 import Button from '../ui/Button';
 import SectionLabel from '../ui/SectionLabel';
 import { inputClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 interface AppointmentServicesProps {
   appointment: OwnerAppointment;
@@ -51,19 +52,19 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
     if (!offer.fits) {
       const names = offer.overlaps.map((o) => `${o.clientName} at ${formatTime(o.startAt)}`).join(', ');
       await confirmDialog({
-        title: 'The services need more time than is free',
-        message: `Together they take ${length}, which would run into ${names || 'another booking or time off'}. The appointment keeps its length. Move that first if you want to extend it.`,
+        title: t('o.theServicesNeedMoreTime'),
+        message: t('o.togetherTheyTakeCountWhich', { count: length, value: names || t('o.anotherBookingOrTimeOff') }),
         confirmLabel: 'OK',
-        cancelLabel: 'Close',
+        cancelLabel: t('o.close'),
         danger: false,
       });
       return;
     }
     const ok = await confirmDialog({
-      title: 'Change the length of this appointment?',
-      message: `The services together take ${length}. It would now end at ${formatTime(offer.endAt)} instead of ${formatTime(appointment.endAt)}, and the calendar changes with it.`,
-      confirmLabel: 'Change length',
-      cancelLabel: 'Keep as it is',
+      title: t('o.changeTheLengthOfThis'),
+      message: t('o.theServicesTogetherTakeCount', { count: length, value: formatTime(offer.endAt), value2: formatTime(appointment.endAt) }),
+      confirmLabel: t('o.changeLength'),
+      cancelLabel: t('o.keepAsItIs'),
       danger: false,
     });
     if (ok) onUpdated(await applyServiceLength(appointment.id));
@@ -89,9 +90,9 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
   const total = done.reduce((sum, d) => sum + d.priceCents, 0);
 
   return (
-    <section aria-label="Services done" className="mt-5">
-      <SectionLabel className="mb-1.5">Services done</SectionLabel>
-      {done.length === 0 && <p className="mb-2 text-[13px] text-text-dimmed">Nothing recorded yet. Add what you did so the client history and the price are right.</p>}
+    <section aria-label={t('o.servicesDone')} className="mt-5">
+      <SectionLabel className="mb-1.5">{t('o.servicesDone')}</SectionLabel>
+      {done.length === 0 && <p className="mb-2 text-[13px] text-text-dimmed">{t('o.nothingRecordedYetAddWhat')}</p>}
       {done.length > 0 && (
         <ul className="mb-2 divide-y divide-hud-border rounded-xl border border-hud-border bg-card-bg">
           {done.map((d) => {
@@ -104,7 +105,7 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
                   <div className="text-[12px] text-text-dimmed">{formatDuration(d.durationMinutes)}</div>
                 </div>
                 <input
-                  aria-label={`Price of ${d.name}`}
+                  aria-label={t('o.priceOfName', { name: d.name })}
                   className={`${inputClass} !h-9 !w-20 shrink-0 text-right`}
                   inputMode="decimal"
                   value={value}
@@ -112,10 +113,10 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
                 />
                 {changed ? (
                   <Button small variant="soft" disabled={busy} onClick={() => run(() => editServicePrice(appointment.id, d.id, centsFromInput(value)))}>
-                    Save
+                    {t('o.save')}
                   </Button>
                 ) : (
-                  <Button small variant="ghost" aria-label={`Remove ${d.name}`} disabled={busy} onClick={() => run(() => removeService(appointment.id, d.id))}>
+                  <Button small variant="ghost" aria-label={t('o.removeName', { name: d.name })} disabled={busy} onClick={() => run(() => removeService(appointment.id, d.id))}>
                     <span className="material-symbols-outlined text-[18px]">close</span>
                   </Button>
                 )}
@@ -123,7 +124,7 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
             );
           })}
           <li className="flex items-center justify-between px-3 py-2 text-[13px]">
-            <span className="text-text-dimmed">Services total</span>
+            <span className="text-text-dimmed">{t('o.servicesTotal')}</span>
             <span className="font-bold">{formatMoney(total)}</span>
           </li>
         </ul>
@@ -132,21 +133,21 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
       {bookedMissing && appointment.serviceName && (
         <Button small variant="soft" className="mb-2" disabled={busy} onClick={() => add(appointment.serviceId as string)}>
           <span className="material-symbols-outlined text-[18px]">add</span>
-          Booked: {appointment.serviceName}
+          {t('o.booked')}{' '}{appointment.serviceName}
         </Button>
       )}
 
       {choices.length > 0 && (
         <div className="flex gap-2">
-          <select aria-label="Service to add" className={`${inputClass} min-w-0 flex-1`} value={serviceId} onChange={(e) => choose(e.target.value)}>
-            <option value="">Add a service…</option>
+          <select aria-label={t('o.serviceToAdd')} className={`${inputClass} min-w-0 flex-1`} value={serviceId} onChange={(e) => choose(e.target.value)}>
+            <option value="">{t('o.addAService')}</option>
             {choices.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
           </select>
-          {serviceId && <input aria-label="Price" className={`${inputClass} !w-24 shrink-0 text-right`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />}
+          {serviceId && <input aria-label={t('o.price')} className={`${inputClass} !w-24 shrink-0 text-right`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />}
           <Button
             variant="soft"
             disabled={busy || !serviceId}
@@ -156,12 +157,12 @@ export default function AppointmentServices({ appointment, onUpdated }: Appointm
               setPrice('');
             }}
           >
-            Add
+            {t('o.add')}
           </Button>
         </div>
       )}
       <p className="mt-1.5 text-[12px] text-text-dimmed">
-        The total follows these prices, unless you set an agreed price. The calendar only changes for a future appointment, and only after you confirm.
+        {t('o.theTotalFollowsThesePrices')}
       </p>
       {error && (
         <p role="alert" className="mt-2 rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">

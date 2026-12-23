@@ -11,6 +11,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { SELECTION_LABEL } from '../../lib/rules';
 import { getBusinessRules } from '../../lib/businessRules';
+import { t } from '../../i18n';
 
 export default function GroupsPage() {
   const groups = useAsync(listGroups, 'owner-groups');
@@ -21,7 +22,7 @@ export default function GroupsPage() {
   const [editing, setEditing] = useState<Group | 'new' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useHeaderAction('New group', () => setEditing('new'));
+  useHeaderAction(t('o.newGroup'), () => setEditing('new'));
 
 
   const duplicate = async (group: Group) => {
@@ -37,14 +38,14 @@ export default function GroupsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
       <p className="px-4 pb-1 pt-4 text-[13px] text-text-dimmed">
-        A group is a set of clients with its own services, prices, times and booking links. Clients never see the group, only the link.
+        {t('o.aGroupIsASet')}
       </p>
       {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
       {error && <ErrorNotice message={error} />}
       {groups.loading && !groups.data && <Spinner />}
       {groups.data && groups.data.length === 0 && (
-        <EmptyState icon="diversity_3" title="No groups yet">
-          Add a group with the + at the top, then give it services, times and a link.
+        <EmptyState icon="diversity_3" title={t('o.noGroupsYet')}>
+          {t('o.addAGroupWithThe')}
         </EmptyState>
       )}
       <ul className="mt-2 border-t border-hud-border">
@@ -55,9 +56,9 @@ export default function GroupsPage() {
               <span className={`min-w-0 flex-1 ${group.active ? '' : 'opacity-55'}`}>
                 <span className="block truncate text-[15px] font-semibold">{group.name}</span>
                 <span className="block truncate text-[12px] text-text-dimmed">
-                  {group.services.length} {group.services.length === 1 ? 'service' : 'services'} ·{' '}
+                  {t('count.service', { count: group.services.length })} ·{' '}
                   {SELECTION_LABEL[group.rules.serviceSelection ?? group.inherited.serviceSelection]}
-                  {!group.active && ' · Paused'}
+                  {!group.active && t('o.paused')}
                 </span>
               </span>
             </button>

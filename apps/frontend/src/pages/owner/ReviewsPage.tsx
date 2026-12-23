@@ -10,6 +10,7 @@ import { inputClass } from '../../components/ui/classes';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { formatIn } from '../../lib/time';
+import { t } from '../../i18n';
 
 function ReviewRow({ review, onChanged }: { review: OwnerReview; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -42,7 +43,7 @@ function ReviewRow({ review, onChanged }: { review: OwnerReview; onChanged: () =
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Stars rating={review.rating} size={18} />
-            {review.hidden && <span className="rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">Hidden from the public page</span>}
+            {review.hidden && <span className="rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">{t('o.hiddenFromThePublicPage')}</span>}
           </div>
           <div className="mt-1 text-[13px] font-semibold">{review.clientName}</div>
           <div className="text-[12px] text-text-dimmed">
@@ -53,12 +54,12 @@ function ReviewRow({ review, onChanged }: { review: OwnerReview; onChanged: () =
       {review.comment ? (
         <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed">{review.comment}</p>
       ) : (
-        <p className="mt-2 text-[13px] italic text-text-dimmed">No comment.</p>
+        <p className="mt-2 text-[13px] italic text-text-dimmed">{t('o.noComment')}</p>
       )}
 
       {review.ownerReply && !editing && (
         <div className="mt-3 rounded-xl bg-brand/10 px-3.5 py-2.5">
-          <div className="text-[11px] font-extrabold uppercase tracking-[1.5px] text-brand">Your reply</div>
+          <div className="text-[11px] font-extrabold uppercase tracking-[1.5px] text-brand">{t('o.yourReply')}</div>
           <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed">{review.ownerReply}</p>
         </div>
       )}
@@ -67,16 +68,16 @@ function ReviewRow({ review, onChanged }: { review: OwnerReview; onChanged: () =
         <div className="mt-3 space-y-2">
           <textarea
             className={`${inputClass} min-h-[88px] resize-y`}
-            aria-label="Your reply"
+            aria-label={t('o.yourReply')}
             maxLength={1000}
             value={reply}
             disabled={busy}
             onChange={(e) => setReply(e.target.value)}
-            placeholder="Thank them, or answer what they raised. Everyone can read this."
+            placeholder={t('o.thankThemOrAnswerWhat')}
           />
           <div className="flex gap-2">
             <Button small disabled={busy} onClick={saveReply}>
-              {busy ? 'Saving…' : reply.trim() ? 'Post reply' : 'Remove reply'}
+              {busy ? t('o.saving') : reply.trim() ? t('o.postReply') : t('o.removeReply')}
             </Button>
             <Button
               small
@@ -87,7 +88,7 @@ function ReviewRow({ review, onChanged }: { review: OwnerReview; onChanged: () =
                 setReply(review.ownerReply ?? '');
               }}
             >
-              Cancel
+              {t('o.cancel')}
             </Button>
           </div>
         </div>
@@ -102,10 +103,10 @@ function ReviewRow({ review, onChanged }: { review: OwnerReview; onChanged: () =
       {!editing && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button small variant="soft" disabled={busy} onClick={() => setEditing(true)}>
-            {review.ownerReply ? 'Edit reply' : 'Reply'}
+            {review.ownerReply ? t('o.editReply') : t('o.reply')}
           </Button>
           <Button small variant="ghost" disabled={busy} onClick={() => run(() => setReviewHidden(review.id, !review.hidden))}>
-            {review.hidden ? 'Show on page' : 'Hide from page'}
+            {review.hidden ? t('o.showOnPage') : t('o.hideFromPage')}
           </Button>
         </div>
       )}
@@ -123,17 +124,17 @@ export default function ReviewsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       {reviews.length === 0 ? (
-        <EmptyState icon="star" title="No reviews yet">
-          After you mark a visit as completed, the client gets an email with a link to rate it. Reviews show up here.
+        <EmptyState icon="star" title={t('o.noReviewsYet')}>
+          {t('o.afterYouMarkAVisit')}
         </EmptyState>
       ) : (
         <>
           <div className="flex items-center gap-4 border-b border-hud-border px-4 py-4">
             <div className="font-display text-[36px] font-extrabold leading-none">{visibleCount > 0 ? average.toFixed(1) : '–'}</div>
             <div>
-              <Stars rating={average} size={20} label={`Average rating ${average.toFixed(1)} out of 5`} />
+              <Stars rating={average} size={20} label={t('o.averageRatingValueOutOf', { value: average.toFixed(1) })} />
               <div className="mt-0.5 text-[12px] text-text-dimmed">
-                {visibleCount} on your booking page{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}
+                {visibleCount}{' '}{t('o.onYourBookingPage')}{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}
               </div>
             </div>
           </div>

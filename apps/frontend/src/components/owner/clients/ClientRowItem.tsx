@@ -1,5 +1,6 @@
 import type { ClientRow, Group } from '../../../api/types';
 import { formatDateShort } from '../../../lib/time';
+import { t } from '../../../i18n';
 
 interface ClientRowItemProps {
   row: ClientRow;
@@ -28,21 +29,21 @@ export default function ClientRowItem({ row, groups, showPoints = false, onOpen 
             <span className="flex items-center gap-1.5">
               <span className="truncate text-[15px] font-semibold">{row.fullName}</span>
               {showPoints && row.points > 0 && (
-                <span className="shrink-0 rounded-full bg-brand/12 px-2 py-px text-[11px] font-bold text-brand" aria-label={`${row.points} loyalty points`}>
+                <span className="shrink-0 rounded-full bg-brand/12 px-2 py-px text-[11px] font-bold text-brand" aria-label={t('o.pointsLoyaltyPoints', { points: row.points })}>
                   {row.points} pts
                 </span>
               )}
               {row.marketingConsent && (
-                <span className="material-symbols-outlined shrink-0 text-[16px] text-success" title="Agreed to hear from you" aria-label="Agreed to marketing">
+                <span className="material-symbols-outlined shrink-0 text-[16px] text-success" title={t('o.agreedToHearFromYou')} aria-label={t('o.agreedToMarketing')}>
                   campaign
                 </span>
               )}
             </span>
-            <span className="block truncate text-[12px] text-text-dimmed">{[row.phone, row.email].filter(Boolean).join(' · ') || 'No contact details'}</span>
+            <span className="block truncate text-[12px] text-text-dimmed">{[row.phone, row.email].filter(Boolean).join(' · ') || t('o.noContactDetails')}</span>
             <span className="mt-1 block text-[12px] text-text-dimmed md:hidden">
               {group ? `${group.name} · ` : ''}
-              {services.length > 0 ? services.join(', ') : 'No services done yet'}
-              {row.lastVisit ? ` · last visit ${formatDateShort(row.lastVisit)}` : ''}
+              {services.length > 0 ? services.join(', ') : t('o.noServicesDoneYet')}
+              {row.lastVisit ? t('o.lastVisitValue', { value: formatDateShort(row.lastVisit) }) : ''}
             </span>
           </span>
         </span>
@@ -53,14 +54,14 @@ export default function ClientRowItem({ row, groups, showPoints = false, onOpen 
               <span className="truncate">{group.name}</span>
             </span>
           ) : (
-            <span className="text-[12px] text-text-dimmed">No group</span>
+            <span className="text-[12px] text-text-dimmed">{t('o.noGroup')}</span>
           )}
         </span>
-        <span className="hidden min-w-0 truncate text-[13px] md:block">{services.length > 0 ? services.join(', ') : <span className="text-text-dimmed">None yet</span>}</span>
+        <span className="hidden min-w-0 truncate text-[13px] md:block">{services.length > 0 ? services.join(', ') : <span className="text-text-dimmed">{t('o.noneYet')}</span>}</span>
         <span className="hidden text-[13px] md:block">
-          {row.lastVisit ? formatDateShort(row.lastVisit) : <span className="text-text-dimmed">Never</span>}
+          {row.lastVisit ? formatDateShort(row.lastVisit) : <span className="text-text-dimmed">{t('o.never')}</span>}
           <span className="block text-[11px] text-text-dimmed">
-            {row.visits} {row.visits === 1 ? 'visit' : 'visits'}
+            {t('count.visit', { count: row.visits })}
           </span>
         </span>
         <span className="material-symbols-outlined self-center text-text-dimmed">chevron_right</span>

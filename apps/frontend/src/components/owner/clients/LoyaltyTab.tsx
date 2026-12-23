@@ -10,6 +10,7 @@ import ErrorNotice from '../../ui/ErrorNotice';
 import SectionLabel from '../../ui/SectionLabel';
 import Spinner from '../../ui/Spinner';
 import ClientSheet from '../ClientSheet';
+import { t } from '../../../i18n';
 
 /** Clients > Loyalty: who has points and what happened lately. Empty while the program is off. */
 export default function LoyaltyTab() {
@@ -23,10 +24,10 @@ export default function LoyaltyTab() {
   if (!data.enabled) {
     return (
       <div className="mx-auto w-full max-w-5xl">
-        <EmptyState icon="loyalty" title="The loyalty program is off">
-          <p>Clients earn nothing and see nothing about points until you turn it on.</p>
+        <EmptyState icon="loyalty" title={t('o.theLoyaltyProgramIsOff')}>
+          <p>{t('o.clientsEarnNothingAndSee')}</p>
           <Link to="/settings?tab=loyalty" className="mt-4 inline-flex h-11 items-center rounded-xl bg-brand px-4 text-[14px] font-bold text-on-brand">
-            Set up loyalty
+            {t('o.setUpLoyalty')}
           </Link>
         </EmptyState>
       </div>
@@ -39,27 +40,27 @@ export default function LoyaltyTab() {
         <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:flex-1 sm:max-w-md">
           <div className="rounded-2xl border border-hud-border bg-card-bg p-3.5">
             <div className="font-display text-[24px] font-bold leading-none">{data.clientsWithPoints}</div>
-            <div className="mt-1 text-[12px] text-text-dimmed">{data.clientsWithPoints === 1 ? 'client with points' : 'clients with points'}</div>
+            <div className="mt-1 text-[12px] text-text-dimmed">{data.clientsWithPoints === 1 ? t('o.clientWithPoints') : t('o.clientsWithPoints')}</div>
           </div>
           <div className="rounded-2xl border border-hud-border bg-card-bg p-3.5">
             <div className="font-display text-[24px] font-bold leading-none">{data.pointsOutstanding}</div>
-            <div className="mt-1 text-[12px] text-text-dimmed">points outstanding</div>
+            <div className="mt-1 text-[12px] text-text-dimmed">{t('o.pointsOutstanding')}</div>
           </div>
         </div>
         <Link to="/settings?tab=loyalty" className="w-full sm:w-auto">
           <Button variant="soft" block>
             <span className="material-symbols-outlined text-[18px]">tune</span>
-            Rules and rewards
+            {t('o.rulesAndRewards')}
           </Button>
         </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
-        <section aria-label="Balances">
-          <SectionLabel className="mb-2">Balances</SectionLabel>
+        <section aria-label={t('o.balances')}>
+          <SectionLabel className="mb-2">{t('o.balances')}</SectionLabel>
           {data.top.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-hud-border px-4 py-6 text-center text-[13px] text-text-dimmed">
-              No one has points yet. They are earned when you mark a visit Completed.
+              {t('o.noOneHasPointsYet')}
             </p>
           ) : (
             <ul className="divide-y divide-hud-border rounded-2xl border border-hud-border bg-card-bg">
@@ -76,10 +77,10 @@ export default function LoyaltyTab() {
           )}
         </section>
 
-        <section aria-label="Recent activity">
-          <SectionLabel className="mb-2">Recent activity</SectionLabel>
+        <section aria-label={t('o.recentActivity')}>
+          <SectionLabel className="mb-2">{t('o.recentActivity')}</SectionLabel>
           {data.recent.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-hud-border px-4 py-6 text-center text-[13px] text-text-dimmed">Nothing yet.</p>
+            <p className="rounded-2xl border border-dashed border-hud-border px-4 py-6 text-center text-[13px] text-text-dimmed">{t('o.nothingYet')}</p>
           ) : (
             <ul className="divide-y divide-hud-border rounded-2xl border border-hud-border bg-card-bg">
               {data.recent.map((a) => (

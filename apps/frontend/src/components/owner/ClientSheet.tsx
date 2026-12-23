@@ -24,6 +24,7 @@ import LinkSheet from './LinkSheet';
 import PersonalLinkSheet from './PersonalLinkSheet';
 import RulesEditor from './RulesEditor';
 import { confirmDialog } from '../Shared/confirmDialog';
+import { t as tr } from '../../i18n';
 
 export default function ClientSheet({ clientId, onClose, onChanged }: { clientId: string; onClose: () => void; onChanged: () => void }) {
   const detail = useAsync(() => getClient(clientId), `client:${clientId}`);
@@ -31,7 +32,7 @@ export default function ClientSheet({ clientId, onClose, onChanged }: { clientId
 
   return (
     <>
-      <StackSheet title={detail.data?.client.fullName ?? 'Client'} subtitle={detail.data?.client.phone ?? undefined} onClose={onClose}>
+      <StackSheet title={detail.data?.client.fullName ?? tr('o.client')} subtitle={detail.data?.client.phone ?? undefined} onClose={onClose}>
         {detail.loading && !detail.data && <Spinner />}
         {detail.error && <ErrorNotice message={detail.error} onRetry={detail.reload} />}
         {detail.data && (
@@ -86,7 +87,7 @@ function ClientBody({
   const [saved, setSaved] = useState(false);
 
   const save = async () => {
-    if (!fullName.trim()) return setError('The name cannot be empty.');
+    if (!fullName.trim()) return setError(tr('o.theNameCannotBeEmpty'));
     setBusy(true);
     setError(null);
     try {
@@ -107,11 +108,11 @@ function ClientBody({
 
   return (
     <div className="space-y-4 px-4 pt-4">
-      <Field label="Full name">
+      <Field label={tr('o.fullName')}>
         <input className={inputClass} value={fullName} onChange={(e) => touch(setFullName)(e.target.value)} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Phone">
+        <Field label={tr('o.phone')}>
           <input className={inputClass} type="tel" inputMode="tel" value={phone} onChange={(e) => touch(setPhone)(e.target.value)} />
         </Field>
         <Field label="Instagram">
@@ -121,8 +122,8 @@ function ClientBody({
       <Field label="Email">
         <input className={inputClass} type="email" inputMode="email" value={email} onChange={(e) => touch(setEmail)(e.target.value)} />
       </Field>
-      <Field label="Notes">
-        <textarea className={`${inputClass} min-h-20 resize-none`} value={notes} onChange={(e) => touch(setNotes)(e.target.value)} placeholder="Hair type, preferences, allergies..." />
+      <Field label={tr('o.notes')}>
+        <textarea className={`${inputClass} min-h-20 resize-none`} value={notes} onChange={(e) => touch(setNotes)(e.target.value)} placeholder={tr('o.hairTypePreferencesAllergies')} />
       </Field>
       {error && (
         <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
@@ -130,7 +131,7 @@ function ClientBody({
         </p>
       )}
       <Button block disabled={busy || saved} onClick={save}>
-        {busy ? 'Saving…' : saved ? 'Saved' : 'Save client'}
+        {busy ? tr('o.saving') : saved ? tr('o.saved') : tr('o.saveClient')}
       </Button>
 
       <MarketingConsent client={client} onChanged={onSaved} />
@@ -144,8 +145,8 @@ function ClientBody({
       <SurveyAnswersSummary appointments={appointments} />
 
       <div>
-        <SectionLabel className="mb-1">History ({appointments.length})</SectionLabel>
-        {appointments.length === 0 && <p className="py-3 text-[13px] text-text-dimmed">No appointments yet.</p>}
+        <SectionLabel className="mb-1">{tr('o.history2')}{appointments.length})</SectionLabel>
+        {appointments.length === 0 && <p className="py-3 text-[13px] text-text-dimmed">{tr('o.noAppointmentsYet')}</p>}
         <ul className="-mx-4">
           {appointments.map((a) => (
             <li key={a.id}>
@@ -156,7 +157,7 @@ function ClientBody({
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold">
-                    {a.servicesDone.length > 0 ? a.servicesDone.map((d) => d.name).join(', ') : (a.serviceName ?? 'Time only')}
+                    {a.servicesDone.length > 0 ? a.servicesDone.map((d) => d.name).join(', ') : (a.serviceName ?? tr('o.timeOnly'))}
                   </span>
                   <span className="block text-[12px] text-text-dimmed">
                     {formatDateShort(a.startAt)}, {formatTime(a.startAt)}
@@ -246,31 +247,31 @@ function ClientPrices({ clientId, services }: { clientId: string; services: Owne
 
   return (
     <div>
-      <SectionLabel className="mb-2">Her prices</SectionLabel>
+      <SectionLabel className="mb-2">{tr('o.herPrices')}</SectionLabel>
       <p className="mb-3 text-[12px] text-text-dimmed">
-        A price here beats the group's and the catalog's, only on her personal links and when you book her. On group links everyone gets the group's price. Leave it empty for the usual price.
+        {tr('o.aPriceHereBeatsThe')}
       </p>
       <ul className="space-y-2">
         {services.map((svc) => (
           <li key={svc.id} className="rounded-xl border border-hud-border bg-sunken p-3">
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <span className="truncate text-[14px] font-semibold">{svc.name}</span>
-              <span className="shrink-0 text-[12px] text-text-dimmed">Catalog {formatMoney(svc.priceCents, svc.currency)}</span>
+              <span className="shrink-0 text-[12px] text-text-dimmed">{tr('o.catalog')}{' '}{formatMoney(svc.priceCents, svc.currency)}</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <input
-                aria-label={`Her price for ${svc.name}`}
+                aria-label={tr('o.herPriceForName', { name: svc.name })}
                 className={inputClass}
                 inputMode="decimal"
-                placeholder="Her price"
+                placeholder={tr('o.herPrice')}
                 value={rows[svc.id]?.price ?? ''}
                 onChange={(e) => edit(svc.id, { price: e.target.value })}
               />
               <input
-                aria-label={`Her deposit for ${svc.name}`}
+                aria-label={tr('o.herDepositForName', { name: svc.name })}
                 className={inputClass}
                 inputMode="decimal"
-                placeholder="Her deposit"
+                placeholder={tr('o.herDeposit')}
                 value={rows[svc.id]?.deposit ?? ''}
                 onChange={(e) => edit(svc.id, { deposit: e.target.value })}
               />
@@ -284,7 +285,7 @@ function ClientPrices({ clientId, services }: { clientId: string; services: Owne
         </p>
       )}
       <Button block className="mt-3" variant="soft" disabled={busy || !dirty} onClick={save}>
-        {busy ? 'Saving…' : 'Save her prices'}
+        {busy ? tr('o.saving') : tr('o.saveHerPrices')}
       </Button>
     </div>
   );
@@ -348,10 +349,10 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
   const changeBlocked = async (next: boolean) => {
     if (next) {
       const ok = await confirmDialog({
-        title: `Block ${client.fullName} from booking online?`,
-        message: 'She will be told to contact you, and her personal links stop working. Her existing appointments stay.',
-        confirmLabel: 'Block online booking',
-        cancelLabel: 'Not now',
+        title: tr('o.blockFullnameFromBookingOnline', { fullName: client.fullName }),
+        message: tr('o.sheWillBeToldTo'),
+        confirmLabel: tr('o.blockOnlineBooking'),
+        cancelLabel: tr('o.notNow'),
       });
       if (!ok) return;
     }
@@ -387,10 +388,10 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
 
   return (
     <div className="space-y-4">
-      <SectionLabel>Online booking</SectionLabel>
-      <Field label="Group" hint="A group decides her services, prices and times when she books with a personal link.">
+      <SectionLabel>{tr('o.onlineBooking')}</SectionLabel>
+      <Field label={tr('o.group')} hint={tr('o.aGroupDecidesHerServices')}>
         <select className={inputClass} value={groupId} disabled={busy} onChange={(e) => changeGroup(e.target.value)}>
-          <option value="">No group</option>
+          <option value="">{tr('o.noGroup')}</option>
           {groupList.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
@@ -400,21 +401,21 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
       </Field>
       <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
         <div>
-          <div className="text-[14px] font-semibold">Blocked from online booking</div>
-          <div className="text-[12px] text-text-dimmed">She is asked to contact you. You can still book her yourself.</div>
+          <div className="text-[14px] font-semibold">{tr('o.blockedFromOnlineBooking')}</div>
+          <div className="text-[12px] text-text-dimmed">{tr('o.sheIsAskedToContact')}</div>
         </div>
-        <Toggle checked={blocked} onChange={changeBlocked} label="Blocked from online booking" />
+        <Toggle checked={blocked} onChange={changeBlocked} label={tr('o.blockedFromOnlineBooking')} />
       </div>
 
       <div className="-mx-4">
         <div className="flex items-center justify-between px-4 pb-2">
-          <SectionLabel>Personal links</SectionLabel>
+          <SectionLabel>{tr('o.personalLinks')}</SectionLabel>
           <Button small variant="soft" disabled={groupList.length === 0 || blocked} onClick={() => setOpenLink('new')}>
             <span className="material-symbols-outlined text-[18px]">add</span>
-            New link
+            {tr('o.newLink')}
           </Button>
         </div>
-        {links && links.length === 0 && <p className="px-4 pb-2 text-[13px] text-text-dimmed">No personal links yet.</p>}
+        {links && links.length === 0 && <p className="px-4 pb-2 text-[13px] text-text-dimmed">{tr('o.noPersonalLinksYet')}</p>}
         <ul className="border-t border-hud-border">
           {(links ?? []).map((link) => (
             <LinkRow key={link.id} link={link} onOpen={() => setOpenLink(link)} />
@@ -424,19 +425,19 @@ function BookingAccess({ client, inheritedRules, onSaved }: { client: Client; in
 
       {inherited && (
         <div>
-          <SectionLabel className="mb-2">Own rules for this client</SectionLabel>
-          <p className="mb-3 text-[12px] text-text-dimmed">These apply when she books with a personal link or you book her. An empty field follows her group.</p>
+          <SectionLabel className="mb-2">{tr('o.ownRulesForThisClient')}</SectionLabel>
+          <p className="mb-3 text-[12px] text-text-dimmed">{tr('o.theseApplyWhenSheBooks')}</p>
           <div className="space-y-5">
             <RulesEditor part="flow" value={rules} inherited={inherited} services={(services.data ?? []).filter((s) => s.active)} hide={['timeOnlyDurationMinutes']} onChange={setRules} />
             <RulesEditor part="limits" value={rules} inherited={inherited} hide={['bufferMinutes']} onChange={setRules} />
             <RulesEditor part="form" value={rules} inherited={inherited} onChange={setRules} />
             <RulesEditor part="payments" value={rules} inherited={inherited} hide={['manualPaymentInstructions']} onChange={setRules} />
-            <Field label="Her deposit" hint="Empty: each service asks its usual deposit. 0 means she pays no deposit.">
-              <input className={inputClass} inputMode="decimal" value={deposit} placeholder="Usual deposit" onChange={(e) => setDeposit(e.target.value)} />
+            <Field label={tr('o.herDeposit')} hint={tr('o.emptyEachServiceAsksIts')}>
+              <input className={inputClass} inputMode="decimal" value={deposit} placeholder={tr('o.usualDeposit')} onChange={(e) => setDeposit(e.target.value)} />
             </Field>
           </div>
           <Button block className="mt-3" variant="soft" disabled={busy || !rulesDirty} onClick={saveRules}>
-            Save rules
+            {tr('o.saveRules')}
           </Button>
         </div>
       )}

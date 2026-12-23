@@ -12,6 +12,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { formatIn } from '../../lib/time';
+import { t as tr } from '../../i18n';
 
 /** Turns a business name into an address: "Beta Hair Studio" → "beta-hair-studio". */
 function slugify(name: string): string {
@@ -40,7 +41,7 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
     setDone(null);
     try {
       const created = await createTenant({ name: name.trim(), slug: slug.trim(), ownerEmail: email.trim() });
-      setDone(`${created.name} is ready. The invitation went to ${email.trim()}.`);
+      setDone(tr('o.nameIsReadyTheInvitation', { name: created.name, value: email.trim() }));
       setName('');
       setSlug('');
       setSlugTouched(false);
@@ -55,8 +56,8 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-4 rounded-2xl border border-hud-border bg-card-bg p-4">
-      <h2 className="font-display text-lg font-extrabold">Add a business</h2>
-      <Field label="Business name">
+      <h2 className="font-display text-lg font-extrabold">{tr('o.addABusiness')}</h2>
+      <Field label={tr('o.businessName')}>
         <input
           className={inputClass}
           required
@@ -69,7 +70,7 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
           placeholder="Beta Hair Studio"
         />
       </Field>
-      <Field label="Address" hint={`Clients book at ${window.location.origin}/${slug || 'address'}`}>
+      <Field label={tr('o.address')} hint={tr('o.clientsBookAtOriginValue', { origin: window.location.origin, value: slug || 'address' })}>
         <input
           className={inputClass}
           required
@@ -82,13 +83,13 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
           placeholder="beta-hair-studio"
         />
       </Field>
-      <Field label="Owner's email" hint="They get an invitation and sign in with this address.">
+      <Field label={tr('o.ownersEmail')} hint={tr('o.theyGetAnInvitationAnd')}>
         <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@example.com" />
       </Field>
       {error && <p className="text-[13px] font-semibold text-danger">{error}</p>}
       {done && <p className="text-[13px] font-semibold text-emerald-500">{done}</p>}
       <Button type="submit" disabled={busy} block>
-        {busy ? 'Adding…' : 'Add and send invitation'}
+        {busy ? tr('o.adding') : tr('o.addAndSendInvitation')}
       </Button>
     </form>
   );
@@ -118,9 +119,9 @@ function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: 
   const toggle = async () => {
     if (tenant.active) {
       const ok = await confirmDialog({
-        title: `Switch off ${tenant.name}?`,
-        message: 'Its booking page stops taking bookings and its owner cannot open the panel. Nothing is deleted.',
-        confirmLabel: 'Switch off',
+        title: tr('o.switchOffName', { name: tenant.name }),
+        message: tr('o.itsBookingPageStopsTaking'),
+        confirmLabel: tr('o.switchOff'),
         danger: true,
       });
       if (!ok) return;
@@ -149,28 +150,28 @@ function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold">{tenant.name}</span>
-            {tenant.legacy && <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-bold text-brand">First business</span>}
-            {!tenant.active && <span className="rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">Switched off</span>}
+            {tenant.legacy && <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-bold text-brand">{tr('o.firstBusiness')}</span>}
+            {!tenant.active && <span className="rounded-full bg-hover px-2 py-0.5 text-[11px] font-bold text-text-dimmed">{tr('o.switchedOff2')}</span>}
           </div>
           <a href={tenant.legacy ? '/book' : `/${tenant.slug}`} target="_blank" rel="noreferrer" className="text-[13px] text-brand hover:underline">
             /{tenant.legacy ? 'book' : tenant.slug}
           </a>
           <div className="mt-1 text-[12px] text-text-dimmed">
-            {tenant.owners.length > 0 ? `Run by ${tenant.owners.join(', ')}` : 'No owner has signed in yet'} · added {formatIn(tenant.createdAt, 'd MMM yyyy')}
+            {tenant.owners.length > 0 ? tr('o.runByValue', { value: tenant.owners.join(', ') }) : tr('o.noOwnerHasSignedIn')} · added {formatIn(tenant.createdAt, 'd MMM yyyy')}
           </div>
           {tenant.invites.length > 0 && (
             <div className="mt-1 text-[12px] text-text-dimmed">
-              Invited: {tenant.invites.map((i) => `${i.email} (until ${formatIn(i.expiresAt, 'd MMM')})`).join(', ')}
+              {tr('o.invited')}{' '}{tenant.invites.map((i) => `${i.email} (until ${formatIn(i.expiresAt, 'd MMM')})`).join(', ')}
             </div>
           )}
         </div>
         <div className="flex shrink-0 gap-1.5">
           <Button small variant="soft" disabled={busy} onClick={() => setInviting((v) => !v)}>
-            Invite
+            {tr('o.invite')}
           </Button>
           {!tenant.legacy && (
             <Button small variant={tenant.active ? 'ghost' : 'soft'} disabled={busy} onClick={toggle}>
-              {tenant.active ? 'Switch off' : 'Switch on'}
+              {tenant.active ? tr('o.switchOff') : tr('o.switchOn')}
             </Button>
           )}
         </div>
@@ -179,7 +180,7 @@ function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: 
         <form onSubmit={sendInvite} className="mt-3 flex gap-2">
           <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@example.com" />
           <Button type="submit" small disabled={busy} className="h-auto shrink-0">
-            Send
+            {tr('o.send')}
           </Button>
         </form>
       )}
@@ -199,10 +200,10 @@ export default function AdminPage() {
     return (
       <div className="mx-auto max-w-sm px-6 pt-16 text-center text-text-main">
         <span className="material-symbols-outlined text-[40px] text-brand">lock</span>
-        <h1 className="mt-2 font-display text-xl font-extrabold">Platform admins only</h1>
-        <p className="mt-2 text-[14px] text-text-dimmed">You are signed in as {user?.email}.</p>
+        <h1 className="mt-2 font-display text-xl font-extrabold">{tr('o.platformAdminsOnly')}</h1>
+        <p className="mt-2 text-[14px] text-text-dimmed">{tr('o.youAreSignedInAs')}{' '}{user?.email}.</p>
         <Button variant="soft" block className="mt-5" onClick={logout}>
-          Sign out
+          {tr('o.signOut')}
         </Button>
       </div>
     );
@@ -212,15 +213,15 @@ export default function AdminPage() {
     <div className="min-h-dvh bg-main-bg text-text-main">
       <header className="border-b border-hud-border bg-card-bg px-4 py-3.5">
         <div className="mx-auto flex max-w-2xl items-center justify-between">
-          <h1 className="font-display text-xl font-extrabold text-brand">Businesses</h1>
+          <h1 className="font-display text-xl font-extrabold text-brand">{tr('o.businesses')}</h1>
           <div className="flex items-center gap-3 text-[13px]">
             {me.data?.owner && (
               <a href="/" className="font-semibold text-brand hover:underline">
-                My panel
+                {tr('o.myPanel')}
               </a>
             )}
             <button type="button" onClick={logout} className="font-semibold text-text-dimmed hover:text-text-main">
-              Sign out
+              {tr('o.signOut')}
             </button>
           </div>
         </div>

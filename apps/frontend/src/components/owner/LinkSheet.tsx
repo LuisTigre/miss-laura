@@ -16,6 +16,7 @@ import Segmented from '../ui/Segmented';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
 import RulesEditor from './RulesEditor';
+import { t as tr } from '../../i18n';
 
 type Tab = 'details' | 'flow' | 'form' | 'payments' | 'messages' | 'rules';
 
@@ -82,9 +83,9 @@ export default function LinkSheet({
   };
 
   const save = () => {
-    if (!name.trim()) return setError('Please give the link a name.');
+    if (!name.trim()) return setError(tr('o.pleaseGiveTheLinkA'));
     const max = maxBookings.trim() === '' ? null : Number(maxBookings);
-    if (max !== null && (!Number.isInteger(max) || max < 1)) return setError('The booking limit must be 1 or more.');
+    if (max !== null && (!Number.isInteger(max) || max < 1)) return setError(tr('o.theBookingLimitMustBe'));
     return run(async () => {
       if (link) {
         await updateLink(link.id, {
@@ -119,10 +120,10 @@ export default function LinkSheet({
   const revoke = async () => {
     if (!link) return;
     const ok = await confirmDialog({
-      title: 'Revoke this link?',
-      message: 'Anyone opening it will see that it is no longer active. Bookings already made stay as they are and can still be cancelled.',
-      confirmLabel: 'Revoke',
-      cancelLabel: 'Keep it',
+      title: tr('o.revokeThisLink'),
+      message: tr('o.anyoneOpeningItWillSee'),
+      confirmLabel: tr('o.revoke'),
+      cancelLabel: tr('o.keepIt'),
     });
     if (ok) await run(() => revokeLink(link.id));
   };
@@ -130,30 +131,30 @@ export default function LinkSheet({
   const regenerate = async () => {
     if (!link) return;
     const ok = await confirmDialog({
-      title: 'Make a new address?',
-      message: 'The current address stops working and a new one is created with the same settings. Send the new one to whoever needs it.',
-      confirmLabel: 'Make new link',
-      cancelLabel: 'Keep it',
+      title: tr('o.makeANewAddress'),
+      message: tr('o.theCurrentAddressStopsWorking'),
+      confirmLabel: tr('o.makeNewLink'),
+      cancelLabel: tr('o.keepIt'),
       danger: false,
     });
     if (ok) await run(() => regenerateLink(link.id));
   };
 
   const tabs: { value: Tab; label: string }[] = personal
-    ? [{ value: 'details', label: 'Details' }]
+    ? [{ value: 'details', label: tr('o.details') }]
     : [
-        { value: 'details', label: 'Details' },
-        { value: 'flow', label: 'Booking flow' },
-        { value: 'form', label: 'Form' },
-        { value: 'payments', label: 'Payments' },
-        { value: 'messages', label: 'Emails' },
-        { value: 'rules', label: 'Rules' },
+        { value: 'details', label: tr('o.details') },
+        { value: 'flow', label: tr('o.bookingFlow') },
+        { value: 'form', label: tr('o.form') },
+        { value: 'payments', label: tr('o.payments') },
+        { value: 'messages', label: tr('o.emails') },
+        { value: 'rules', label: tr('o.rules') },
       ];
 
   return (
     <StackSheet
       level={level}
-      title={link ? (personal ? 'Personal link' : 'Edit link') : 'New link'}
+      title={link ? (personal ? tr('o.personalLink') : tr('o.editLink')) : tr('o.newLink')}
       subtitle={`${group.name}`}
       actions={link && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${LINK_STATUS_CLASS[link.status]}`}>{LINK_STATUS_LABEL[link.status]}</span>}
       onClose={onClose}
@@ -161,7 +162,7 @@ export default function LinkSheet({
       <div className="space-y-4 px-4 pt-4">
         {tabs.length > 1 && (
           <div className="overflow-x-auto">
-            <Segmented label="Link sections" value={tab} options={tabs} onChange={setTab} />
+            <Segmented label={tr('o.linkSections')} value={tab} options={tabs} onChange={setTab} />
           </div>
         )}
 
@@ -171,35 +172,35 @@ export default function LinkSheet({
               <div className="rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
                 <div className="truncate text-[13px] font-semibold">{linkUrl(link.slug)}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {link.status === 'ACTIVE' && <CopyButton text={linkUrl(link.slug)} label="Copy link" />}
+                  {link.status === 'ACTIVE' && <CopyButton text={linkUrl(link.slug)} label={tr('o.copyLink')} />}
                   <Button small variant="soft" disabled={busy} onClick={regenerate}>
                     <span className="material-symbols-outlined text-[16px] leading-none">autorenew</span>
-                    Regenerate
+                    {tr('o.regenerate')}
                   </Button>
                   {link.status !== 'REVOKED' && (
                     <Button small variant="danger" disabled={busy} onClick={revoke}>
                       <span className="material-symbols-outlined text-[16px] leading-none">block</span>
-                      Revoke
+                      {tr('o.revoke')}
                     </Button>
                   )}
                 </div>
                 <p className="mt-2 text-[12px] text-text-dimmed">
-                  {link.bookingsCount} {link.bookingsCount === 1 ? 'booking' : 'bookings'} so far
+                  {tr('count.booking', { count: link.bookingsCount })}{' '}{tr('o.soFar')}
                   {link.revokedAt && ` · revoked ${formatDateLong(link.revokedAt)}`}
                 </p>
               </div>
             )}
 
-            <Field label="Name" hint="Shown to clients on the booking page.">
+            <Field label={tr('o.name')} hint={tr('o.shownToClientsOnThe')}>
               <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus={!link} />
             </Field>
             {!personal && (
-              <Field label="Address" hint="The readable part of the link. The server adds a random tail so it cannot be guessed.">
-                <input className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)} maxLength={80} placeholder="made from the name" />
+              <Field label={tr('o.address')} hint={tr('o.theReadablePartOfThe')}>
+                <input className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)} maxLength={80} placeholder={tr('o.madeFromTheName')} />
               </Field>
             )}
             {!personal && (
-              <Field label="Description (shown to clients)">
+              <Field label={tr('o.descriptionShownToClients')}>
                 <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
               </Field>
             )}
@@ -207,24 +208,24 @@ export default function LinkSheet({
             {!personal && (
               <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
                 <div>
-                  <div className="text-[14px] font-semibold">Listed on the booking page</div>
-                  <div className="text-[12px] text-text-dimmed">Off: only people with the address can find it.</div>
+                  <div className="text-[14px] font-semibold">{tr('o.listedOnTheBookingPage')}</div>
+                  <div className="text-[12px] text-text-dimmed">{tr('o.offOnlyPeopleWithThe')}</div>
                 </div>
-                <Toggle checked={listed} onChange={setListed} label="Listed on the booking page" />
+                <Toggle checked={listed} onChange={setListed} label={tr('o.listedOnTheBookingPage')} />
               </div>
             )}
             <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
               <div>
-                <div className="text-[14px] font-semibold">Switched on</div>
-                <div className="text-[12px] text-text-dimmed">Off pauses the link without revoking it.</div>
+                <div className="text-[14px] font-semibold">{tr('o.switchedOn')}</div>
+                <div className="text-[12px] text-text-dimmed">{tr('o.offPausesTheLinkWithout')}</div>
               </div>
-              <Toggle checked={active} onChange={setActive} label="Switched on" />
+              <Toggle checked={active} onChange={setActive} label={tr('o.switchedOn')} />
             </div>
 
             {!personal && offered.length > 0 && (
               <div>
-                <SectionLabel className="mb-2">Services on this link</SectionLabel>
-                <p className="mb-2 text-[12px] text-text-dimmed">None ticked means every service of the group.</p>
+                <SectionLabel className="mb-2">{tr('o.servicesOnThisLink')}</SectionLabel>
+                <p className="mb-2 text-[12px] text-text-dimmed">{tr('o.noneTickedMeansEveryService')}</p>
                 <div className="space-y-1.5">
                   {offered.map((s) => (
                     <label key={s.id} className="flex items-center gap-3 rounded-xl border border-hud-border bg-sunken px-3.5 py-2.5 text-[14px] font-semibold">
@@ -239,24 +240,24 @@ export default function LinkSheet({
             {link && <StaffRuleField linkId={link.id} />}
 
             <div>
-              <SectionLabel className="mb-2">Access</SectionLabel>
+              <SectionLabel className="mb-2">{tr('o.access')}</SectionLabel>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Stops working after" hint="Empty: never expires.">
+                <Field label={tr('o.stopsWorkingAfter')} hint={tr('o.emptyNeverExpires')}>
                   <input type="date" className={inputClass} value={expiry} min={addDays(todayKey(), 0)} onChange={(e) => setExpiry(e.target.value)} />
                 </Field>
-                <Field label="Booking limit" hint="Empty: no limit.">
-                  <input className={inputClass} inputMode="numeric" value={maxBookings} onChange={(e) => setMaxBookings(e.target.value.replace(/\D/g, ''))} placeholder="no limit" />
+                <Field label={tr('o.bookingLimit')} hint={tr('o.emptyNoLimit')}>
+                  <input className={inputClass} inputMode="numeric" value={maxBookings} onChange={(e) => setMaxBookings(e.target.value.replace(/\D/g, ''))} placeholder={tr('o.noLimit')} />
                 </Field>
               </div>
             </div>
 
-            <Field label="Note (only you see it)">
-              <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Sent to Ama on WhatsApp" />
+            <Field label={tr('o.noteOnlyYouSeeIt')}>
+              <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={tr('o.sentToAmaOnWhatsapp')} />
             </Field>
 
             {personal && link && Object.keys(link.startTimes).length > 0 && (
               <div>
-                <SectionLabel className="mb-2">Extra times for this client</SectionLabel>
+                <SectionLabel className="mb-2">{tr('o.extraTimesForThisClient')}</SectionLabel>
                 <ul className="space-y-1 text-[13px] text-text-dimmed">
                   {Object.entries(link.startTimes).map(([date, times]) => (
                     <li key={date}>
@@ -281,7 +282,7 @@ export default function LinkSheet({
           </p>
         )}
         <Button block disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : link ? 'Save link' : 'Create link'}
+          {busy ? tr('o.saving') : link ? tr('o.saveLink') : tr('o.createLink')}
         </Button>
       </div>
     </StackSheet>

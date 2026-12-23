@@ -16,6 +16,7 @@ import Toggle from '../../components/ui/Toggle';
 import { inputClass } from '../../components/ui/classes';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
+import { t } from '../../i18n';
 
 function NumberField({ label, hint, suffix, value, onChange }: { label: string; hint?: string; suffix: string; value: number; onChange: (n: number) => void }) {
   return (
@@ -73,9 +74,9 @@ export default function BusinessSettingsForm() {
   const zoneChanged = !!loaded.data && form.timeZone !== loaded.data.timeZone;
 
   const save = async () => {
-    if (!form.businessName.trim()) return setError('Please enter the business name.');
+    if (!form.businessName.trim()) return setError(t('o.pleaseEnterTheBusinessName'));
     const numbers = [form.slotIntervalMinutes, form.minNoticeMinutes, form.maxAdvanceDays, form.bufferMinutes, form.cancellationNoticeHours, form.timeOnlyDurationMinutes];
-    if (numbers.some((n) => !Number.isFinite(n))) return setError('Please fill in all the booking rules.');
+    if (numbers.some((n) => !Number.isFinite(n))) return setError(t('o.pleaseFillInAllThe'));
     setBusy(true);
     setError(null);
     try {
@@ -112,26 +113,26 @@ export default function BusinessSettingsForm() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-4 pb-8">
       <section className="rounded-2xl border border-hud-border bg-card-bg p-4">
-        <SectionLabel>Your booking page</SectionLabel>
+        <SectionLabel>{t('o.yourBookingPage')}</SectionLabel>
         <p className="mt-1.5 text-[13px] text-text-dimmed">
-          This page lists the links you marked as listed. Clients book without an account. Each group has its own links on the Groups screen.
+          {t('o.thisPageListsTheLinks')}
         </p>
         <div className="mt-3 flex items-center gap-3">
           <code className="min-w-0 flex-1 truncate rounded-lg bg-sunken px-3 py-2 text-[13px]">{bookingIndexLink()}</code>
-          <CopyButton text={bookingIndexLink()} label="Copy" />
+          <CopyButton text={bookingIndexLink()} label={t('o.copy')} />
         </div>
       </section>
 
       <section className="space-y-4">
-        <SectionLabel>Business details</SectionLabel>
-        <Field label="Business name">
+        <SectionLabel>{t('o.businessDetails')}</SectionLabel>
+        <Field label={t('o.businessName')}>
           <input className={inputClass} value={form.businessName} onChange={(e) => set('businessName', e.target.value)} maxLength={120} />
         </Field>
-        <Field label="Text on the booking page" hint="A short welcome shown above your services.">
+        <Field label={t('o.textOnTheBookingPage')} hint={t('o.aShortWelcomeShownAbove')}>
           <textarea className={`${inputClass} min-h-24 resize-none`} value={form.bookingIntro ?? ''} onChange={(e) => set('bookingIntro', e.target.value)} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Phone">
+          <Field label={t('o.phone')}>
             <input className={inputClass} type="tel" inputMode="tel" value={form.contactPhone ?? ''} onChange={(e) => set('contactPhone', e.target.value)} />
           </Field>
           <Field label="Instagram">
@@ -143,9 +144,9 @@ export default function BusinessSettingsForm() {
       <BusinessProfileFields profile={profile} onChange={setProfile} />
 
       <section className="space-y-4">
-        <SectionLabel>Defaults for every group</SectionLabel>
-        <p className="-mt-2 text-[13px] text-text-dimmed">A group, a link or a client can change any of these for itself.</p>
-        <Field label="What the client does">
+        <SectionLabel>{t('o.defaultsForEveryGroup')}</SectionLabel>
+        <p className="-mt-2 text-[13px] text-text-dimmed">{t('o.aGroupALinkOr')}</p>
+        <Field label={t('o.whatTheClientDoes')}>
           <select className={inputClass} value={form.serviceSelection} onChange={(e) => set('serviceSelection', e.target.value as ServiceSelection)}>
             {(Object.keys(SELECTION_LABEL) as ServiceSelection[]).map((key) => (
               <option key={key} value={key}>
@@ -155,9 +156,9 @@ export default function BusinessSettingsForm() {
           </select>
         </Field>
         {form.serviceSelection === 'PRESET' && (
-          <Field label="The service that is booked">
+          <Field label={t('o.theServiceThatIsBooked')}>
             <select className={inputClass} value={form.defaultServiceId ?? ''} onChange={(e) => set('defaultServiceId', e.target.value || null)}>
-              <option value="">Choose a service</option>
+              <option value="">{t('o.chooseAService')}</option>
               {(services.data ?? []).map((svc) => (
                 <option key={svc.id} value={svc.id}>
                   {svc.name}
@@ -167,30 +168,30 @@ export default function BusinessSettingsForm() {
           </Field>
         )}
         {form.serviceSelection === 'TIME_ONLY' && (
-          <NumberField label="Length of the appointment" suffix="minutes" value={form.timeOnlyDurationMinutes} onChange={(n) => set('timeOnlyDurationMinutes', n)} hint="Used when clients only pick a time." />
+          <NumberField label={t('o.lengthOfTheAppointment')} suffix="minutes" value={form.timeOnlyDurationMinutes} onChange={(n) => set('timeOnlyDurationMinutes', n)} hint={t('o.usedWhenClientsOnlyPick')} />
         )}
         <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
           <div>
-            <div className="text-[14px] font-semibold">Show prices to clients</div>
-            <div className="text-[12px] text-text-dimmed">Off hides prices on the booking page and in the summary.</div>
+            <div className="text-[14px] font-semibold">{t('o.showPricesToClients')}</div>
+            <div className="text-[12px] text-text-dimmed">{t('o.offHidesPricesOnThe')}</div>
           </div>
-          <Toggle checked={form.showPrices} onChange={(v) => set('showPrices', v)} label="Show prices to clients" />
+          <Toggle checked={form.showPrices} onChange={(v) => set('showPrices', v)} label={t('o.showPricesToClients')} />
         </div>
       </section>
 
       <section className="space-y-4">
-        <SectionLabel>Form, payments and emails</SectionLabel>
-        <p className="-mt-2 text-[13px] text-text-dimmed">The same defaults: a group, a link or a client can change them.</p>
+        <SectionLabel>{t('o.formPaymentsAndEmails')}</SectionLabel>
+        <p className="-mt-2 text-[13px] text-text-dimmed">{t('o.theSameDefaultsAGroup')}</p>
         <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
           <div>
-            <div className="text-[14px] font-semibold">Ask for an agreed price</div>
-            <div className="text-[12px] text-text-dimmed">Adds a required price field to the booking form. It becomes the total.</div>
+            <div className="text-[14px] font-semibold">{t('o.askForAnAgreedPrice')}</div>
+            <div className="text-[12px] text-text-dimmed">{t('o.addsARequiredPriceField')}</div>
           </div>
-          <Toggle checked={form.askAgreedPrice} onChange={(v) => set('askAgreedPrice', v)} label="Ask for an agreed price" />
+          <Toggle checked={form.askAgreedPrice} onChange={(v) => set('askAgreedPrice', v)} label={t('o.askForAnAgreedPrice')} />
         </div>
-        <Field label="Survey" hint="Questions every booking asks, unless a group, link or client says otherwise.">
+        <Field label={t('o.survey')} hint={t('o.questionsEveryBookingAsksUnless')}>
           <select className={inputClass} value={form.surveyId ?? ''} onChange={(e) => set('surveyId', e.target.value || null)}>
-            <option value="">No survey</option>
+            <option value="">{t('o.noSurvey')}</option>
             {(surveys.data ?? []).map((sv) => (
               <option key={sv.id} value={sv.id}>
                 {sv.name}
@@ -198,7 +199,7 @@ export default function BusinessSettingsForm() {
             ))}
           </select>
         </Field>
-        <Field label="How clients pay">
+        <Field label={t('o.howClientsPay')}>
           <select
             className={inputClass}
             value={modesChoice(form.paymentModes) || 'ONLINE'}
@@ -212,23 +213,23 @@ export default function BusinessSettingsForm() {
           </select>
         </Field>
         {form.paymentModes.includes('MANUAL') && (
-          <Field label="Payment instructions" hint="Shown on the confirmation page and in the email, for example your bank account number.">
+          <Field label={t('o.paymentInstructions')} hint={t('o.shownOnTheConfirmationPage')}>
             <textarea
               className={`${inputClass} min-h-24 resize-y`}
               value={form.manualPaymentInstructions ?? ''}
-              placeholder="Transfer to PL00 0000 0000 0000, title: your name"
+              placeholder={t('o.transferToPl0000000000')}
               onChange={(e) => set('manualPaymentInstructions', e.target.value)}
             />
           </Field>
         )}
-        <p className="text-[12px] text-text-dimmed">Placeholders for the texts below: {PLACEHOLDERS.join(' ')}</p>
-        <Field label="Confirmation message" hint="Replaces the opening sentence of the confirmation email. Empty uses the standard wording.">
+        <p className="text-[12px] text-text-dimmed">{t('o.placeholdersForTheTextsBelow')}{' '}{PLACEHOLDERS.join(' ')}</p>
+        <Field label={t('o.confirmationMessage')} hint={t('o.replacesTheOpeningSentenceOf')}>
           <textarea className={`${inputClass} min-h-20 resize-y`} value={form.confirmationMessage ?? ''} onChange={(e) => set('confirmationMessage', e.target.value)} />
         </Field>
         {form.confirmationMessage?.trim() && (
           <p className="rounded-xl border border-hud-border bg-sunken px-3.5 py-2.5 text-[13px]">{renderTemplate(form.confirmationMessage)}</p>
         )}
-        <Field label="Welcome message" hint="An extra paragraph in the confirmation of a client's first booking.">
+        <Field label={t('o.welcomeMessage')} hint={t('o.anExtraParagraphInThe')}>
           <textarea className={`${inputClass} min-h-20 resize-y`} value={form.welcomeMessage ?? ''} onChange={(e) => set('welcomeMessage', e.target.value)} />
         </Field>
         {form.welcomeMessage?.trim() && (
@@ -237,14 +238,14 @@ export default function BusinessSettingsForm() {
       </section>
 
       <section className="space-y-4">
-        <SectionLabel>Booking rules</SectionLabel>
+        <SectionLabel>{t('o.bookingRules')}</SectionLabel>
         <div className="grid gap-4 sm:grid-cols-2">
-          <NumberField label="Time between start times" suffix="minutes" value={form.slotIntervalMinutes} onChange={(n) => set('slotIntervalMinutes', n)} hint="How often a new time is offered." />
-          <NumberField label="Break after each appointment" suffix="minutes" value={form.bufferMinutes} onChange={(n) => set('bufferMinutes', n)} />
-          <NumberField label="Earliest booking" suffix="min ahead" value={form.minNoticeMinutes} onChange={(n) => set('minNoticeMinutes', n)} hint="No bookings closer to the start than this." />
-          <NumberField label="Furthest booking" suffix="days ahead" value={form.maxAdvanceDays} onChange={(n) => set('maxAdvanceDays', n)} />
-          <NumberField label="Client can cancel until" suffix="h before" value={form.cancellationNoticeHours} onChange={(n) => set('cancellationNoticeHours', n)} />
-          <Field label="Time zone" hint="Every time on your booking page, panel and emails is shown in this zone.">
+          <NumberField label={t('o.timeBetweenStartTimes')} suffix="minutes" value={form.slotIntervalMinutes} onChange={(n) => set('slotIntervalMinutes', n)} hint={t('o.howOftenANewTime')} />
+          <NumberField label={t('o.breakAfterEachAppointment')} suffix="minutes" value={form.bufferMinutes} onChange={(n) => set('bufferMinutes', n)} />
+          <NumberField label={t('o.earliestBooking')} suffix={t('o.minAhead')} value={form.minNoticeMinutes} onChange={(n) => set('minNoticeMinutes', n)} hint={t('o.noBookingsCloserToThe')} />
+          <NumberField label={t('o.furthestBooking')} suffix={t('o.daysAhead')} value={form.maxAdvanceDays} onChange={(n) => set('maxAdvanceDays', n)} />
+          <NumberField label={t('o.clientCanCancelUntil')} suffix={t('o.hBefore')} value={form.cancellationNoticeHours} onChange={(n) => set('cancellationNoticeHours', n)} />
+          <Field label={t('o.timeZone')} hint={t('o.everyTimeOnYourBooking')}>
             <select className={inputClass} value={form.timeZone} onChange={(e) => set('timeZone', e.target.value)}>
               {[...new Set([form.timeZone, ...timeZones()])].map((zone) => (
                 <option key={zone} value={zone}>
@@ -256,8 +257,7 @@ export default function BusinessSettingsForm() {
         </div>
         {zoneChanged && (
           <p className="rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-[13px]">
-            Bookings you already have keep their real moment and are shown in the new zone, so their clock time may change.
-            Your opening hours keep their clock times (9:00 stays 9:00, now in {form.timeZone.replace(/_/g, ' ')}).
+            {t('o.bookingsYouAlreadyHaveKeep')}{' '}{form.timeZone.replace(/_/g, ' ')}).
           </p>
         )}
       </section>
@@ -268,7 +268,7 @@ export default function BusinessSettingsForm() {
         </p>
       )}
       <Button block disabled={!dirty || busy} onClick={save}>
-        {busy ? 'Saving…' : dirty ? 'Save settings' : 'Saved'}
+        {busy ? t('o.saving') : dirty ? t('o.saveSettings') : t('o.saved')}
       </Button>
     </div>
   );

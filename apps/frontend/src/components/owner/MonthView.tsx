@@ -1,7 +1,8 @@
 import type { OwnerAppointment, TimeBlock } from '../../api/types';
 import { dayEnd, dayKeyOf, dayStart, formatDay, monthGrid, todayKey, type DayKey } from '../../lib/time';
+import { t, lazy } from '../../i18n';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = lazy(['o.mon', 'o.tue', 'o.wed', 'o.thu', 'o.fri', 'o.sat', 'o.sun']);
 
 /** A month at a glance: tap a day to open it. */
 export default function MonthView({
@@ -46,7 +47,7 @@ export default function MonthView({
               type="button"
               data-day={day}
               onClick={() => onTapDay(day)}
-              aria-label={`${formatDay(day, 'EEEE d MMMM')}, ${list.length} appointments${blocked ? ', time off' : ''}`}
+              aria-label={`${formatDay(day, 'EEEE d MMMM')}, ${list.length} appointments${blocked ? t('o.timeOff') : ''}`}
               className={`flex min-h-[64px] flex-col items-center gap-1 border border-hud-border px-0.5 py-1.5 transition-colors hover:bg-hover md:min-h-[96px] ${
                 blocked ? 'blocked-pattern' : ''
               } ${inMonth ? '' : 'opacity-40'}`}

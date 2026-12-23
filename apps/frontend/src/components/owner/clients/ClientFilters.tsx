@@ -4,6 +4,7 @@ import Field from '../../ui/Field';
 import Segmented from '../../ui/Segmented';
 import SectionLabel from '../../ui/SectionLabel';
 import { inputClass } from '../../ui/classes';
+import { t } from '../../../i18n';
 
 interface ClientFiltersProps {
   draft: FilterDraft;
@@ -23,9 +24,9 @@ export default function ClientFilters({ draft, onChange, services, groups, loyal
   return (
     <div className="space-y-5">
       <div>
-        <SectionLabel className="mb-2">Services done</SectionLabel>
+        <SectionLabel className="mb-2">{t('o.servicesDone')}</SectionLabel>
         {services.length === 0 ? (
-          <p className="text-[13px] text-text-dimmed">Add services first, then you can find who had them.</p>
+          <p className="text-[13px] text-text-dimmed">{t('o.addServicesFirstThenYou')}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {services.map((service) => {
@@ -50,11 +51,11 @@ export default function ClientFilters({ draft, onChange, services, groups, loyal
         {draft.serviceIds.length > 1 && (
           <div className="mt-3">
             <Segmented
-              label="Match services"
+              label={t('o.matchServices')}
               value={draft.serviceMatch}
               options={[
-                { value: 'ANY', label: 'Any of these' },
-                { value: 'ALL', label: 'All of these' },
+                { value: 'ANY', label: t('o.anyOfThese') },
+                { value: 'ALL', label: t('o.allOfThese') },
               ]}
               onChange={(value) => set('serviceMatch', value)}
             />
@@ -62,9 +63,9 @@ export default function ClientFilters({ draft, onChange, services, groups, loyal
         )}
       </div>
 
-      <Field label="Group">
+      <Field label={t('o.group')}>
         <select className={inputClass} value={draft.groupId} onChange={(e) => set('groupId', e.target.value)}>
-          <option value="">Any group</option>
+          <option value="">{t('o.anyGroup')}</option>
           {groups.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
@@ -74,16 +75,16 @@ export default function ClientFilters({ draft, onChange, services, groups, loyal
       </Field>
 
       <div>
-        <SectionLabel className="mb-2">Last visit</SectionLabel>
+        <SectionLabel className="mb-2">{t('o.lastVisit')}</SectionLabel>
         <div className="space-y-3">
-          <Field label="Not seen for (months)" hint="Stays current as time passes, which suits a saved segment.">
-            <input className={inputClass} inputMode="numeric" value={draft.notSeenForMonths} placeholder="e.g. 3" onChange={(e) => set('notSeenForMonths', e.target.value)} />
+          <Field label={t('o.notSeenForMonths')} hint={t('o.staysCurrentAsTimePasses')}>
+            <input className={inputClass} inputMode="numeric" value={draft.notSeenForMonths} placeholder={t('o.eG3')} onChange={(e) => set('notSeenForMonths', e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Before">
+            <Field label={t('o.before')}>
               <input className={inputClass} type="date" value={draft.lastVisitBefore} onChange={(e) => set('lastVisitBefore', e.target.value)} />
             </Field>
-            <Field label="After">
+            <Field label={t('o.after')}>
               <input className={inputClass} type="date" value={draft.lastVisitAfter} onChange={(e) => set('lastVisitAfter', e.target.value)} />
             </Field>
           </div>
@@ -91,36 +92,36 @@ export default function ClientFilters({ draft, onChange, services, groups, loyal
       </div>
 
       <div>
-        <SectionLabel className="mb-2">Number of visits</SectionLabel>
+        <SectionLabel className="mb-2">{t('o.numberOfVisits')}</SectionLabel>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="At least">
-            <input className={inputClass} inputMode="numeric" value={draft.minVisits} placeholder="Any" onChange={(e) => set('minVisits', e.target.value)} />
+          <Field label={t('o.atLeast')}>
+            <input className={inputClass} inputMode="numeric" value={draft.minVisits} placeholder={t('o.any')} onChange={(e) => set('minVisits', e.target.value)} />
           </Field>
-          <Field label="At most">
-            <input className={inputClass} inputMode="numeric" value={draft.maxVisits} placeholder="Any" onChange={(e) => set('maxVisits', e.target.value)} />
+          <Field label={t('o.atMost')}>
+            <input className={inputClass} inputMode="numeric" value={draft.maxVisits} placeholder={t('o.any')} onChange={(e) => set('maxVisits', e.target.value)} />
           </Field>
         </div>
       </div>
 
       {loyaltyEnabled && (
         <div>
-          <SectionLabel className="mb-2">Loyalty points</SectionLabel>
+          <SectionLabel className="mb-2">{t('o.loyaltyPoints')}</SectionLabel>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="At least">
-              <input className={inputClass} inputMode="numeric" value={draft.minPoints} placeholder="Any" onChange={(e) => set('minPoints', e.target.value)} />
+            <Field label={t('o.atLeast')}>
+              <input className={inputClass} inputMode="numeric" value={draft.minPoints} placeholder={t('o.any')} onChange={(e) => set('minPoints', e.target.value)} />
             </Field>
-            <Field label="At most">
-              <input className={inputClass} inputMode="numeric" value={draft.maxPoints} placeholder="Any" onChange={(e) => set('maxPoints', e.target.value)} />
+            <Field label={t('o.atMost')}>
+              <input className={inputClass} inputMode="numeric" value={draft.maxPoints} placeholder={t('o.any')} onChange={(e) => set('maxPoints', e.target.value)} />
             </Field>
           </div>
         </div>
       )}
 
-      <Field label="Marketing consent" hint="Only clients who agreed can be in a campaign list.">
+      <Field label={t('o.marketingConsent')} hint={t('o.onlyClientsWhoAgreedCan')}>
         <select className={inputClass} value={draft.consent} onChange={(e) => set('consent', e.target.value as FilterDraft['consent'])}>
-          <option value="any">Any</option>
-          <option value="yes">Agreed to hear from me</option>
-          <option value="no">Did not agree</option>
+          <option value="any">{t('o.any')}</option>
+          <option value="yes">{t('o.agreedToHearFromMe')}</option>
+          <option value="no">{t('o.didNotAgree')}</option>
         </select>
       </Field>
     </div>

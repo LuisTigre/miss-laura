@@ -14,6 +14,7 @@ import ClientSheet from '../ClientSheet';
 import ClientFilters from './ClientFilters';
 import ClientRowItem from './ClientRowItem';
 import SegmentSheet from './SegmentSheet';
+import { t } from '../../../i18n';
 
 /** Clients tab: the list with search and filters, a records export, and "save these filters as a segment". */
 export default function ClientsTab() {
@@ -45,7 +46,7 @@ export default function ClientsTab() {
     setNotice(null);
     try {
       const { fileName } = await exportClients(filter, debounced, 'RECORDS');
-      setNotice(`Saved ${fileName}. This list is for your own records, not for marketing.`);
+      setNotice(t('o.savedFilenameThisListIs', { fileName }));
     } catch (err) {
       setNotice(errorMessage(err));
     } finally {
@@ -61,52 +62,52 @@ export default function ClientsTab() {
           <input
             className={`${inputClass} pl-10`}
             type="search"
-            placeholder="Search by name, phone or email"
-            aria-label="Search clients"
+            placeholder={t('o.searchByNamePhoneOr')}
+            aria-label={t('o.searchClients')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Button variant={active > 0 ? 'primary' : 'soft'} onClick={() => setFiltering(true)} aria-label="Filters">
+        <Button variant={active > 0 ? 'primary' : 'soft'} onClick={() => setFiltering(true)} aria-label={t('o.filters')}>
           <span className="material-symbols-outlined text-[20px]">filter_list</span>
-          <span className="hidden sm:inline">Filters</span>
+          <span className="hidden sm:inline">{t('o.filters')}</span>
           {active > 0 && <span className="rounded-full bg-on-brand/20 px-1.5 text-[12px]">{active}</span>}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-hud-border px-4 py-2.5">
         <span className="mr-auto text-[13px] text-text-dimmed" aria-live="polite">
-          {rows.data ? `${rows.data.length} ${rows.data.length === 1 ? 'client' : 'clients'}` : 'Loading…'}
+          {rows.data ? t('count.client', { count: rows.data.length }) : t('o.loading')}
         </span>
         {active > 0 && (
           <Button small variant="soft" onClick={() => setSaving(true)}>
             <span className="material-symbols-outlined text-[18px]">bookmark_add</span>
-            Save as segment
+            {t('o.saveAsSegment')}
           </Button>
         )}
         <Button small variant="soft" disabled={exporting || !rows.data?.length} onClick={downloadRecords}>
           <span className="material-symbols-outlined text-[18px]">download</span>
-          Export CSV
+          {t('o.exportCsv')}
         </Button>
       </div>
       <p className="border-b border-hud-border px-4 py-2 text-[12px] text-text-dimmed">
-        Export is for your own records and not for marketing. For a mailing, use a segment under Campaigns: it only includes clients who agreed to hear from you.
+        {t('o.exportIsForYourOwn')}
       </p>
       {notice && <p className="border-b border-hud-border bg-sunken px-4 py-2 text-[13px]" role="status">{notice}</p>}
 
       {rows.error && <ErrorNotice message={rows.error} onRetry={rows.reload} />}
       {rows.loading && !rows.data && <Spinner />}
       {rows.data && rows.data.length === 0 && (
-        <EmptyState icon="group" title={query || active > 0 ? 'No clients found' : 'No clients yet'}>
-          {query || active > 0 ? 'Try other filters or another name.' : 'Clients appear here after their first booking.'}
+        <EmptyState icon="group" title={query || active > 0 ? t('o.noClientsFound2') : t('o.noClientsYet')}>
+          {query || active > 0 ? t('o.tryOtherFiltersOrAnother') : t('o.clientsAppearHereAfterTheir')}
         </EmptyState>
       )}
       {rows.data && rows.data.length > 0 && (
         <div className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_7rem_1.25rem] gap-3 border-b border-hud-border px-4 py-2 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed md:grid">
-          <span>Client</span>
-          <span>Group</span>
-          <span>Services done</span>
-          <span>Last visit</span>
+          <span>{t('o.client')}</span>
+          <span>{t('o.group')}</span>
+          <span>{t('o.servicesDone')}</span>
+          <span>{t('o.lastVisit')}</span>
           <span />
         </div>
       )}
@@ -118,12 +119,12 @@ export default function ClientsTab() {
 
       {filtering && (
         <StackSheet
-          title="Filters"
-          subtitle={`${rows.data?.length ?? 0} ${rows.data?.length === 1 ? 'client matches' : 'clients match'}`}
+          title={t('o.filters')}
+          subtitle={`${rows.data?.length ?? 0} ${rows.data?.length === 1 ? t('o.clientMatches') : t('o.clientsMatch')}`}
           actions={
             active > 0 ? (
               <Button small variant="ghost" onClick={() => setDraft(EMPTY_DRAFT)}>
-                Clear all
+                {t('o.clearAll')}
               </Button>
             ) : undefined
           }
@@ -132,7 +133,7 @@ export default function ClientsTab() {
           <div className="px-4 pb-4 pt-4">
             <ClientFilters draft={draft} onChange={setDraft} services={serviceList} groups={groupList} loyaltyEnabled={loyaltyEnabled} />
             <Button block className="mt-5" onClick={() => setFiltering(false)}>
-              Show {rows.data?.length ?? ''} {rows.data?.length === 1 ? 'client' : 'clients'}
+              {t('o.show')}{' '}{t('count.client', { count: rows.data?.length ?? 0 })}
             </Button>
           </div>
         </StackSheet>

@@ -10,6 +10,7 @@ import {
   todayKey,
   type DayKey,
 } from '../../lib/time';
+import { t } from '../../i18n';
 
 const HOUR_PX = 56;
 const GUTTER_PX = 48;
@@ -159,7 +160,7 @@ export default function TimeGrid({ days, appointments, blocks, colorOf, now, sho
                   onClick={tapColumn(day)}
                   role="button"
                   tabIndex={-1}
-                  aria-label={`Add something on ${formatDay(day, 'EEEE d MMMM')}`}
+                  aria-label={t('o.addSomethingOnValue', { value: formatDay(day, 'EEEE d MMMM') })}
                 >
                   {blocks.map((block) => {
                     const seg = clipToDay(day, block.startAt, block.endAt);
@@ -175,7 +176,7 @@ export default function TimeGrid({ days, appointments, blocks, colorOf, now, sho
                         className="blocked-pattern absolute inset-x-0.5 overflow-hidden rounded-md border border-hud-border px-1.5 py-1 text-left text-[11px] font-semibold text-text-dimmed"
                         style={{ top: y(Math.max(seg.from, gridStart)), height: Math.max(18, y(Math.min(seg.to, gridEnd)) - y(Math.max(seg.from, gridStart))) }}
                       >
-                        {block.reason || 'Time off'}
+                        {block.reason || t('o.timeOff2')}
                       </button>
                     );
                   })}
@@ -211,7 +212,7 @@ export default function TimeGrid({ days, appointments, blocks, colorOf, now, sho
                         <div className="truncate text-[12px] font-bold leading-tight">{a.clientName}</div>
                         {h >= 40 && (
                           <div className="truncate text-[11px] leading-tight text-text-dimmed">
-                            {formatTime(a.startAt)} · {a.serviceName ?? 'Time only'}
+                            {formatTime(a.startAt)} · {a.serviceName ?? t('o.timeOnly')}
                           </div>
                         )}
                         {a.staffName && h >= 56 && <div className="truncate text-[11px] font-semibold leading-tight text-text-dimmed">{a.staffName}</div>}

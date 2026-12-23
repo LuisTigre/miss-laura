@@ -5,16 +5,17 @@ import LoyaltySettingsForm from '../../components/owner/LoyaltySettingsForm';
 import NotificationSettingsForm from '../../components/owner/NotificationSettingsForm';
 import TeamPanel from '../../components/owner/TeamPanel';
 import Segmented from '../../components/ui/Segmented';
+import { t as tr, lazy } from '../../i18n';
 
 type Tab = 'business' | 'team' | 'surveys' | 'loyalty' | 'notifications';
 
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'business', label: 'Business' },
-  { value: 'team', label: 'Team' },
-  { value: 'surveys', label: 'Surveys' },
-  { value: 'loyalty', label: 'Loyalty' },
-  { value: 'notifications', label: 'Notifications' },
-];
+const TABS: { value: Tab; label: string }[] = lazy([
+  { value: 'business', label: 'o.business' },
+  { value: 'team', label: 'o.team' },
+  { value: 'surveys', label: 'o.surveys' },
+  { value: 'loyalty', label: 'o.loyalty' },
+  { value: 'notifications', label: 'o.notifications' },
+]);
 
 export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
@@ -24,7 +25,7 @@ export default function SettingsPage() {
     <>
       <div className="mx-auto w-full max-w-2xl overflow-x-auto px-4 pt-4">
         <Segmented
-          label="Settings sections"
+          label={tr('o.settingsSections')}
           value={tab}
           options={TABS}
           onChange={(next) => setParams(next === 'business' ? {} : { tab: next }, { replace: true })}

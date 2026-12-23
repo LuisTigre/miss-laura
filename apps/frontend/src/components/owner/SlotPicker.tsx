@@ -4,6 +4,7 @@ import ErrorNotice from '../ui/ErrorNotice';
 import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import { inputClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 interface SlotPickerProps {
   /** Free times for `day`, from useSlots. The parent owns them so it can tell whether its chosen time is still offered. */
@@ -23,7 +24,7 @@ export default function SlotPicker({ slots: availability, day, onDayChange, valu
 
   return (
     <div className="space-y-3">
-      <Field label="Day">
+      <Field label={t('o.day')}>
         <input
           type="date"
           className={inputClass}
@@ -35,7 +36,7 @@ export default function SlotPicker({ slots: availability, day, onDayChange, valu
       {availability.loading && !availability.data && <Spinner />}
       {availability.error && <ErrorNotice message={availability.error} onRetry={availability.reload} />}
       {availability.data && times.length === 0 && (
-        <p className="rounded-xl bg-hover px-4 py-3 text-center text-[14px] text-text-dimmed">No free times on this day.</p>
+        <p className="rounded-xl bg-hover px-4 py-3 text-center text-[14px] text-text-dimmed">{t('o.noFreeTimesOnThis')}</p>
       )}
       <div className="grid grid-cols-4 gap-2">
         {times.map((iso) => (
@@ -53,7 +54,7 @@ export default function SlotPicker({ slots: availability, day, onDayChange, valu
         ))}
       </div>
       {allowCustom && (
-        <Field label="Or any other time" hint="Booked even outside the usual times, as long as the calendar is free.">
+        <Field label={t('o.orAnyOtherTime')} hint={t('o.bookedEvenOutsideTheUsual')}>
           <input
             type="time"
             step={300}

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { LANGUAGES, setLanguage, type Lang } from '../../i18n';
+import { currentLang, LANGUAGES, setLanguage, type Lang } from '../../i18n';
 
 /** EN / PT / PL. The choice is remembered on this device. */
 export default function LanguageSwitcher({ className = '' }: { className?: string }) {
@@ -9,7 +9,7 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
       <span className="material-symbols-outlined pointer-events-none absolute left-2 text-[18px]">language</span>
       <select
         aria-label={t('common.language')}
-        value={i18n.language}
+        value={i18n.language ? currentLang() : 'en'}
         onChange={(e) => setLanguage(e.target.value as Lang)}
         className="h-10 cursor-pointer appearance-none rounded-full bg-transparent pl-8 pr-2 text-[13px] font-bold focus:outline-none"
       >

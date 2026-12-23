@@ -9,6 +9,7 @@ import Button from '../ui/Button';
 import Field from '../ui/Field';
 import SectionLabel from '../ui/SectionLabel';
 import { inputClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 const SHOWN = 8;
 
@@ -24,19 +25,19 @@ export default function ClientLoyalty({ client, appointments, onChanged }: { cli
   const history = all ? data.history : data.history.slice(0, SHOWN);
 
   return (
-    <section aria-label="Loyalty" className="space-y-3 rounded-2xl border border-hud-border bg-card-bg p-4">
+    <section aria-label={t('o.loyalty')} className="space-y-3 rounded-2xl border border-hud-border bg-card-bg p-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <SectionLabel>Loyalty points</SectionLabel>
+          <SectionLabel>{t('o.loyaltyPoints')}</SectionLabel>
           <div className="mt-1 font-display text-[28px] font-bold leading-none" data-testid="client-balance">
             {data.balance}
           </div>
           <div className="mt-1 text-[12px] text-text-dimmed">
-            {data.nextReward ? `${pointsText(data.nextReward.pointsToGo)} to go for ${data.nextReward.name}` : data.affordable.length > 0 ? 'Enough for a reward.' : 'No reward set up yet.'}
+            {data.nextReward ? t('o.valueToGoForName', { value: pointsText(data.nextReward.pointsToGo), name: data.nextReward.name }) : data.affordable.length > 0 ? t('o.enoughForAReward') : t('o.noRewardSetUpYet')}
           </div>
         </div>
         <Button small variant="soft" onClick={() => setAdjusting((v) => !v)}>
-          Adjust points
+          {t('o.adjustPoints')}
         </Button>
       </div>
 
@@ -55,9 +56,9 @@ export default function ClientLoyalty({ client, appointments, onChanged }: { cli
       <Birthday client={client} onSaved={onChanged} />
 
       <div>
-        <SectionLabel className="mb-1">History</SectionLabel>
+        <SectionLabel className="mb-1">{t('o.history')}</SectionLabel>
         {data.history.length === 0 ? (
-          <p className="py-2 text-[13px] text-text-dimmed">No points yet. They are earned when a visit is marked Completed.</p>
+          <p className="py-2 text-[13px] text-text-dimmed">{t('o.noPointsYetTheyAre')}</p>
         ) : (
           <ul className="divide-y divide-hud-border text-[13px]">
             {history.map((entry) => (
@@ -76,7 +77,7 @@ export default function ClientLoyalty({ client, appointments, onChanged }: { cli
         )}
         {data.history.length > SHOWN && (
           <Button small variant="ghost" className="mt-1" onClick={() => setAll((v) => !v)}>
-            {all ? 'Show fewer' : `Show all ${data.history.length}`}
+            {all ? t('o.showFewer') : t('o.showAllHistory', { history: data.history.length })}
           </Button>
         )}
       </div>
@@ -92,9 +93,9 @@ function AdjustForm({ clientId, balance, onDone }: { clientId: string; balance: 
 
   const submit = async () => {
     const n = Number(points.trim());
-    if (!Number.isInteger(n) || n === 0) return setError('Enter a whole number of points, such as 20 or -10.');
-    if (balance + n < 0) return setError(`She only has ${pointsText(balance)}.`);
-    if (!note.trim()) return setError('Add a short reason. It is kept in her history.');
+    if (!Number.isInteger(n) || n === 0) return setError(t('o.enterAWholeNumberOf'));
+    if (balance + n < 0) return setError(t('o.sheOnlyHasValue', { value: pointsText(balance) }));
+    if (!note.trim()) return setError(t('o.addAShortReasonIt'));
     setBusy(true);
     setError(null);
     try {
@@ -110,16 +111,16 @@ function AdjustForm({ clientId, balance, onDone }: { clientId: string; balance: 
   return (
     <div className="space-y-3 rounded-xl border border-hud-border bg-sunken p-3">
       <div className="grid grid-cols-[7rem_1fr] gap-3">
-        <Field label="Points" hint="Minus takes away">
+        <Field label={t('o.points')} hint={t('o.minusTakesAway')}>
           <input className={inputClass} inputMode="numeric" value={points} placeholder="20" onChange={(e) => setPoints(e.target.value.replace(/[^\d-]/g, ''))} />
         </Field>
-        <Field label="Reason">
-          <input className={inputClass} value={note} maxLength={300} placeholder="Referred a friend" onChange={(e) => setNote(e.target.value)} />
+        <Field label={t('o.reason')}>
+          <input className={inputClass} value={note} maxLength={300} placeholder={t('o.referredAFriend')} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
       {error && <p role="alert" className="text-[13px] font-semibold text-danger">{error}</p>}
       <Button block disabled={busy} onClick={submit}>
-        {busy ? 'Saving…' : 'Save adjustment'}
+        {busy ? t('o.saving') : t('o.saveAdjustment')}
       </Button>
     </div>
   );
@@ -154,10 +155,10 @@ function Birthday({ client, onSaved }: { client: Client; onSaved: () => void }) 
   };
 
   const submit = () => {
-    if (!month || !day) return setError('Choose both a day and a month, or clear the birthday.');
+    if (!month || !day) return setError(t('o.chooseBothADayAnd'));
     const m = Number(month);
     const d = Number(day);
-    if (d < 1 || d > daysInMonth(m)) return setError(`${MONTHS[m - 1]} has no day ${d}.`);
+    if (d < 1 || d > daysInMonth(m)) return setError(t('o.valueHasNoDayD', { value: MONTHS[m - 1], d }));
     void save(m, d);
   };
 
@@ -167,22 +168,22 @@ function Birthday({ client, onSaved }: { client: Client; onSaved: () => void }) 
     <div className="rounded-xl border border-hud-border bg-sunken p-3">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-[12px] font-semibold text-text-dimmed">Birthday (day and month)</div>
-          <div className="text-[14px] font-semibold">{text ?? 'Not set'}</div>
+          <div className="text-[12px] font-semibold text-text-dimmed">{t('o.birthdayDayAndMonth')}</div>
+          <div className="text-[14px] font-semibold">{text ?? t('o.notSet')}</div>
         </div>
         <Button small variant="soft" onClick={() => setEditing((v) => !v)}>
-          {editing ? 'Cancel' : text ? 'Change' : 'Add'}
+          {editing ? t('o.cancel') : text ? t('o.change') : t('o.add')}
         </Button>
       </div>
       {editing && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-[5rem_1fr] gap-3">
-            <Field label="Day">
+            <Field label={t('o.day')}>
               <input className={inputClass} inputMode="numeric" value={day} maxLength={2} onChange={(e) => setDay(e.target.value.replace(/\D/g, ''))} />
             </Field>
-            <Field label="Month">
+            <Field label={t('o.month')}>
               <select className={inputClass} value={month} onChange={(e) => setMonth(e.target.value)}>
-                <option value="">Choose…</option>
+                <option value="">{t('o.choose')}</option>
                 {MONTHS.map((name, i) => (
                   <option key={name} value={i + 1}>
                     {name}
@@ -191,15 +192,15 @@ function Birthday({ client, onSaved }: { client: Client; onSaved: () => void }) 
               </select>
             </Field>
           </div>
-          <p className="text-[12px] text-text-dimmed">Only used to give birthday points. No year is kept.</p>
+          <p className="text-[12px] text-text-dimmed">{t('o.onlyUsedToGiveBirthday')}</p>
           {error && <p role="alert" className="text-[13px] font-semibold text-danger">{error}</p>}
           <div className="flex gap-2">
             <Button className="flex-1" disabled={busy} onClick={submit}>
-              Save birthday
+              {t('o.saveBirthday')}
             </Button>
             {text && (
               <Button variant="danger" disabled={busy} onClick={() => save(null, null)}>
-                Clear
+                {t('o.clear')}
               </Button>
             )}
           </div>

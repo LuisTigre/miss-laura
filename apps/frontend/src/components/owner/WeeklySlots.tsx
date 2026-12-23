@@ -9,6 +9,7 @@ import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
 import TimeField from '../ui/TimeField';
 import { confirmDialog } from '../Shared/confirmDialog';
+import { t } from '../../i18n';
 
 interface Range {
   /** The saved slot's id, so a change keeps the groups' restrictions on it. */
@@ -55,8 +56,8 @@ function nextSlot(ranges: Range[]): Range {
 function dayProblem(ranges: Range[]): string | null {
   const sorted = [...ranges].sort((a, b) => a.startTime.localeCompare(b.startTime));
   for (let i = 0; i < sorted.length; i++) {
-    if (sorted[i].endTime <= sorted[i].startTime) return 'each time slot must end after it starts.';
-    if (i > 0 && sorted[i].startTime < sorted[i - 1].endTime) return 'two time slots overlap.';
+    if (sorted[i].endTime <= sorted[i].startTime) return t('o.eachTimeSlotMustEnd');
+    if (i > 0 && sorted[i].startTime < sorted[i - 1].endTime) return t('o.twoTimeSlotsOverlap');
   }
   return null;
 }
@@ -101,9 +102,9 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
   /** Monday's slots on every day. Monday keeps its own slots; the other days get new ones. */
   const copyMonday = async () => {
     const ok = await confirmDialog({
-      title: "Repeat Monday's slots on all days?",
-      message: "Every other day gets Monday's time slots in place of its own. Nothing changes for clients until you save.",
-      confirmLabel: 'Repeat to all',
+      title: t('o.repeatMondaysSlotsOnAll'),
+      message: t('o.everyOtherDayGetsMondays'),
+      confirmLabel: t('o.repeatToAll'),
       danger: false,
     });
     if (!ok) return;
@@ -135,9 +136,9 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
   const empty = week.every((ranges) => ranges.length === 0);
   const clearAll = async () => {
     const ok = await confirmDialog({
-      title: 'Clear all time slots?',
-      message: 'This removes every time slot of the week for this group. Nothing changes for clients until you save.',
-      confirmLabel: 'Clear all',
+      title: t('o.clearAllTimeSlots'),
+      message: t('o.thisRemovesEveryTimeSlot'),
+      confirmLabel: t('o.clearAll'),
     });
     if (!ok) return;
     setWeek(week.map(() => []));
@@ -153,10 +154,10 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
           onClick={clearAll}
           disabled={empty}
           className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-40 disabled:hover:bg-transparent"
-          aria-label="Clear all time slots of the week"
+          aria-label={t('o.clearAllTimeSlotsOf')}
         >
           <span className="material-symbols-outlined text-[18px]">delete_sweep</span>
-          Clear all
+          {t('o.clearAll')}
         </button>
       </div>
       <ul className="divide-y divide-hud-border border-y border-hud-border">
@@ -170,8 +171,8 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                   <p className="text-[15px] font-bold leading-tight">{DAY_NAMES[day]}</p>
                   <p className="text-[12px] text-text-dimmed">
                     {ranges.length === 0
-                      ? 'Closed'
-                      : `${ranges.length} ${ranges.length === 1 ? 'slot' : 'slots'}${total ? ` · ${hours(total)}` : ''}`}
+                      ? t('o.closed')
+                      : `${t('count.slot', { count: ranges.length })}${total ? ` · ${hours(total)}` : ''}`}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center">
@@ -179,21 +180,21 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                     <button
                       type="button"
                       onClick={copyMonday}
-                      aria-label="Repeat Monday's time slots on every day"
+                      aria-label={t('o.repeatMondaysTimeSlotsOn')}
                       className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover"
                     >
                       <span className="material-symbols-outlined text-[18px]">repeat</span>
-                      Repeat to all
+                      {t('o.repeatToAll')}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => update(day, [...ranges, nextSlot(ranges)])}
                     className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover"
-                    aria-label={`Add a time slot on ${DAY_NAMES[day]}`}
+                    aria-label={t('o.addATimeSlotOn', { value: DAY_NAMES[day] })}
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
-                    Add
+                    {t('o.add')}
                   </button>
                 </div>
               </div>
@@ -208,14 +209,14 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                     >
                       <TimeField
                         bare
-                        label={`${DAY_NAMES[day]} slot ${i + 1} starts`}
+                        label={t('o.valueSlotValue2Starts', { value: DAY_NAMES[day], value2: i + 1 })}
                         value={range.startTime}
                         onChange={(v) => update(day, ranges.map((r, j) => (j === i ? { ...r, startTime: v } : r)))}
                       />
                       <span className="text-text-dimmed">–</span>
                       <TimeField
                         bare
-                        label={`${DAY_NAMES[day]} slot ${i + 1} ends`}
+                        label={t('o.valueSlotValue2Ends', { value: DAY_NAMES[day], value2: i + 1 })}
                         value={range.endTime}
                         onChange={(v) => update(day, ranges.map((r, j) => (j === i ? { ...r, endTime: v } : r)))}
                       />
@@ -226,7 +227,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                       )}
                       <button
                         type="button"
-                        aria-label={`Remove time slot ${range.startTime} – ${range.endTime} on ${DAY_NAMES[day]}`}
+                        aria-label={t('o.removeTimeSlotStarttimeEndtime', { startTime: range.startTime, endTime: range.endTime, value: DAY_NAMES[day] })}
                         onClick={() => update(day, ranges.filter((_, j) => j !== i))}
                         className={`${hours(minutesOf(range)) ? '' : 'ml-auto '}flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-danger`}
                       >
@@ -236,7 +237,7 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
                   ))}
                 </div>
               )}
-              {problem && <p className="mt-2 text-[12px] font-semibold text-danger">Fix this: {problem}</p>}
+              {problem && <p className="mt-2 text-[12px] font-semibold text-danger">{t('o.fixThis')}{' '}{problem}</p>}
             </li>
           );
         })}
@@ -247,10 +248,10 @@ export default function WeeklySlots({ groupId }: { groupId: string }) {
             {error}
           </p>
         )}
-        {dirty && empty && <p className="text-center text-[13px] text-text-dimmed">All time slots cleared. Save to confirm, or leave the page to keep them.</p>}
-        {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">Time slots saved.</p>}
+        {dirty && empty && <p className="text-center text-[13px] text-text-dimmed">{t('o.allTimeSlotsClearedSave')}</p>}
+        {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">{t('o.timeSlotsSaved')}</p>}
         <Button block disabled={!dirty || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save time slots'}
+          {busy ? t('o.saving') : t('o.saveTimeSlots')}
         </Button>
       </div>
     </div>

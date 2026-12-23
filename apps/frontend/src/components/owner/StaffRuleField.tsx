@@ -6,15 +6,16 @@ import { errorMessage } from '../../lib/errors';
 import SectionLabel from '../ui/SectionLabel';
 import Segmented from '../ui/Segmented';
 import { inputClass } from '../ui/classes';
+import { t, lazy } from '../../i18n';
 
 type Choice = StaffChoice | 'INHERIT';
 
-const HINT: Record<Choice, string> = {
-  INHERIT: 'Like its group.',
-  CLIENT_CHOOSES: 'The client picks who, among those who do the service, or "anyone".',
-  AUTOMATIC: 'The client does not choose: the first free staff member takes it.',
-  FIXED: 'Every booking goes to the same staff member.',
-};
+const HINT: Record<Choice, string> = lazy({
+  INHERIT: 'o.likeItsGroup',
+  CLIENT_CHOOSES: 'o.theClientPicksWhoAmong',
+  AUTOMATIC: 'o.theClientDoesNotChoose',
+  FIXED: 'o.everyBookingGoesToThe',
+});
 
 /**
  * Who takes the bookings of a group or a link. Saved as soon as it changes. Hidden while the business has no team:
@@ -50,17 +51,17 @@ export default function StaffRuleField({ groupId, linkId }: { groupId?: string; 
   };
 
   const options: { value: Choice; label: string }[] = [
-    ...(linkId ? [{ value: 'INHERIT' as Choice, label: 'Group' }] : []),
-    { value: 'CLIENT_CHOOSES', label: 'Client chooses' },
-    { value: 'AUTOMATIC', label: 'Automatic' },
-    { value: 'FIXED', label: 'Fixed' },
+    ...(linkId ? [{ value: 'INHERIT' as Choice, label: t('o.group') }] : []),
+    { value: 'CLIENT_CHOOSES', label: t('o.clientChooses') },
+    { value: 'AUTOMATIC', label: t('o.automatic') },
+    { value: 'FIXED', label: t('o.fixed') },
   ];
 
   return (
     <div>
-      <SectionLabel className="mb-2">Who takes the booking</SectionLabel>
+      <SectionLabel className="mb-2">{t('o.whoTakesTheBooking')}</SectionLabel>
       <Segmented
-        label="Who takes the booking"
+        label={t('o.whoTakesTheBooking')}
         value={choice}
         options={options}
         onChange={(v) => {
@@ -71,7 +72,7 @@ export default function StaffRuleField({ groupId, linkId }: { groupId?: string; 
       {choice === 'FIXED' && (
         <select
           className={`${inputClass} mt-2`}
-          aria-label="Staff member"
+          aria-label={t('o.staffMember')}
           value={rule.staffId ?? ''}
           onChange={(e) => void save({ staffChoice: 'FIXED', staffId: e.target.value })}
         >
@@ -83,7 +84,7 @@ export default function StaffRuleField({ groupId, linkId }: { groupId?: string; 
         </select>
       )}
       <p className="mt-2 text-[12px] text-text-dimmed">
-        {HINT[choice]} {saved && <span className="font-semibold text-text-main">Saved.</span>}
+        {HINT[choice]} {saved && <span className="font-semibold text-text-main">{t('o.saved2')}</span>}
       </p>
       {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
     </div>

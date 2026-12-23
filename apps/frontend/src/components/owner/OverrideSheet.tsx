@@ -10,6 +10,7 @@ import Field from '../ui/Field';
 import Segmented from '../ui/Segmented';
 import { inputClass } from '../ui/classes';
 import StartTimeChips from './StartTimeChips';
+import { t as tr } from '../../i18n';
 
 type Kind = 'closed' | 'custom';
 
@@ -37,7 +38,7 @@ export default function OverrideSheet({
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
-    if (kind === 'custom' && times.length === 0) return setError('Add at least one start time, or choose "Closed".');
+    if (kind === 'custom' && times.length === 0) return setError(tr('o.addAtLeastOneStart'));
     setBusy(true);
     setError(null);
     try {
@@ -52,10 +53,10 @@ export default function OverrideSheet({
   const remove = async () => {
     if (!override) return;
     const ok = await confirmDialog({
-      title: 'Go back to the weekly times?',
-      message: 'This date will use the normal weekly start times again.',
-      confirmLabel: 'Remove change',
-      cancelLabel: 'Keep it',
+      title: tr('o.goBackToTheWeekly'),
+      message: tr('o.thisDateWillUseThe'),
+      confirmLabel: tr('o.removeChange'),
+      cancelLabel: tr('o.keepIt'),
     });
     if (!ok) return;
     setBusy(true);
@@ -69,14 +70,14 @@ export default function OverrideSheet({
   };
 
   return (
-    <StackSheet level={level} title={override ? 'Change for a date' : 'Change a date'} subtitle="Replaces the weekly start times for that day" onClose={onClose}>
+    <StackSheet level={level} title={override ? tr('o.changeForADate') : tr('o.changeADate')} subtitle={tr('o.replacesTheWeeklyStartTimes')} onClose={onClose}>
       <div className="space-y-4 px-4 pt-4">
-        <Field label="Date">
+        <Field label={tr('o.date')}>
           <input type="date" className={inputClass} value={date} min={todayKey()} onChange={(e) => e.target.value && setDate(e.target.value)} disabled={!!override} />
         </Field>
-        <Field label="Applies to">
+        <Field label={tr('o.appliesTo')}>
           <select className={inputClass} value={scope} onChange={(e) => setScope(e.target.value)} disabled={!!override}>
-            <option value="">All groups</option>
+            <option value="">{tr('o.allGroups')}</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -85,26 +86,26 @@ export default function OverrideSheet({
           </select>
         </Field>
         <Segmented
-          label="What happens on that date"
+          label={tr('o.whatHappensOnThatDate')}
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'closed', label: 'Closed' },
-            { value: 'custom', label: 'Other times' },
+            { value: 'closed', label: tr('o.closed') },
+            { value: 'custom', label: tr('o.otherTimes') },
           ]}
         />
-        {kind === 'custom' && <StartTimeChips times={times} onChange={setTimes} label="that date" />}
+        {kind === 'custom' && <StartTimeChips times={times} onChange={setTimes} label={tr('o.thatDate')} />}
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
             {error}
           </p>
         )}
         <Button block disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? tr('o.saving') : tr('o.save')}
         </Button>
         {override && (
           <Button block variant="danger" disabled={busy} onClick={remove}>
-            Remove this change
+            {tr('o.removeThisChange')}
           </Button>
         )}
       </div>
