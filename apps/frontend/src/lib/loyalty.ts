@@ -30,9 +30,9 @@ export function signed(points: number): string {
 
 /** What a reward gives, e.g. "50 zł off", "20% off" or "Free Takedown". */
 export function rewardBenefit(reward: LoyaltyReward, serviceName?: string): string {
-  if (reward.type === 'DISCOUNT_AMOUNT') return `${formatMoney(reward.value ?? 0)} off`;
-  if (reward.type === 'DISCOUNT_PERCENT') return `${reward.value ?? 0}% off`;
-  return t('o.freeValue', { value: serviceName ?? 'service' });
+  if (reward.type === 'DISCOUNT_AMOUNT') return t('common.amountOff', { amount: formatMoney(reward.value ?? 0) });
+  if (reward.type === 'DISCOUNT_PERCENT') return t('common.percentOff', { percent: reward.value ?? 0 });
+  return t('o.freeValue', { value: serviceName ?? t('common.service') });
 }
 
 export function entryTitle(entry: LoyaltyEntry): string {

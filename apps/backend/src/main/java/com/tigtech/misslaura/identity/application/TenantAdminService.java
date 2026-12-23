@@ -9,6 +9,7 @@ import com.tigtech.misslaura.identity.infrastructure.TenantMemberEntity;
 import com.tigtech.misslaura.identity.infrastructure.TenantMemberRepository;
 import com.tigtech.misslaura.identity.infrastructure.TenantRepository;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
+import com.tigtech.misslaura.shared.domain.Languages;
 import com.tigtech.misslaura.shared.events.OwnerInvited;
 import com.tigtech.misslaura.shared.events.TenantCreated;
 import com.tigtech.misslaura.shared.tenancy.TenantContext;
@@ -41,7 +42,7 @@ public class TenantAdminService {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     /** First path segments the web app uses itself, so no business can take them as its address. */
     static final Set<String> RESERVED = Set.of("admin", "api", "app", "assets", "auth", "book", "booking", "c", "cancel",
-            "dashboard", "invite", "login", "logout", "owner", "public", "review", "reviews", "settings", "signup", "static",
+            "dashboard", "invite", "login", "logout", "owner", "public", "review", "reviews", "settings", "signup", "static", "welcome", "reset-password",
             "www", "help", "about", "privacy", "terms", "appointments", "services", "groups", "availability", "clients",
             "calendar", "favicon.ico", "robots.txt", "manifest.webmanifest");
 
@@ -75,6 +76,11 @@ public class TenantAdminService {
      * business by the modules that own them ({@link TenantCreated}), after the business itself is saved.
      */
     public TenantSummary create(String name, String slug, String ownerEmail) {
+        return create(name, slug, ownerEmail, null);
+    }
+
+    /** As {@link #create(String, String, String)}, with the language the owner reads (en, pt or pl; else English). */
+    public TenantSummary create(String name, String slug, String ownerEmail, String language) {
         String cleanName = name == null ? "" : name.trim();
         if (cleanName.isEmpty() || cleanName.length() > 160) {
             throw ApplicationException.badRequest("Give the business a name (up to 160 characters).");
@@ -98,15 +104,19 @@ public class TenantAdminService {
             return tenants.save(t);
         });
         TenantContext.run(saved.getId(), () -> events.publishEvent(new TenantCreated(saved.getId(), saved.getName())));
-        sendInvite(saved, email);
+        sendInvite(saved, email, language);
         return tx.execute(s -> summary(tenants.findById(saved.getId()).orElseThrow()));
     }
 
     /** Sends a new invitation (the old ones stay valid until they expire). */
     public TenantSummary invite(UUID tenantId, String ownerEmail) {
+        return invite(tenantId, ownerEmail, null);
+    }
+
+    public TenantSummary invite(UUID tenantId, String ownerEmail, String language) {
         String email = cleanEmail(ownerEmail);
         TenantEntity tenant = tx.execute(s -> tenants.findById(tenantId).orElseThrow(() -> ApplicationException.notFound("No such business.")));
-        sendInvite(tenant, email);
+        sendInvite(tenant, email, language);
         return tx.execute(s -> summary(tenants.findById(tenantId).orElseThrow()));
     }
 
@@ -123,10 +133,19 @@ public class TenantAdminService {
 
     /** What the invited person sees before they accept. */
     public TenantView invitation(String token) {
+        return invitationDetails(token).business();
+    }
+
+    /** The business, the invited address and the language of an invitation that can still be used. */
+    public Invitation invitationDetails(String token) {
         return tx.execute(s -> {
             TenantInviteEntity invite = usableInvite(token);
-            return tenants.findById(invite.getTenantId()).map(TenantEntity::toView).orElseThrow();
+            TenantView business = tenants.findById(invite.getTenantId()).map(TenantEntity::toView).orElseThrow();
+            return new Invitation(business, invite.getEmail(), invite.getLanguage() == null ? "en" : invite.getLanguage());
         });
+    }
+
+    public record Invitation(TenantView business, String email, String language) {
     }
 
     /** Makes the signed-in user an owner of the business, if they signed in with the invited email. */
@@ -158,20 +177,22 @@ public class TenantAdminService {
         return invite;
     }
 
-    private void sendInvite(TenantEntity tenant, String email) {
+    private void sendInvite(TenantEntity tenant, String email, String language) {
+        String lang = Languages.supportedOrNull(language) == null ? "en" : Languages.supportedOrNull(language);
         Instant now = clock.instant();
         TenantInviteEntity invite = tx.execute(s -> {
             TenantInviteEntity i = new TenantInviteEntity();
             i.setTenantId(tenant.getId());
             i.setEmail(email);
             i.setToken(newToken());
+            i.setLanguage(lang);
             i.setCreatedAt(now);
             i.setExpiresAt(now.plus(INVITE_VALID_FOR));
             return invites.save(i);
         });
         String url = publicUrl + "/invite/" + invite.getToken();
         TenantContext.run(tenant.getId(), () ->
-                events.publishEvent(new OwnerInvited(tenant.getId(), tenant.getName(), email, url, invite.getExpiresAt())));
+                events.publishEvent(new OwnerInvited(tenant.getId(), tenant.getName(), email, url, invite.getExpiresAt(), lang)));
     }
 
     private TenantSummary summary(TenantEntity t) {

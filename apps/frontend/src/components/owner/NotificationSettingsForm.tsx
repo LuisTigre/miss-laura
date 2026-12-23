@@ -167,8 +167,8 @@ export default function NotificationSettingsForm() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-4 pb-8">
       <div className="space-y-3">
-        <ProviderStatus name="Email" connected={form.emailProviderConfigured} connectedText={t('o.messagesAreSentWithResend')} missing={t('o.addResendApiKeyTo')} />
-        <ProviderStatus name="Text messaging" connected={form.smsProviderConfigured} connectedText={t('o.messagesAreSentWithSmsapi')} missing={t('o.addSmsapiTokenToThe')} />
+        <ProviderStatus name={t('common.channelEmail')} connected={form.emailProviderConfigured} connectedText={t('o.messagesAreSentWithResend')} missing={t('o.addResendApiKeyTo')} />
+        <ProviderStatus name={t('common.channelSms')} connected={form.smsProviderConfigured} connectedText={t('o.messagesAreSentWithSmsapi')} missing={t('o.addSmsapiTokenToThe')} />
         <ProviderStatus
           name="Google Calendar"
           connected={form.calendarConfigured}

@@ -3,11 +3,11 @@ import type { Invitation, TenantSummary } from './types';
 
 export const listTenants = () => api.get<TenantSummary[]>('/api/admin/tenants').then((r) => r.data);
 
-export const createTenant = (input: { name: string; slug: string; ownerEmail: string }) =>
+export const createTenant = (input: { name: string; slug: string; ownerEmail: string; language: string }) =>
   api.post<TenantSummary>('/api/admin/tenants', input).then((r) => r.data);
 
-export const inviteOwner = (id: string, email: string) =>
-  api.post<TenantSummary>(`/api/admin/tenants/${id}/invites`, { email }).then((r) => r.data);
+export const inviteOwner = (id: string, email: string, language: string) =>
+  api.post<TenantSummary>(`/api/admin/tenants/${id}/invites`, { email, language }).then((r) => r.data);
 
 export const setTenantActive = (id: string, active: boolean) =>
   api.put<TenantSummary>(`/api/admin/tenants/${id}/active`, { active }).then((r) => r.data);

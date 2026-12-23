@@ -1,12 +1,67 @@
 {
+  "account": {
+    "addPassword": "Dodaj hasło",
+    "added": "dodano {{date}}",
+    "alreadyHasAccount": "Konto z tym adresem już istnieje. Zaloguj się, aby przyjąć zaproszenie.",
+    "atLeast_few": "Co najmniej {{count}} znaki.",
+    "atLeast_many": "Co najmniej {{count}} znaków.",
+    "atLeast_one": "Co najmniej {{count}} znak.",
+    "atLeast_other": "Co najmniej {{count}} znaku.",
+    "backToSignIn": "Wróć do logowania",
+    "changePassword": "Zmień hasło",
+    "choosePassword": "Wybierz hasło",
+    "choosePasswordIntro": "Na początek wybierz własne hasło. Nikt inny go nie zna, nawet my.",
+    "createAndEnter": "Utwórz konto i zacznij",
+    "creating": "Tworzenie konta…",
+    "googleNote": "Logujesz się przez Google. Możesz też dodać hasło.",
+    "hide": "Ukryj hasło",
+    "inviteGone": "To zaproszenie jest już nieważne. Poproś o nowe.",
+    "inviteGoneTitle": "Ten link wygasł",
+    "inviteUntil": "{{email}} (do {{date}})",
+    "newPassword": "Nowe hasło",
+    "noMatch": "Hasła nie są takie same.",
+    "openTour": "Otwórz",
+    "or": "lub",
+    "ownerLanguage": "Język właścicielki",
+    "ownerLanguageHint": "W tym języku będzie e-mail powitalny i pierwszy ekran.",
+    "passwordSaved": "Hasło zapisane. Użyj go przy następnym logowaniu.",
+    "repeatPassword": "Powtórz hasło",
+    "resetGone": "Linki do zmiany hasła działają jeden raz i przez godzinę. Poproś o nowy na stronie logowania.",
+    "resetGoneTitle": "Ten link wygasł",
+    "resetIntro": "Wpisz je dwa razy. Potem od razu przejdziesz do panelu.",
+    "resetTitle": "Wybierz nowe hasło",
+    "saveAndEnter": "Zapisz i zaloguj się",
+    "savePassword": "Zapisz hasło",
+    "saving": "Zapisywanie…",
+    "show": "Pokaż hasło",
+    "signIn": "Logowanie",
+    "signedInWith": "Logujesz się jako",
+    "tab": "Konto",
+    "tooLong": "Użyj maksymalnie 72 znaków.",
+    "tooShort_few": "Użyj co najmniej {{count}} znaków.",
+    "tooShort_many": "Użyj co najmniej {{count}} znaków.",
+    "tooShort_one": "Użyj co najmniej {{count}} znaku.",
+    "tooShort_other": "Użyj co najmniej {{count}} znaków.",
+    "tourHint": "Co robi aplikacja i pierwsze kroki.",
+    "tourTitle": "Prezentacja aplikacji",
+    "welcomeIntro": "Utworzyliśmy dla Ciebie konto do prowadzenia rezerwacji online dla {{business}}.",
+    "welcomeTitle": "Witamy!",
+    "yourAccount": "Twoje konto"
+  },
   "common": {
+    "amountOff": "{{amount}} zniżki",
     "cancel": "Anuluj",
     "change": "Zmień",
+    "channelEmail": "E-mail",
+    "channelSms": "SMS",
     "close": "Zamknij",
     "copyLink": "Kopiuj link",
     "delete": "Usuń",
+    "deposit": "zadatek {{amount}}",
     "language": "Język",
     "no": "Nie",
+    "percentOff": "{{percent}}% zniżki",
+    "service": "usługa",
     "toggleTheme": "Zmień motyw",
     "tryAgain": "Spróbuj ponownie",
     "yes": "Tak"
@@ -1217,6 +1272,8 @@
     "aRewardIsAlreadyUsed": "Na tej wizycie wykorzystano już nagrodę.",
     "aRewardIsAlreadyUsed2": "Na tej wizycie wykorzystano już nagrodę. Najpierw ją cofnij.",
     "aServiceCanOnlyBe": "Usługa może wystąpić tylko raz.",
+    "accountExists": "Konto z tym adresem już istnieje. Zaloguj się, aby przyjąć zaproszenie.",
+    "accountsNotSetUp": "Na tym serwerze nie można jeszcze tworzyć kont. Zaloguj się przez Google.",
     "addAValidContactPhone": "Najpierw dodaj poprawny telefon kontaktowy w ustawieniach firmy.",
     "addAtLeastOneStart": "Dodaj co najmniej jedną godzinę rozpoczęcia albo zamknij dzień.",
     "addYourEmailAddressFirst": "Najpierw dodaj swój adres e-mail.",
@@ -1432,6 +1489,8 @@
     "useAColourCodeSuch": "Użyj kodu koloru, np. #a8558c.",
     "useAJpgPngOr": "Użyj zdjęcia JPG, PNG lub WebP.",
     "useAWhatsappNumberWith": "Podaj numer WhatsApp z samych cyfr, np. +48 600 000 000.",
+    "useAtLeast8": "Hasło musi mieć co najmniej 8 znaków.",
+    "useAtMost72": "Hasło może mieć maksymalnie 72 znaki.",
     "weCouldNotFindThis": "Nie znaleźliśmy tej rezerwacji.",
     "weCouldNotStartThe": "Nie udało się rozpocząć płatności. Spróbuj ponownie za chwilę.",
     "welcomePointsAreNotValid": "Punkty powitalne są nieprawidłowe.",
@@ -1451,5 +1510,82 @@
     "poor": "Słabo",
     "tap": "Dotknij gwiazdki",
     "veryGood": "Bardzo dobrze"
+  },
+  "welcome": {
+    "badge": "Twoje konto jest gotowe",
+    "businesses": {
+      "barber": "Barberzy",
+      "beauty": "Kosmetyka",
+      "braids": "Warkoczyki",
+      "hair": "Salony fryzjerskie",
+      "lashes": "Rzęsy i brwi",
+      "lessons": "Lekcje i korepetycje",
+      "massage": "Masaże",
+      "nails": "Paznokcie",
+      "physio": "Fizjoterapia",
+      "tattoo": "Tatuaż"
+    },
+    "firstSteps": "Pierwsze kroki",
+    "forWhoText": "Dla każdego, kogo dzień składa się z wizyt: jednej osoby lub małego zespołu.",
+    "forWhoTitle": "Stworzona dla firm pracujących na wizyty",
+    "next": "Następny",
+    "open": "Otwórz",
+    "openPanel": "Przejdź do panelu",
+    "previous": "Poprzedni",
+    "readyText": "Możesz tu wrócić w każdej chwili: Ustawienia → Konto.",
+    "readyTitle": "Wszystko jest gotowe",
+    "seeHow": "Zobacz, jak to działa",
+    "slideOf": "{{current}} z {{total}}",
+    "slides": {
+      "booking": {
+        "text": "Udostępnij link do rezerwacji na Instagramie, WhatsAppie lub gdziekolwiek. Działa dzień i noc, na każdym telefonie, bez aplikacji i bez zakładania konta.",
+        "title": "Klientki rezerwują same"
+      },
+      "calendar": {
+        "text": "Zobacz dzień, tydzień lub miesiąc jednym spojrzeniem. Dodaj, przenieś lub odwołaj wizytę w kilka kliknięć i zarezerwuj czas dla siebie.",
+        "title": "Wszystkie wizyty w jednym kalendarzu"
+      },
+      "clients": {
+        "text": "Każda klientka ma swoją historię: wizyty, wykonane usługi, notatki i punkty lojalnościowe. W kilka sekund znajdziesz te, które dawno nie wróciły.",
+        "title": "Poznaj swoje klientki"
+      },
+      "hours": {
+        "text": "Ustaw dni i godziny pracy, dni wolne, z jakim wyprzedzeniem można rezerwować i do kiedy odwołać.",
+        "title": "Twoje godziny, Twoje zasady"
+      },
+      "reminders": {
+        "text": "Każda klientka dostaje potwierdzenie, przypomnienie przed wizytą i prośbę o opinię po niej, e-mailem lub SMS-em, w swoim języku.",
+        "title": "Automatyczne potwierdzenia i przypomnienia"
+      },
+      "services": {
+        "text": "Pokaż, co robisz: czas trwania, cenę i zdjęcia. Pobieraj zadatek, kiedy chcesz, i wybierz, co może rezerwować każda grupa klientek.",
+        "title": "Usługi, ceny i zdjęcia"
+      }
+    },
+    "steps": {
+      "business": {
+        "text": "Nazwa, logo, kolor, telefon i adres: to zobaczą klientki na stronie i w e-mailach.",
+        "title": "Twoja firma"
+      },
+      "hours": {
+        "text": "Wybierz dni i godziny, w których klientki mogą rezerwować.",
+        "title": "Twoje godziny"
+      },
+      "services": {
+        "text": "Dodaj, co robisz, ile to trwa i ile kosztuje. Zdjęcia pomagają klientkom wybrać.",
+        "title": "Twoje usługi"
+      },
+      "share": {
+        "text": "Skopiuj link do rezerwacji i dodaj go do bio na Instagramie, WhatsAppa i wiadomości.",
+        "title": "Udostępnij link"
+      }
+    },
+    "stepsText": "Wykonaj je po kolei, a Twoja strona przyjmie pierwszą rezerwację jeszcze dziś.",
+    "stepsTitle": "Gotowe w czterech krokach",
+    "subtitle": "Twoje klientki rezerwują same, o każdej porze, a Ty widzisz wszystko w jednym miejscu. Zobacz w minutę, jak to działa.",
+    "title": "Witamy w Twoich rezerwacjach online",
+    "titleNamed": "Witamy, {{business}}",
+    "tourLabel": "Prezentacja aplikacji",
+    "tourTitle": "Co możesz zrobić"
   }
 }

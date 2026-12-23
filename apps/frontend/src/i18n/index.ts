@@ -51,6 +51,21 @@ export function intlTag(): string {
   return { en: 'en-GB', pt: 'pt-PT', pl: 'pl-PL' }[currentLang()];
 }
 
+/** True once someone picked a language on this device (with the button or from their own link). */
+export function hasSavedLanguage(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Switches to a language a link names (an invitation, a reset email), unless one was already picked here. */
+export function adoptLanguage(lang: string | null | undefined): void {
+  const base = (lang ?? '').slice(0, 2);
+  if (!hasSavedLanguage() && isLang(base) && base !== currentLang()) setLanguage(base);
+}
+
 export function setLanguage(lang: Lang): void {
   try {
     localStorage.setItem(STORAGE_KEY, lang);

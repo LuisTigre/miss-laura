@@ -1,5 +1,9 @@
 /** Generated from the backend's messages: English text to dictionary key, and patterns for messages with values in them. */
 export const SERVER_MESSAGES: Record<string, string> = {
+  "Use at least 8 characters for the password.": "srv.useAtLeast8",
+  "Use at most 72 characters for the password.": "srv.useAtMost72",
+  "There is already an account with this email. Sign in with it to accept the invitation.": "srv.accountExists",
+  "Accounts cannot be made on this server yet. Use Google instead.": "srv.accountsNotSetUp",
   "A Default time slot has changed meanwhile. Reload the page and try again.": "srv.aDefaultTimeSlotHas",
   "A cancelled appointment cannot be changed. Book a new one instead.": "srv.aCancelledAppointmentCannotBe",
   "A cancelled appointment has no services done.": "srv.aCancelledAppointmentHasNo",

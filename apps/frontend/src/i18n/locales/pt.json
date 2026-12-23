@@ -1,12 +1,65 @@
 {
+  "account": {
+    "addPassword": "Acrescentar uma palavra-passe",
+    "added": "criado a {{date}}",
+    "alreadyHasAccount": "Já existe uma conta com este email. Entre com ela para aceitar o convite.",
+    "atLeast_many": "Pelo menos {{count}} caracteres.",
+    "atLeast_one": "Pelo menos {{count}} carácter.",
+    "atLeast_other": "Pelo menos {{count}} caracteres.",
+    "backToSignIn": "Voltar à entrada",
+    "changePassword": "Mudar a palavra-passe",
+    "choosePassword": "Escolha uma palavra-passe",
+    "choosePasswordIntro": "Para começar, escolha a sua palavra-passe. Mais ninguém a conhece, nem nós.",
+    "createAndEnter": "Criar a minha conta e entrar",
+    "creating": "A criar a sua conta…",
+    "googleNote": "Entra com o Google. Também pode acrescentar uma palavra-passe.",
+    "hide": "Esconder palavra-passe",
+    "inviteGone": "Este convite já não é válido. Peça um novo.",
+    "inviteGoneTitle": "Este link já terminou",
+    "inviteUntil": "{{email}} (até {{date}})",
+    "newPassword": "Nova palavra-passe",
+    "noMatch": "As duas palavras-passe não são iguais.",
+    "openTour": "Abrir",
+    "or": "ou",
+    "ownerLanguage": "Língua da dona",
+    "ownerLanguageHint": "O email de boas-vindas e o primeiro ecrã usam esta língua.",
+    "passwordSaved": "Palavra-passe guardada. Use-a da próxima vez que entrar.",
+    "repeatPassword": "Repita a palavra-passe",
+    "resetGone": "Os links para escolher uma nova palavra-passe só funcionam uma vez e durante uma hora. Peça um novo na página de entrada.",
+    "resetGoneTitle": "Este link já terminou",
+    "resetIntro": "Escreva-a duas vezes. A seguir entra diretamente no seu painel.",
+    "resetTitle": "Escolha uma nova palavra-passe",
+    "saveAndEnter": "Guardar e entrar",
+    "savePassword": "Guardar palavra-passe",
+    "saving": "A guardar…",
+    "show": "Mostrar palavra-passe",
+    "signIn": "Entrada",
+    "signedInWith": "Entra com",
+    "tab": "Conta",
+    "tooLong": "Use no máximo 72 caracteres.",
+    "tooShort_many": "Use pelo menos {{count}} caracteres.",
+    "tooShort_one": "Use pelo menos {{count}} carácter.",
+    "tooShort_other": "Use pelo menos {{count}} caracteres.",
+    "tourHint": "O que a app faz e os primeiros passos.",
+    "tourTitle": "Apresentação da app",
+    "welcomeIntro": "Foi criada uma conta para si, para gerir as marcações online de {{business}}.",
+    "welcomeTitle": "Boas-vindas!",
+    "yourAccount": "A sua conta"
+  },
   "common": {
+    "amountOff": "{{amount}} de desconto",
     "cancel": "Cancelar",
     "change": "Alterar",
+    "channelEmail": "O email",
+    "channelSms": "O SMS",
     "close": "Fechar",
     "copyLink": "Copiar link",
     "delete": "Eliminar",
+    "deposit": "sinal de {{amount}}",
     "language": "Língua",
     "no": "Não",
+    "percentOff": "{{percent}}% de desconto",
+    "service": "serviço",
     "toggleTheme": "Mudar tema",
     "tryAgain": "Tentar de novo",
     "yes": "Sim"
@@ -1201,6 +1254,8 @@
     "aRewardIsAlreadyUsed": "Já foi usada uma recompensa nesta marcação.",
     "aRewardIsAlreadyUsed2": "Já foi usada uma recompensa nesta marcação. Anule-a primeiro.",
     "aServiceCanOnlyBe": "Um serviço só pode aparecer uma vez.",
+    "accountExists": "Já existe uma conta com este email. Entre com ela para aceitar o convite.",
+    "accountsNotSetUp": "Ainda não é possível criar contas neste servidor. Entre com o Google.",
     "addAValidContactPhone": "Acrescente primeiro um telefone de contacto válido nas definições do negócio.",
     "addAtLeastOneStart": "Acrescente pelo menos uma hora de início, ou feche o dia.",
     "addYourEmailAddressFirst": "Acrescente primeiro o seu email.",
@@ -1416,6 +1471,8 @@
     "useAColourCodeSuch": "Use um código de cor como #a8558c.",
     "useAJpgPngOr": "Use uma imagem JPG, PNG ou WebP.",
     "useAWhatsappNumberWith": "Use um número de WhatsApp só com algarismos, por exemplo +48 600 000 000.",
+    "useAtLeast8": "A palavra-passe tem de ter pelo menos 8 caracteres.",
+    "useAtMost72": "A palavra-passe pode ter no máximo 72 caracteres.",
     "weCouldNotFindThis": "Não encontrámos esta marcação.",
     "weCouldNotStartThe": "Não foi possível iniciar o pagamento. Tente de novo daqui a pouco.",
     "welcomePointsAreNotValid": "Os pontos de boas-vindas não são válidos.",
@@ -1433,5 +1490,82 @@
     "poor": "Fraco",
     "tap": "Toque numa estrela",
     "veryGood": "Muito bom"
+  },
+  "welcome": {
+    "badge": "A sua conta está pronta",
+    "businesses": {
+      "barber": "Barbearias",
+      "beauty": "Estética",
+      "braids": "Tranças",
+      "hair": "Cabeleireiros",
+      "lashes": "Pestanas e sobrancelhas",
+      "lessons": "Aulas e explicações",
+      "massage": "Massagens",
+      "nails": "Unhas",
+      "physio": "Fisioterapia",
+      "tattoo": "Tatuagens"
+    },
+    "firstSteps": "Primeiros passos",
+    "forWhoText": "Para quem tem o dia feito de marcações: uma pessoa sozinha ou uma pequena equipa.",
+    "forWhoTitle": "Feita para negócios com marcação",
+    "next": "Seguinte",
+    "open": "Abrir",
+    "openPanel": "Ir para o meu painel",
+    "previous": "Anterior",
+    "readyText": "Pode voltar a esta página quando quiser, em Definições → Conta.",
+    "readyTitle": "Está tudo pronto para si",
+    "seeHow": "Ver como funciona",
+    "slideOf": "{{current}} de {{total}}",
+    "slides": {
+      "booking": {
+        "text": "Partilhe o seu link de marcações no Instagram, no WhatsApp ou onde quiser. Funciona de dia e de noite, em qualquer telemóvel, sem aplicação nem conta para criar.",
+        "title": "As clientes marcam sozinhas"
+      },
+      "calendar": {
+        "text": "Veja o dia, a semana ou o mês num relance. Crie, mova ou cancele uma marcação em dois toques e reserve tempo livre para si.",
+        "title": "Todas as marcações num só calendário"
+      },
+      "clients": {
+        "text": "Cada cliente tem o seu histórico: visitas, serviços feitos, notas e pontos de fidelidade. Encontre em segundos quem não volta há algum tempo.",
+        "title": "Conheça as suas clientes"
+      },
+      "hours": {
+        "text": "Defina os dias e as horas em que trabalha, as folgas, com quanta antecedência as clientes podem marcar e até quando podem cancelar.",
+        "title": "O seu horário, as suas regras"
+      },
+      "reminders": {
+        "text": "Cada cliente recebe a confirmação, um lembrete antes da visita e um pedido de opinião depois, por email ou SMS, na língua dela.",
+        "title": "Confirmações e lembretes automáticos"
+      },
+      "services": {
+        "text": "Mostre o que faz, com a duração, o preço e fotos. Peça um sinal quando quiser e escolha o que cada grupo de clientes pode marcar.",
+        "title": "Serviços, preços e fotos"
+      }
+    },
+    "steps": {
+      "business": {
+        "text": "Nome, logótipo, cor, telefone e morada: o que as clientes veem na sua página e nos emails.",
+        "title": "O seu negócio"
+      },
+      "hours": {
+        "text": "Escolha os dias e as horas em que as clientes podem marcar.",
+        "title": "O seu horário"
+      },
+      "services": {
+        "text": "Acrescente o que faz, quanto tempo demora e o preço. As fotos ajudam as clientes a escolher.",
+        "title": "Os seus serviços"
+      },
+      "share": {
+        "text": "Copie o seu link de marcações e ponha-o na bio do Instagram, no WhatsApp e nas mensagens.",
+        "title": "Partilhe o seu link"
+      }
+    },
+    "stepsText": "Faça-os por esta ordem e a sua página de marcações pode receber a primeira marcação ainda hoje.",
+    "stepsTitle": "Tudo pronto em quatro passos",
+    "subtitle": "As suas clientes marcam sozinhas, a qualquer hora, e tem tudo num só sítio. Veja como funciona, num minuto.",
+    "title": "Boas-vindas à sua agenda online",
+    "titleNamed": "Boas-vindas, {{business}}",
+    "tourLabel": "Apresentação da app",
+    "tourTitle": "O que pode fazer"
   }
 }

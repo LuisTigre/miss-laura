@@ -17,7 +17,7 @@ export function ServiceFacts({ service }: { service: PublicService }) {
         </>
       )}
       {service.depositCents !== null && service.depositCents > 0 && (
-        <span className="font-normal text-text-dimmed"> · {formatMoney(service.depositCents, service.currency)} deposit</span>
+        <span className="font-normal text-text-dimmed"> · {t('common.deposit', { amount: formatMoney(service.depositCents, service.currency) })}</span>
       )}
     </span>
   );

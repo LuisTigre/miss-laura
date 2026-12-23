@@ -12,7 +12,20 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../lib/errors';
 import { formatIn } from '../../lib/time';
-import { t as tr } from '../../i18n';
+import { currentLang, LANGUAGES, t as tr } from '../../i18n';
+
+/** The language the owner reads: her welcome email and first screen use it. */
+function LanguageSelect({ value, onChange, className = inputClass }: { value: string; onChange: (lang: string) => void; className?: string }) {
+  return (
+    <select className={className} value={value} onChange={(e) => onChange(e.target.value)} aria-label={tr('account.ownerLanguage')}>
+      {LANGUAGES.map((l) => (
+        <option key={l.value} value={l.value}>
+          {l.label}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 /** Turns a business name into an address: "Beta Hair Studio" → "beta-hair-studio". */
 function slugify(name: string): string {
@@ -30,6 +43,7 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [email, setEmail] = useState('');
+  const [language, setLanguage] = useState<string>(currentLang());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -40,7 +54,7 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
     setError(null);
     setDone(null);
     try {
-      const created = await createTenant({ name: name.trim(), slug: slug.trim(), ownerEmail: email.trim() });
+      const created = await createTenant({ name: name.trim(), slug: slug.trim(), ownerEmail: email.trim(), language });
       setDone(tr('o.nameIsReadyTheInvitation', { name: created.name, value: email.trim() }));
       setName('');
       setSlug('');
@@ -86,6 +100,9 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
       <Field label={tr('o.ownersEmail')} hint={tr('o.theyGetAnInvitationAnd')}>
         <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@example.com" />
       </Field>
+      <Field label={tr('account.ownerLanguage')} hint={tr('account.ownerLanguageHint')}>
+        <LanguageSelect value={language} onChange={setLanguage} />
+      </Field>
       {error && <p className="text-[13px] font-semibold text-danger">{error}</p>}
       {done && <p className="text-[13px] font-semibold text-emerald-500">{done}</p>}
       <Button type="submit" disabled={busy} block>
@@ -98,6 +115,7 @@ function NewBusiness({ onCreated }: { onCreated: () => void }) {
 function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: () => void }) {
   const [inviting, setInviting] = useState(false);
   const [email, setEmail] = useState('');
+  const [language, setLanguage] = useState<string>(currentLang());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,7 +149,7 @@ function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: 
 
   const sendInvite = async (e: FormEvent) => {
     e.preventDefault();
-    if (await run(() => inviteOwner(tenant.id, email.trim()))) {
+    if (await run(() => inviteOwner(tenant.id, email.trim(), language))) {
       setEmail('');
       setInviting(false);
     }
@@ -157,11 +175,11 @@ function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: 
             /{tenant.legacy ? 'book' : tenant.slug}
           </a>
           <div className="mt-1 text-[12px] text-text-dimmed">
-            {tenant.owners.length > 0 ? tr('o.runByValue', { value: tenant.owners.join(', ') }) : tr('o.noOwnerHasSignedIn')} · added {formatIn(tenant.createdAt, 'd MMM yyyy')}
+            {tenant.owners.length > 0 ? tr('o.runByValue', { value: tenant.owners.join(', ') }) : tr('o.noOwnerHasSignedIn')} · {tr('account.added', { date: formatIn(tenant.createdAt, 'd MMM yyyy') })}
           </div>
           {tenant.invites.length > 0 && (
             <div className="mt-1 text-[12px] text-text-dimmed">
-              {tr('o.invited')}{' '}{tenant.invites.map((i) => `${i.email} (until ${formatIn(i.expiresAt, 'd MMM')})`).join(', ')}
+              {tr('o.invited')}{' '}{tenant.invites.map((i) => tr('account.inviteUntil', { email: i.email, date: formatIn(i.expiresAt, 'd MMM') })).join(', ')}
             </div>
           )}
         </div>
@@ -179,6 +197,7 @@ function BusinessRow({ tenant, onChanged }: { tenant: TenantSummary; onChanged: 
       {inviting && (
         <form onSubmit={sendInvite} className="mt-3 flex gap-2">
           <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@example.com" />
+          <LanguageSelect value={language} onChange={setLanguage} className={`${inputClass} w-auto shrink-0`} />
           <Button type="submit" small disabled={busy} className="h-auto shrink-0">
             {tr('o.send')}
           </Button>

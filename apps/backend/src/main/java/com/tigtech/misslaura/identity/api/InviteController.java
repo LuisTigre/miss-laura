@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.identity.api;
 
+import com.tigtech.misslaura.identity.application.AccountService;
 import com.tigtech.misslaura.identity.application.TenantAdminService;
 import com.tigtech.misslaura.identity.domain.TenantView;
 import io.swagger.v3.oas.annotations.Operation;
@@ -8,6 +9,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -16,22 +18,40 @@ import java.util.UUID;
 @RestController
 public class InviteController {
 
-    public record InvitationResponse(String businessName, String businessSlug) {
+    public record InvitationResponse(String businessName, String businessSlug, String email, String language) {
         static InvitationResponse from(TenantView t) {
-            return new InvitationResponse(t.name(), t.slug());
+            return new InvitationResponse(t.name(), t.slug(), null, null);
+        }
+
+        static InvitationResponse from(TenantAdminService.Invitation i) {
+            return new InvitationResponse(i.business().name(), i.business().slug(), i.email(), i.language());
         }
     }
 
-    private final TenantAdminService service;
+    public record PasswordBody(String password) {
+    }
 
-    public InviteController(TenantAdminService service) {
+    public record StartedResponse(String email) {
+    }
+
+    private final TenantAdminService service;
+    private final AccountService accounts;
+
+    public InviteController(TenantAdminService service, AccountService accounts) {
         this.service = service;
+        this.accounts = accounts;
     }
 
     @GetMapping("/api/public/invites/{inviteToken}")
-    @Operation(summary = "The business an invitation is for")
+    @Operation(summary = "The business an invitation is for, the invited email and the language to show")
     public InvitationResponse invitation(@PathVariable String inviteToken) {
-        return InvitationResponse.from(service.invitation(inviteToken));
+        return InvitationResponse.from(service.invitationDetails(inviteToken));
+    }
+
+    @PostMapping("/api/public/invites/{inviteToken}/password")
+    @Operation(summary = "Make the invited person's account with the password she chose, and make her the owner")
+    public StartedResponse start(@PathVariable String inviteToken, @RequestBody PasswordBody body) {
+        return new StartedResponse(accounts.startWithPassword(inviteToken, body.password()));
     }
 
     @PostMapping("/api/invites/{inviteToken}/accept")

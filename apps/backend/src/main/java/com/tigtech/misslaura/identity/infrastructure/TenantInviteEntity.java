@@ -43,6 +43,10 @@ public class TenantInviteEntity {
     @Column(name = "accepted_by")
     private UUID acceptedBy;
 
+    /** en, pt or pl: the welcome email and the first screen use it. */
+    @Column(length = 2)
+    private String language;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 }

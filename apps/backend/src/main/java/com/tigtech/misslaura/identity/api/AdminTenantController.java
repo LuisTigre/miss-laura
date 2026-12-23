@@ -21,10 +21,10 @@ import java.util.UUID;
 @RequestMapping("/api/admin/tenants")
 public class AdminTenantController {
 
-    public record CreateBody(String name, String slug, String ownerEmail) {
+    public record CreateBody(String name, String slug, String ownerEmail, String language) {
     }
 
-    public record InviteBody(String email) {
+    public record InviteBody(String email, String language) {
     }
 
     public record ActiveBody(boolean active) {
@@ -46,13 +46,13 @@ public class AdminTenantController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Add a business and email its owner an invitation")
     public TenantSummary create(@RequestBody CreateBody body) {
-        return service.create(body.name(), body.slug(), body.ownerEmail());
+        return service.create(body.name(), body.slug(), body.ownerEmail(), body.language());
     }
 
     @PostMapping("/{id}/invites")
     @Operation(summary = "Send another invitation to run this business")
     public TenantSummary invite(@PathVariable UUID id, @RequestBody InviteBody body) {
-        return service.invite(id, body.email());
+        return service.invite(id, body.email(), body.language());
     }
 
     @PutMapping("/{id}/active")

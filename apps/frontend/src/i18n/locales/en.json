@@ -1,12 +1,63 @@
 {
+  "account": {
+    "addPassword": "Add a password",
+    "added": "added {{date}}",
+    "alreadyHasAccount": "There is already an account with this email. Sign in with it to accept the invitation.",
+    "atLeast_one": "At least {{count}} character.",
+    "atLeast_other": "At least {{count}} characters.",
+    "backToSignIn": "Back to sign in",
+    "changePassword": "Change password",
+    "choosePassword": "Choose a password",
+    "choosePasswordIntro": "Choose your own password to start. Nobody else knows it, not even us.",
+    "createAndEnter": "Create my account and start",
+    "creating": "Creating your account…",
+    "googleNote": "You sign in with Google. You can also add a password.",
+    "hide": "Hide password",
+    "inviteGone": "This invitation is not valid any more. Ask for a new one.",
+    "inviteGoneTitle": "This link has ended",
+    "inviteUntil": "{{email}} (until {{date}})",
+    "newPassword": "New password",
+    "noMatch": "The two passwords are not the same.",
+    "openTour": "Open",
+    "or": "or",
+    "ownerLanguage": "Owner's language",
+    "ownerLanguageHint": "The welcome email and the first screen use it.",
+    "passwordSaved": "Password saved. Use it the next time you sign in.",
+    "repeatPassword": "Repeat the password",
+    "resetGone": "Links to choose a new password work once and for one hour. Ask for a new one from the sign-in page.",
+    "resetGoneTitle": "This link has ended",
+    "resetIntro": "Type it twice. You will go straight to your panel.",
+    "resetTitle": "Choose a new password",
+    "saveAndEnter": "Save and sign in",
+    "savePassword": "Save password",
+    "saving": "Saving…",
+    "show": "Show password",
+    "signIn": "Sign-in",
+    "signedInWith": "You sign in with",
+    "tab": "Account",
+    "tooLong": "Use at most 72 characters.",
+    "tooShort_one": "Use at least {{count}} character.",
+    "tooShort_other": "Use at least {{count}} characters.",
+    "tourHint": "What the app does, and the first steps.",
+    "tourTitle": "Tour of the app",
+    "welcomeIntro": "An account has been created for you to run the online booking of {{business}}.",
+    "welcomeTitle": "Welcome!",
+    "yourAccount": "Your account"
+  },
   "common": {
+    "amountOff": "{{amount}} off",
     "cancel": "Cancel",
     "change": "Change",
+    "channelEmail": "Email",
+    "channelSms": "Text messaging",
     "close": "Close",
     "copyLink": "Copy link",
     "delete": "Delete",
+    "deposit": "{{amount}} deposit",
     "language": "Language",
     "no": "No",
+    "percentOff": "{{percent}}% off",
+    "service": "service",
     "toggleTheme": "Toggle theme",
     "tryAgain": "Try again",
     "yes": "Yes"
@@ -1189,6 +1240,8 @@
     "aRewardIsAlreadyUsed": "A reward is already used on this appointment.",
     "aRewardIsAlreadyUsed2": "A reward is already used on this appointment. Undo it first.",
     "aServiceCanOnlyBe": "A service can only be listed once.",
+    "accountExists": "There is already an account with this email. Sign in with it to accept the invitation.",
+    "accountsNotSetUp": "Accounts cannot be made on this server yet. Use Google instead.",
     "addAValidContactPhone": "Add a valid contact phone in the Business settings first.",
     "addAtLeastOneStart": "Add at least one start time, or close the day.",
     "addYourEmailAddressFirst": "Add your email address first.",
@@ -1404,6 +1457,8 @@
     "useAColourCodeSuch": "Use a colour code such as #a8558c.",
     "useAJpgPngOr": "Use a JPG, PNG or WebP image.",
     "useAWhatsappNumberWith": "Use a WhatsApp number with digits only, such as +48 600 000 000.",
+    "useAtLeast8": "Use at least 8 characters for the password.",
+    "useAtMost72": "Use at most 72 characters for the password.",
     "weCouldNotFindThis": "We could not find this booking.",
     "weCouldNotStartThe": "We could not start the payment. Please try again in a moment.",
     "welcomePointsAreNotValid": "Welcome points are not valid.",
@@ -1421,5 +1476,82 @@
     "poor": "Poor",
     "tap": "Tap a star",
     "veryGood": "Very good"
+  },
+  "welcome": {
+    "badge": "Your account is ready",
+    "businesses": {
+      "barber": "Barbers",
+      "beauty": "Beauty",
+      "braids": "Braids",
+      "hair": "Hair salons",
+      "lashes": "Lashes and brows",
+      "lessons": "Lessons and coaching",
+      "massage": "Massage",
+      "nails": "Nails",
+      "physio": "Physiotherapy",
+      "tattoo": "Tattoo"
+    },
+    "firstSteps": "First steps",
+    "forWhoText": "For anyone whose day is made of appointments: one person on her own or a small team.",
+    "forWhoTitle": "Made for appointment businesses",
+    "next": "Next",
+    "open": "Open",
+    "openPanel": "Go to my panel",
+    "previous": "Previous",
+    "readyText": "You can come back to this page whenever you like, from Settings → Account.",
+    "readyTitle": "Everything is ready for you",
+    "seeHow": "See how it works",
+    "slideOf": "{{current}} of {{total}}",
+    "slides": {
+      "booking": {
+        "text": "Share your booking link on Instagram, WhatsApp or anywhere. It works day and night, on any phone, with no app and no account to create.",
+        "title": "Clients book on their own"
+      },
+      "calendar": {
+        "text": "See your day, week or month at a glance. Add, move or cancel an appointment in a couple of taps, and keep time off for yourself.",
+        "title": "Every appointment in one calendar"
+      },
+      "clients": {
+        "text": "Every client has her history: visits, services done, notes and loyalty points. Find who has not come back in a while, in seconds.",
+        "title": "Know your clients"
+      },
+      "hours": {
+        "text": "Set the days and hours you work, days off, how far ahead clients can book and how late they can cancel.",
+        "title": "Your hours, your rules"
+      },
+      "reminders": {
+        "text": "Each client gets her confirmation, a reminder before the visit and a request for a review afterwards, by email or text, in her own language.",
+        "title": "Confirmations and reminders on their own"
+      },
+      "services": {
+        "text": "List what you do with its length, price and photos. Ask for a deposit when you want, and choose what each group of clients can book.",
+        "title": "Services, prices and photos"
+      }
+    },
+    "steps": {
+      "business": {
+        "text": "Name, logo, colour, phone and address: what clients see on your page and in their emails.",
+        "title": "Your business"
+      },
+      "hours": {
+        "text": "Choose the days and times clients can book.",
+        "title": "Your hours"
+      },
+      "services": {
+        "text": "Add what you do, how long it takes and its price. Photos help clients choose.",
+        "title": "Your services"
+      },
+      "share": {
+        "text": "Copy your booking link and put it in your Instagram bio, WhatsApp and messages.",
+        "title": "Share your link"
+      }
+    },
+    "stepsText": "Do them in this order and your booking page can take its first appointment today.",
+    "stepsTitle": "Ready in four steps",
+    "subtitle": "Your clients book on their own, at any hour, and you see everything in one place. Here is how it works, in one minute.",
+    "title": "Welcome to your online booking",
+    "titleNamed": "Welcome, {{business}}",
+    "tourLabel": "Tour of the app",
+    "tourTitle": "What you can do"
   }
 }

@@ -4,10 +4,11 @@ import SurveysPanel from '../../components/owner/SurveysPanel';
 import LoyaltySettingsForm from '../../components/owner/LoyaltySettingsForm';
 import NotificationSettingsForm from '../../components/owner/NotificationSettingsForm';
 import TeamPanel from '../../components/owner/TeamPanel';
+import AccountPanel from '../../components/owner/AccountPanel';
 import Segmented from '../../components/ui/Segmented';
 import { t as tr, lazy } from '../../i18n';
 
-type Tab = 'business' | 'team' | 'surveys' | 'loyalty' | 'notifications';
+type Tab = 'business' | 'team' | 'surveys' | 'loyalty' | 'notifications' | 'account';
 
 const TABS: { value: Tab; label: string }[] = lazy([
   { value: 'business', label: 'o.business' },
@@ -15,6 +16,7 @@ const TABS: { value: Tab; label: string }[] = lazy([
   { value: 'surveys', label: 'o.surveys' },
   { value: 'loyalty', label: 'o.loyalty' },
   { value: 'notifications', label: 'o.notifications' },
+  { value: 'account', label: 'account.tab' },
 ]);
 
 export default function SettingsPage() {
@@ -36,6 +38,7 @@ export default function SettingsPage() {
       {tab === 'surveys' && <SurveysPanel />}
       {tab === 'loyalty' && <LoyaltySettingsForm />}
       {tab === 'notifications' && <NotificationSettingsForm />}
+      {tab === 'account' && <AccountPanel />}
     </>
   );
 }

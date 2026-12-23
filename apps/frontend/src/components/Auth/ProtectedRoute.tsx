@@ -94,7 +94,7 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
 
           <div className="my-4 flex items-center gap-3">
             <div className="h-px flex-1 bg-hud-border" />
-            <span className="text-[10px] font-bold uppercase tracking-[3px] text-text-dimmed">or</span>
+            <span className="text-[10px] font-bold uppercase tracking-[3px] text-text-dimmed">{t('account.or')}</span>
             <div className="h-px flex-1 bg-hud-border" />
           </div>
 

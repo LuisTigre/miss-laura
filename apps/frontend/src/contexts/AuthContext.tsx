@@ -1,4 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { requestPasswordReset } from '../api/account';
+import { currentLang } from '../i18n';
+import { errorMessage } from '../lib/errors';
 import type { AuthError, Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -9,7 +12,8 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   loginWithGoogle: () => Promise<{ error: AuthError | null }>;
-  sendPasswordReset: (email: string) => Promise<{ error: AuthError | null }>;
+  /** Emails a link to choose a new password, in the language on screen. */
+  sendPasswordReset: (email: string) => Promise<{ error: { message: string } | null }>;
   logout: () => Promise<void>;
 }
 
@@ -45,8 +49,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error };
     },
     sendPasswordReset: async (email) => {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-      return { error };
+      try {
+        await requestPasswordReset(email.trim(), currentLang());
+        return { error: null };
+      } catch (err) {
+        return { error: { message: errorMessage(err) } };
+      }
     },
     logout: async () => {
       await supabase.auth.signOut();

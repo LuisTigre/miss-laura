@@ -777,6 +777,10 @@ export interface TenantSummary {
 export interface Invitation {
   businessName: string;
   businessSlug: string;
+  /** The invited address; only on the public look-up. */
+  email?: string | null;
+  /** en, pt or pl: the language the admin chose for this owner. */
+  language?: string | null;
 }
 
 export interface NotificationSettings {

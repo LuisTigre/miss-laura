@@ -21,6 +21,8 @@ import CancelBooking from './pages/public/CancelBooking';
 import ReviewPage from './pages/public/ReviewPage';
 import AdminPage from './pages/admin/AdminPage';
 import InvitePage from './pages/InvitePage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import WelcomePage from './pages/WelcomePage';
 
 function OwnerPanel() {
   return (
@@ -58,6 +60,15 @@ export default function App() {
             <Route path="/:businessSlug" element={<BookingHome />} />
           </Route>
           <Route path="/invite/:token" element={<InvitePage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route
+            path="/welcome"
+            element={
+              <ProtectedRoute>
+                <WelcomePage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/admin"
             element={
