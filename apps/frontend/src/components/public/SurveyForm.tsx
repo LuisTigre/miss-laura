@@ -1,6 +1,7 @@
 import type { PublicQuestion, PublicSurvey, SurveyAnswers } from '../../api/types';
 import { NUMBER_TYPING, isShown, parseNumber, rangeText } from '../../lib/survey';
 import { inputClass, labelClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 interface SurveyFormProps {
   survey: Pick<PublicSurvey, 'intro' | 'questions'>;
@@ -64,7 +65,7 @@ function Question({ question, value, onChange }: { question: PublicQuestion; val
       return (
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={question.label}>
           {[true, false].map((option) => (
-            <Choice key={String(option)} type="radio" name={id} label={option ? 'Yes' : 'No'} checked={value === option} onChange={() => onChange(option)} />
+            <Choice key={String(option)} type="radio" name={id} label={option ? t('common.yes') : t('common.no')} checked={value === option} onChange={() => onChange(option)} />
           ))}
         </div>
       );

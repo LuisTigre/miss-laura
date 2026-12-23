@@ -9,6 +9,8 @@ import { useAsync } from '../../hooks/useAsync';
 import { useTheme } from '../../hooks/useTheme';
 import ErrorNotice from '../ui/ErrorNotice';
 import Spinner from '../ui/Spinner';
+import LanguageSwitcher from '../ui/LanguageSwitcher';
+import { t } from '../../i18n';
 
 export interface PublicOutletContext {
   business: PublicBusiness;
@@ -50,17 +52,20 @@ export default function PublicLayout() {
             )}
             <span className="min-w-0">
               <h1 className="truncate font-display text-xl font-extrabold tracking-tight text-brand">{business?.name ?? ''}</h1>
-              <p className="text-[12px] text-text-dimmed">Book your appointment</p>
+              <p className="text-[12px] text-text-dimmed">{t('public.bookYourAppointment')}</p>
             </span>
           </Link>
+          <span className="flex shrink-0 items-center">
+          <LanguageSwitcher />
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Toggle theme"
+            aria-label={t('common.toggleTheme')}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-dimmed transition-colors hover:bg-hover hover:text-text-main"
           >
             <span className="material-symbols-outlined text-[20px]">{theme === 'light' ? 'dark_mode' : 'light_mode'}</span>
           </button>
+          </span>
         </div>
       </header>
 
@@ -95,7 +100,7 @@ export function ContactLine({ business }: { business: PublicBusiness }) {
       {business.whatsapp && (
         <a href={whatsappLink(business.whatsapp)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:opacity-80">
           <span className="material-symbols-outlined text-[16px]">chat</span>
-          Message on WhatsApp
+          {t('public.messageOnWhatsapp')}
         </a>
       )}
       {business.contactPhone && (

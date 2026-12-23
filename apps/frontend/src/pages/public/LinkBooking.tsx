@@ -33,8 +33,8 @@ import {
   zoneCity,
   businessTimeZone,
 } from '../../lib/time';
+import { t } from '../../i18n';
 
-export const LINK_GONE_MESSAGE = 'This booking link is no longer active. Please contact the business.';
 
 export default function LinkBooking() {
   const { linkSlug = '' } = useParams();
@@ -63,8 +63,8 @@ function InactiveLink() {
   const business = usePublicBusiness();
   return (
     <div className="text-center">
-      <EmptyState icon="link_off" title="This link is not active">
-        {LINK_GONE_MESSAGE}
+      <EmptyState icon="link_off" title={t('public.link.goneTitle')}>
+        {t('public.link.gone')}
       </EmptyState>
       {(business.contactPhone || business.instagramHandle) && (
         <div className="mt-2 text-[13px] text-text-dimmed">
@@ -90,8 +90,8 @@ function Flow({ link, onBooked }: { link: PublicLinkPage; onBooked: (b: PublicAp
 
   if (picks && link.services.length === 0) {
     return (
-      <EmptyState icon="event_busy" title="Nothing to book here yet">
-        This link has no services at the moment. Please get in touch to book.
+      <EmptyState icon="event_busy" title={t('public.link.noServicesTitle')}>
+        {t('public.link.noServicesBody')}
       </EmptyState>
     );
   }
@@ -145,12 +145,12 @@ function StaffStep({
           <span className="font-semibold">{service.name}</span>
           {onBack && (
             <button type="button" onClick={onBack} className="text-[13px] font-semibold text-brand">
-              Change
+              {t('common.change')}
             </button>
           )}
         </div>
       )}
-      <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">With whom?</h2>
+      <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('public.link.withWhom')}</h2>
       <ul className="space-y-3">
         <li>
           <button type="button" onClick={() => onPick('ANY')} className={row}>
@@ -158,8 +158,8 @@ function StaffStep({
               <span className="material-symbols-outlined text-[22px] text-text-dimmed">groups</span>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-display text-[16px] font-bold leading-tight">Anyone</span>
-              <span className="mt-0.5 block text-[13px] text-text-dimmed">The most free times</span>
+              <span className="block font-display text-[16px] font-bold leading-tight">{t('public.link.anyone')}</span>
+              <span className="mt-0.5 block text-[13px] text-text-dimmed">{t('public.link.anyoneHint')}</span>
             </span>
             <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>
           </button>
@@ -200,14 +200,14 @@ function SurveyStep({
   const [error, setError] = useState<string | null>(null);
   const next = () => {
     const missing = firstMissing(survey.questions, answers);
-    if (missing) return setError(`Please answer: ${missing.label}`);
+    if (missing) return setError(t('public.link.pleaseAnswer', { label: missing.label }));
     onDone();
   };
   return (
     <div>
       <LinkHeader link={link} />
       <h2 className="mb-1 font-display text-[18px] font-bold leading-tight">{service ? service.name : link.name}</h2>
-      <h3 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">A few questions first</h3>
+      <h3 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('public.link.aFewQuestions')}</h3>
       <SurveyForm survey={survey} answers={answers} onChange={(a) => { setError(null); onChange(a); }} />
       {error && (
         <p role="alert" className="mt-4 rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
@@ -216,11 +216,11 @@ function SurveyStep({
       )}
       <div className="mt-5 space-y-2">
         <Button block onClick={next}>
-          Choose a time
+          {t('public.link.chooseTime')}
         </Button>
         {onBack && (
           <Button block variant="ghost" onClick={onBack}>
-            Change service
+            {t('public.link.changeService')}
           </Button>
         )}
       </div>
@@ -236,7 +236,7 @@ function ServiceStep({ link, onPick }: { link: PublicLinkPage; onPick: (s: Publi
     return (
       <div>
         <LinkHeader link={link} />
-        <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Choose a service</h2>
+        <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('public.link.chooseService')}</h2>
         <CatalogGrid services={link.services} onOpen={(s) => setOpenId(s.id)} />
       </div>
     );
@@ -244,7 +244,7 @@ function ServiceStep({ link, onPick }: { link: PublicLinkPage; onPick: (s: Publi
   return (
     <div>
       <LinkHeader link={link} />
-      <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Choose a service</h2>
+      <h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('public.link.chooseService')}</h2>
       <ul className="space-y-3">
         {link.services.map((service) => (
           <li key={service.id}>
@@ -271,14 +271,14 @@ function ServiceStep({ link, onPick }: { link: PublicLinkPage; onPick: (s: Publi
 function LoyaltyCard({ loyalty }: { loyalty: PublicLoyalty }) {
   const next = loyalty.nextReward;
   return (
-    <div className="mb-3 flex items-center gap-3 rounded-2xl border border-brand/30 bg-brand/10 px-4 py-3" role="status" aria-label="Your loyalty points">
+    <div className="mb-3 flex items-center gap-3 rounded-2xl border border-brand/30 bg-brand/10 px-4 py-3" role="status" aria-label={t('public.link.loyaltyLabel')}>
       <span className="material-symbols-outlined text-[24px] text-brand">loyalty</span>
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-bold">
-          You have {loyalty.points} {loyalty.points === 1 ? 'point' : 'points'}
+          {t('public.link.youHavePoints', { count: loyalty.points })}
         </div>
         <div className="text-[13px] text-text-dimmed">
-          {next ? `${next.pointsToGo} more for ${next.name}.` : 'Ask about using them at your next visit.'}
+          {next ? t('public.link.pointsToGo', { count: next.pointsToGo, reward: next.name }) : t('public.link.usePoints')}
         </div>
       </div>
     </div>
@@ -289,7 +289,7 @@ function LinkHeader({ link }: { link: PublicLinkPage }) {
   return (
     <div className="mb-5">
       {link.personal && link.prefill?.fullName && (
-        <p className="mb-2 text-[14px] text-text-dimmed">Hi {link.prefill.fullName.split(' ')[0]}, this link was made for you.</p>
+        <p className="mb-2 text-[14px] text-text-dimmed">{t('public.link.madeForYou', { name: link.prefill.fullName.split(' ')[0] })}</p>
       )}
       {link.personal && link.loyalty && <LoyaltyCard loyalty={link.loyalty} />}
       {link.bookingIntro && <p className="mb-3 whitespace-pre-line text-[15px] leading-relaxed text-text-dimmed">{link.bookingIntro}</p>}
@@ -368,7 +368,7 @@ function Picker({
         </div>
         {onChangeService && (
           <button type="button" onClick={onChangeService} className="shrink-0 text-[13px] font-semibold text-brand">
-            Change
+            {t('common.change')}
           </button>
         )}
       </div>
@@ -376,10 +376,10 @@ function Picker({
         <div className="-mt-3 mb-5 flex items-center justify-between gap-3 px-1 text-[14px]">
           <span className="flex items-center gap-2">
             {staff && <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: staff.color }} />}
-            <span>{staff ? `With ${staff.name}` : 'With anyone free'}</span>
+            <span>{staff ? t('public.link.withStaff', { name: staff.name }) : t('public.link.withAnyone')}</span>
           </span>
           <button type="button" onClick={onChangeStaff} className="text-[13px] font-semibold text-brand">
-            Change
+            {t('common.change')}
           </button>
         </div>
       )}
@@ -404,17 +404,17 @@ function Picker({
         onMonthChange={changeMonth}
       />
 
-      <p className="mt-2.5 px-1 text-[12px] text-text-dimmed">Times are shown in {zoneCity()} time ({businessTimeZone()}).</p>
+      <p className="mt-2.5 px-1 text-[12px] text-text-dimmed">{t('public.picker.timesIn', { city: zoneCity(), zone: businessTimeZone() })}</p>
 
       {availability.error && <ErrorNotice message={availability.error} onRetry={availability.reload} />}
       {availability.loading && !availability.data && <Spinner />}
       {noTimesThisMonth && !day && (
-        <p className="mt-4 rounded-xl bg-hover px-4 py-3 text-center text-[14px] text-text-dimmed">No free times this month. Try another month.</p>
+        <p className="mt-4 rounded-xl bg-hover px-4 py-3 text-center text-[14px] text-text-dimmed">{t('public.picker.noTimesMonth')}</p>
       )}
-      {!day && freeDays.size > 0 && <p className="mt-4 text-center text-[14px] text-text-dimmed">Pick a day to see free times.</p>}
+      {!day && freeDays.size > 0 && <p className="mt-4 text-center text-[14px] text-text-dimmed">{t('public.picker.pickDay')}</p>}
 
       {day && (
-        <section className="mt-5" aria-label="Choose a time">
+        <section className="mt-5" aria-label={t('public.link.chooseTime')}>
           <h3 className="mb-3 font-display text-[15px] font-bold">{formatDay(day, 'EEEE, d MMMM')}</h3>
           <div className={`grid gap-2.5 ${ends.size > 0 ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {times.map((iso) => (
@@ -428,11 +428,11 @@ function Picker({
                   {formatTime(iso)}
                   {ends.get(iso) && <span className="font-semibold text-text-dimmed"> – {formatTime(ends.get(iso)!)}</span>}
                 </span>
-                {showLocal && <span className="text-[11px] font-medium text-text-dimmed">{formatIn(iso, 'HH:mm', zone)} your time</span>}
+                {showLocal && <span className="text-[11px] font-medium text-text-dimmed">{t('public.picker.yourTime', { time: formatIn(iso, 'HH:mm', zone) })}</span>}
               </button>
             ))}
           </div>
-          {times.length === 0 && <p className="text-[14px] text-text-dimmed">No free times on this day.</p>}
+          {times.length === 0 && <p className="text-[14px] text-text-dimmed">{t('public.picker.noTimesDay')}</p>}
         </section>
       )}
 
@@ -448,7 +448,7 @@ function Picker({
           onBooked={onBooked}
           onTaken={(message) => {
             setSlot(null);
-            setNotice(`${message} The times below are up to date.`);
+            setNotice(t('public.picker.upToDate', { message }));
             availability.reload();
           }}
         />
@@ -465,9 +465,9 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success/15 text-success">
         <span className="material-symbols-outlined text-[36px]">check_circle</span>
       </span>
-      <h2 className="mt-4 font-display text-[22px] font-extrabold">You're booked!</h2>
+      <h2 className="mt-4 font-display text-[22px] font-extrabold">{t('public.done.title')}</h2>
       <p className="mt-1 text-[14px] text-text-dimmed">
-        See you on {formatIn(booking.startAt, 'EEEE d MMMM')} at {formatTime(booking.startAt)}, {booking.fullName.split(' ')[0]}.
+        {t('public.done.seeYou', { date: formatIn(booking.startAt, 'EEEE d MMMM'), time: formatTime(booking.startAt), name: booking.fullName.split(' ')[0] })}
       </p>
 
       <div className="mt-5 text-left">
@@ -475,11 +475,11 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
       </div>
 
       <div className="mt-5 rounded-2xl border border-hud-border bg-card-bg p-4 text-[14px]">
-        <p className="font-semibold">Need to cancel?</p>
-        <p className="mt-1 text-text-dimmed">Save this link. It is the only way to cancel online.</p>
+        <p className="font-semibold">{t('public.done.needCancel')}</p>
+        <p className="mt-1 text-text-dimmed">{t('public.done.saveLink')}</p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <Link to={`/cancel/${booking.cancelToken}`} className="rounded-xl border border-hud-border px-3 py-2 text-[13px] font-semibold hover:bg-hover">
-            Open cancellation page
+            {t('public.done.openCancel')}
           </Link>
           <CopyButton text={link} />
         </div>
@@ -487,12 +487,12 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
 
       {(business.contactPhone || business.instagramHandle) && (
         <div className="mt-5 text-[13px] text-text-dimmed">
-          <p className="mb-1.5">Questions? Reach {business.name}:</p>
+          <p className="mb-1.5">{t('public.questionsReach', { business: business.name })}</p>
           <ContactLine business={business} />
         </div>
       )}
       <Link to={businessHome(business)} className="mt-6 inline-block text-[14px] font-semibold text-brand">
-        Back to the start
+        {t('public.backToStart')}
       </Link>
     </div>
   );

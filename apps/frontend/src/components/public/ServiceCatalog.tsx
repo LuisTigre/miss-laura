@@ -3,6 +3,7 @@ import type { PublicService } from '../../api/types';
 import { formatMoney } from '../../lib/money';
 import { formatDuration } from '../../lib/time';
 import Button from '../ui/Button';
+import { t } from '../../i18n';
 
 /** Length, price and deposit of a service, as the client sees them. */
 export function ServiceFacts({ service }: { service: PublicService }) {
@@ -73,7 +74,7 @@ function Gallery({ photos }: { photos: string[] }) {
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
       >
         {photos.map((url, i) => (
-          <img key={url} src={url} alt={`Photo ${i + 1} of ${photos.length}`} className="aspect-square w-full shrink-0 snap-center object-cover" />
+          <img key={url} src={url} alt={t('public.catalog.photoOf', { n: i + 1, total: photos.length })} className="aspect-square w-full shrink-0 snap-center object-cover" />
         ))}
       </div>
       {photos.length > 1 && (
@@ -82,7 +83,7 @@ function Gallery({ photos }: { photos: string[] }) {
             <button
               key={url}
               type="button"
-              aria-label={`Show photo ${i + 1}`}
+              aria-label={t('public.catalog.showPhoto', { n: i + 1 })}
               onClick={() => go(i)}
               className={`h-2 rounded-full transition-all ${i === index ? 'w-5 bg-white' : 'w-2 bg-white/60'}`}
             />
@@ -99,14 +100,14 @@ export function ServiceDetail({ service, onBook, onBack }: { service: PublicServ
     <div>
       <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-text-dimmed hover:text-text-main">
         <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-        All services
+        {t('public.catalog.allServices')}
       </button>
       <Gallery photos={service.photoUrls} />
       <h2 className="font-display text-[22px] font-extrabold leading-tight">{service.name}</h2>
       <ServiceFacts service={service} />
       {service.description && <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-text-dimmed">{service.description}</p>}
       <Button block className="mt-5" onClick={onBook}>
-        Book this
+        {t('public.catalog.bookThis')}
       </Button>
     </div>
   );

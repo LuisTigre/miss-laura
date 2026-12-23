@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { SidebarProvider } from './contexts/SidebarContext';
@@ -42,10 +43,12 @@ function OwnerPanel() {
  * single segment. Business addresses can never take these names (the backend keeps the same list).
  */
 export default function App() {
+  // Pages translate with the plain t(); remounting them on a language change keeps every text current.
+  const { i18n } = useTranslation();
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
+        <Routes key={i18n.language}>
           <Route element={<PublicLayout />}>
             <Route path="/book" element={<BookingHome />} />
             <Route path="/book/:linkSlug" element={<LinkBooking />} />

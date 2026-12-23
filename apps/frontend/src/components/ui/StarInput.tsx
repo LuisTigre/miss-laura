@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { t } from '../../i18n';
 
-const WORDS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+const words = () => ['', t('stars.poor'), t('stars.fair'), t('stars.good'), t('stars.veryGood'), t('stars.excellent')];
 
 /** Five big tappable stars. Works as a radio group for keyboards and screen readers. */
 export default function StarInput({ value, onChange, disabled = false }: { value: number; onChange: (rating: number) => void; disabled?: boolean }) {
@@ -8,14 +9,14 @@ export default function StarInput({ value, onChange, disabled = false }: { value
   const shown = hover || value;
   return (
     <div>
-      <div role="radiogroup" aria-label="Your rating" className="flex items-center gap-1" onMouseLeave={() => setHover(0)}>
+      <div role="radiogroup" aria-label={t('public.review.yourRating')} className="flex items-center gap-1" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             role="radio"
             aria-checked={value === n}
-            aria-label={`${n} ${n === 1 ? 'star' : 'stars'}, ${WORDS[n]}`}
+            aria-label={t('stars.label', { count: n, word: words()[n] })}
             disabled={disabled}
             onClick={() => onChange(n)}
             onMouseEnter={() => setHover(n)}
@@ -36,7 +37,7 @@ export default function StarInput({ value, onChange, disabled = false }: { value
         ))}
       </div>
       <div className="mt-1 h-5 text-[13px] font-semibold text-text-dimmed" aria-live="polite">
-        {shown ? WORDS[shown] : 'Tap a star'}
+        {shown ? words()[shown] : t('stars.tap')}
       </div>
     </div>
   );

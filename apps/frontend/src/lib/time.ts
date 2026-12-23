@@ -1,5 +1,6 @@
 import { TZDate, tz } from '@date-fns/tz';
 import { format } from 'date-fns';
+import { currentLang, dateLocale } from '../i18n';
 
 /** Until the business is known: Miss Laura's zone, the first business. */
 export const DEFAULT_TZ = 'Europe/Warsaw';
@@ -41,8 +42,20 @@ export function zoneCity(zone: string = businessZone): string {
 /** A calendar day in the business time zone, "yyyy-MM-dd". */
 export type DayKey = string;
 
+/**
+ * Patterns are written the English way ("d MMMM yyyy"); Portuguese puts "de" between day, month and year
+ * ("5 de janeiro de 2027"). Polish needs nothing: the locale already uses the right case of the month.
+ */
+function localized(pattern: string): string {
+  if (currentLang() !== 'pt') return pattern;
+  return pattern
+    .replace(/d MMMM/g, "d 'de' MMMM")
+    .replace(/MMMM yyyy/g, "MMMM 'de' yyyy")
+    .replace(/LLLL yyyy/g, "LLLL 'de' yyyy");
+}
+
 export function formatIn(value: Date | string | number, pattern: string, zone: string = businessZone): string {
-  return format(new Date(value), pattern, { in: tz(zone) });
+  return format(new Date(value), localized(pattern), { in: tz(zone), locale: dateLocale() });
 }
 
 export function dayKeyOf(value: Date | string | number, zone: string = businessZone): DayKey {
@@ -131,7 +144,7 @@ function dayAsDate(day: DayKey): Date {
 }
 
 export function formatDay(day: DayKey, pattern: string): string {
-  return format(dayAsDate(day), pattern, { in: tz('UTC') });
+  return format(dayAsDate(day), localized(pattern), { in: tz('UTC'), locale: dateLocale() });
 }
 
 export function formatTime(value: string | number | Date): string {

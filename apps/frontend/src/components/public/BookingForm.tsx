@@ -11,6 +11,7 @@ import { errorMessage, errorStatus } from '../../lib/errors';
 import { centsFromInput, formatMoney } from '../../lib/money';
 import { firstMissing, visibleAnswers } from '../../lib/survey';
 import { formatDateLong, formatTime } from '../../lib/time';
+import { t } from '../../i18n';
 
 interface BookingFormProps {
   link: PublicLinkPage;
@@ -53,14 +54,14 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (!fullName.trim()) return setError('Please enter your name.');
-    if (!phone.trim() && !email.trim()) return setError('Please leave a phone number or an email address.');
-    if (link.askAgreedPrice && !(centsFromInput(agreed) > 0)) return setError('Please enter the agreed price.');
+    if (!fullName.trim()) return setError(t('public.form.errName'));
+    if (!phone.trim() && !email.trim()) return setError(t('public.form.errContact'));
+    if (link.askAgreedPrice && !(centsFromInput(agreed) > 0)) return setError(t('public.form.errAgreed'));
     if (link.survey) {
       const missing = firstMissing(link.survey.questions, answers);
-      if (missing) return setError(`Please answer: ${missing.label}`);
+      if (missing) return setError(t('public.link.pleaseAnswer', { label: missing.label }));
     }
-    if (link.paymentModes.length > 1 && !mode) return setError('Please choose how you will pay.');
+    if (link.paymentModes.length > 1 && !mode) return setError(t('public.form.errPayment'));
     setBusy(true);
     setError(null);
     try {
@@ -95,23 +96,23 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
   };
 
   return (
-    <StackSheet title="Your details" subtitle={`${service?.name ?? fallbackTitle} · ${formatDateLong(startAt)}, ${formatTime(startAt)}`} onClose={onClose}>
+    <StackSheet title={t('public.form.title')} subtitle={`${service?.name ?? fallbackTitle} · ${formatDateLong(startAt)}, ${formatTime(startAt)}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4 px-4 pt-4" noValidate>
-        <Field label="Full name">
+        <Field label={t('public.form.fullName')}>
           <input className={inputClass} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" autoFocus required />
         </Field>
-        <Field label="Phone">
+        <Field label={t('public.form.phone')}>
           <input className={inputClass} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="+48 600 100 200" />
         </Field>
-        <Field label="Email" hint="Phone or email is enough, both is best.">
+        <Field label={t('public.form.email')} hint={t('public.form.emailHint')}>
           <input className={inputClass} type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         </Field>
-        <Field label="Notes (optional)" hint="Hair length, the style you have in mind, anything I should know.">
+        <Field label={t('public.form.notes')} hint={t('public.form.notesHint')}>
           <textarea className={`${inputClass} min-h-24 resize-none`} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
         </Field>
 
         {link.askAgreedPrice && (
-          <Field label="Agreed price" hint="The price we agreed on.">
+          <Field label={t('public.form.agreedPrice')} hint={t('public.form.agreedPriceHint')}>
             <div className="relative">
               <input
                 className={`${inputClass} pr-14`}
@@ -127,8 +128,8 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
         )}
 
         {surveyHere && link.survey && (
-          <section aria-label="A few questions" className="space-y-3 rounded-2xl border border-hud-border bg-card-bg p-4">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">A few questions</h3>
+          <section aria-label={t('public.form.aFewQuestions')} className="space-y-3 rounded-2xl border border-hud-border bg-card-bg p-4">
+            <h3 className="text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('public.form.aFewQuestions')}</h3>
             <SurveyForm survey={link.survey} answers={answers} onChange={onAnswers} />
           </section>
         )}
@@ -143,7 +144,7 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
 
         {link.paymentModes.length > 1 && (
           <fieldset className="space-y-2">
-            <legend className="mb-1.5 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">How will you pay?</legend>
+            <legend className="mb-1.5 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('public.form.howPay')}</legend>
             {(['ONLINE', 'MANUAL'] as PaymentMode[]).filter((m) => link.paymentModes.includes(m)).map((m) => (
               <label
                 key={m}
@@ -152,7 +153,7 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
                 }`}
               >
                 <input type="radio" name="payment-mode" className="h-4 w-4 accent-brand" checked={mode === m} onChange={() => setMode(m)} />
-                {m === 'ONLINE' ? 'Online, by card' : 'Cash or bank transfer'}
+                {m === 'ONLINE' ? t('public.form.payOnline') : t('public.form.payManual')}
               </label>
             ))}
           </fieldset>
@@ -161,7 +162,7 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
           <div className="flex items-start gap-3 rounded-xl border border-hud-border bg-sunken px-3.5 py-3 text-[13px]">
             <span className="material-symbols-outlined mt-0.5 text-[20px] text-brand">account_balance</span>
             <p>
-              <span className="font-semibold">How to pay</span>
+              <span className="font-semibold">{t('public.form.howToPay')}</span>
               <span className="mt-0.5 block whitespace-pre-line text-text-dimmed">{link.manualPaymentInstructions}</span>
             </p>
           </div>
@@ -171,13 +172,13 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
           <div className="flex items-start gap-3 rounded-xl border border-hud-border bg-sunken px-3.5 py-3 text-[13px]">
             <span className="material-symbols-outlined mt-0.5 text-[20px] text-brand">verified_user</span>
             <p>
-              <span className="font-semibold">A deposit of {formatMoney(deposit, service?.currency ?? 'PLN')} holds your time.</span>{' '}
+              <span className="font-semibold">{t('public.form.depositHolds', { amount: formatMoney(deposit, service?.currency ?? 'PLN') })}</span>{' '}
               <span className="text-text-dimmed">
                 {manual
-                  ? 'You pay it by cash or bank transfer. The rest is paid at your visit.'
+                  ? t('public.form.depositManual')
                   : online
-                    ? 'Next you will pay it securely online. The rest is paid at your visit.'
-                    : 'You will be contacted about paying it. The rest is paid at your visit.'}
+                    ? t('public.form.depositOnline')
+                    : t('public.form.depositContact')}
               </span>
             </p>
           </div>
@@ -186,8 +187,8 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-hud-border bg-sunken px-3.5 py-3 text-[14px]">
           <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-brand" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
           <span>
-            <span className="font-semibold">I'd like to hear about offers and news</span>
-            <span className="mt-0.5 block text-[12px] text-text-dimmed">Optional. It does not affect your booking, and you can say no later.</span>
+            <span className="font-semibold">{t('public.form.marketing')}</span>
+            <span className="mt-0.5 block text-[12px] text-text-dimmed">{t('public.form.marketingHint')}</span>
           </span>
         </label>
 
@@ -197,7 +198,7 @@ export default function BookingForm({ link, service, answers, onAnswers, startAt
           </p>
         )}
         <Button type="submit" block disabled={busy}>
-          {busy ? (payOnline ? 'Opening payment…' : 'Booking…') : payOnline ? 'Continue to payment' : 'Confirm booking'}
+          {busy ? (payOnline ? t('public.form.openingPayment') : t('public.form.booking')) : payOnline ? t('public.form.continuePayment') : t('public.form.confirm')}
         </Button>
       </form>
     </StackSheet>
