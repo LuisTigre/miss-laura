@@ -116,6 +116,45 @@ permission after 7 days: the owner then sees **Reconnect**. For real use, publis
 The older set-up (`GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_CALENDAR_ID`) still works for the first business until its
 owner connects their own account.
 
+## Changing a setting in BACKEND_ENV
+
+GitHub never shows a secret again, not even to you: it can only be replaced whole. The server keeps a copy of the
+last one deployed, so start from that copy, change it on your own computer and paste it back.
+
+1. Copy the live file from the server to your computer (scp comes with Ubuntu; replace the address with your VPS):
+   ```bash
+   scp deploy@YOUR_VPS:/opt/misslaura/current/backend.env ~/backend.env
+   ```
+2. Change the lines you need with any editor (`nano ~/backend.env`). Write one `NAME=value` per line, with no quotes
+   around the value and no spaces around `=`. See `apps/backend/.env.example` for every name and what it is for.
+3. Look for mistakes before you paste. This prints any line that has quotes around its value or still holds an
+   example value; it should print nothing:
+   ```bash
+   grep -nE "^[A-Z_]+=[\"']|o-teu|YOUR_|PROJECT_REF|example\.com" ~/backend.env
+   ```
+4. Open the file, select everything and copy it (`cat ~/backend.env`, or open it in the text editor).
+5. On GitHub: the repository › Settings › Secrets and variables › Actions › `BACKEND_ENV` › Update secret. Paste the
+   whole file and save.
+6. Actions › Deploy › Run workflow (branch `main`). If the backend does not start, the deploy puts the previous
+   version back on its own; look at the job log for the reason.
+7. Check on the server that the new values are live, for example:
+   ```bash
+   grep -E '^(PLATFORM_ADMIN_EMAILS|MAIL_FROM|OWNER_EMAIL|PUBLIC_URL)=' /opt/misslaura/current/backend.env
+   ```
+8. Delete the copy on your computer: it holds keys.
+   ```bash
+   shred -u ~/backend.env
+   ```
+
+The settings people most often get wrong:
+
+| Name | Right | Wrong |
+|---|---|---|
+| `PLATFORM_ADMIN_EMAILS` | the emails you sign in with, comma-separated: `ana@gmail.com,rui@gmail.com` | an example text, or quotes |
+| `MAIL_FROM` | an address on a domain verified in Resend › Domains: `Miss Laura <noreply@misslaurah.date>` | a Gmail or Hotmail address: Resend refuses to send as them, so **no email goes out at all** |
+| `OWNER_EMAIL` | a real inbox for copies of new bookings | a typo: copies go nowhere |
+| `DATABASE_URL` | the address as it is | the address with quotes around it |
+
 ## Going back to an older version
 
 Revert the change on `main`; the revert is deployed like any other change. Database migrations are not
