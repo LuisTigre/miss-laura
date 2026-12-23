@@ -21,10 +21,10 @@ class SupabaseAuthAccounts implements AuthAccounts {
     private final RestClient client;
     private final String key;
 
-    SupabaseAuthAccounts(RestClient.Builder builder, @Value("${app.supabase.url}") String supabaseUrl,
-                         @Value("${app.storage.secret-key:}") String secretKey) {
+    SupabaseAuthAccounts(@Value("${app.supabase.url}") String supabaseUrl, @Value("${app.storage.secret-key:}") String secretKey) {
         String base = supabaseUrl.endsWith("/") ? supabaseUrl.substring(0, supabaseUrl.length() - 1) : supabaseUrl;
-        this.client = builder.baseUrl(base + "/auth/v1").build();
+        // Its own builder: the app does not define a shared RestClient.Builder outside tests.
+        this.client = RestClient.builder().baseUrl(base + "/auth/v1").build();
         this.key = secretKey == null ? "" : secretKey.trim();
     }
 
