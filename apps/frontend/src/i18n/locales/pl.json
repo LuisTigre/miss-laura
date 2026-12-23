@@ -183,6 +183,7 @@
     }
   },
   "landing": {
+    "andMore": "…i wiele innych",
     "badge": "Rezerwacje online dla małych firm",
     "cta": "Poproś o swoją stronę",
     "demoNiche": {
@@ -221,8 +222,9 @@
       }
     },
     "featuresTitle": "Wszystko, czego potrzebuje firma pracująca na rezerwacje",
-    "forWhoText": "Freelancerzy, studia i małe zespoły. Jeśli klienci umawiają się z Tobą na godzinę, to rozwiązanie pasuje do Twojej firmy.",
-    "forWhoTitle": "Dla każdego, kto pracuje na umówione wizyty",
+    "forWhoOther": "Nie widzisz tu swojej branży? Ciebie też zapraszamy. Napisz, czym się zajmujesz, a przygotujemy wszystko razem z Tobą.",
+    "forWhoText": "Freelancerzy, studia i małe zespoły, niezależnie od branży. Jeśli klienci umawiają się z Tobą na godzinę, to rozwiązanie pasuje do Twojej firmy. Oto tylko kilka przykładów:",
+    "forWhoTitle": "Dla każdej firmy, która pracuje na umówione wizyty",
     "form": {
       "business": "Nazwa firmy",
       "choose": "Wybierz…",

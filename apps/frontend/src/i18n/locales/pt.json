@@ -169,6 +169,7 @@
     }
   },
   "landing": {
+    "andMore": "…e muitos mais",
     "badge": "Marcações online para pequenos negócios",
     "cta": "Pedir a minha página",
     "demoNiche": {
@@ -207,8 +208,9 @@
       }
     },
     "featuresTitle": "Tudo o que um negócio por marcação precisa",
-    "forWhoText": "Profissionais independentes, estúdios e pequenas equipas. Se os seus clientes marcam uma hora consigo, serve para o seu negócio.",
-    "forWhoTitle": "Para quem trabalha por marcação",
+    "forWhoOther": "Não vê aqui o seu negócio? Também é para si. Diga-nos o que faz e preparamos tudo consigo.",
+    "forWhoText": "Profissionais independentes, estúdios e pequenas equipas, seja qual for a sua área. Se os seus clientes marcam uma hora consigo, serve para o seu negócio. Estes são só alguns exemplos:",
+    "forWhoTitle": "Para qualquer negócio que trabalhe por marcação",
     "form": {
       "business": "Nome do negócio",
       "choose": "Escolha…",

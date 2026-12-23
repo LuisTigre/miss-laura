@@ -155,6 +155,7 @@
     }
   },
   "landing": {
+    "andMore": "…and many more",
     "badge": "Online booking for small businesses",
     "cta": "Ask for your page",
     "demoNiche": {
@@ -193,8 +194,9 @@
       }
     },
     "featuresTitle": "Everything a booking business needs",
-    "forWhoText": "Freelancers, studios and small teams. If your clients book a time with you, it fits your business.",
-    "forWhoTitle": "For anyone who works by appointment",
+    "forWhoOther": "Don’t see your business here? You are welcome too. Tell us what you do and we will set it up with you.",
+    "forWhoText": "Freelancers, studios and small teams, whatever you do. If your clients book a time with you, it works for your business. These are just some examples:",
+    "forWhoTitle": "For any business that works by appointment",
     "form": {
       "business": "Business name",
       "choose": "Choose…",

@@ -107,7 +107,14 @@ export default function LandingPage() {
                 {t(`landing.types.${n}`)}
               </span>
             ))}
+            <span className="rounded-full border border-dashed border-brand/50 px-4 py-2 text-[14px] font-semibold text-brand">{t('landing.andMore')}</span>
           </div>
+          <p className="mx-auto mt-6 max-w-[560px] text-[15px] leading-relaxed">
+            {t('landing.forWhoOther')}{' '}
+            <a href="#join" className="font-bold text-brand underline-offset-4 hover:underline">
+              {t('landing.cta')} →
+            </a>
+          </p>
         </section>
 
         {/* Features */}
