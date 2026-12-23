@@ -31,6 +31,8 @@ public record PublicBookingRequest(
         @Schema(description = "The optional, unticked-by-default box: the client agrees to hear about offers and news. Ticking it records consent; leaving it unticked changes nothing.")
         Boolean marketingConsent,
         @Schema(description = "The staff member the client chose; only when the link lets her choose (staffChoice CLIENT_CHOOSES). Null: anyone free.")
-        UUID staffId
+        UUID staffId,
+        @Schema(description = "The language the client booked in: en, pt or pl. Her emails are written in it.", example = "pl")
+        String language
 ) {
 }

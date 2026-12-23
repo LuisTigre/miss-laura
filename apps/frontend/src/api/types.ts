@@ -196,6 +196,8 @@ export interface BookingRequest {
   marketingConsent?: boolean;
   /** Who she chose, when the link lets her choose. Leave out for anyone free. */
   staffId?: string;
+  /** The language she is booking in; her emails are written in it. */
+  language?: string;
 }
 
 export interface PublicAppointment {

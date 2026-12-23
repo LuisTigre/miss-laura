@@ -1,3 +1,4 @@
+import { currentLang } from '../i18n';
 import { publicApi } from './client';
 import type {
   Availability,
@@ -23,7 +24,7 @@ export const getAvailability = (link: string, service: string | undefined, from:
   publicApi.get<Availability>('/api/public/availability', { params: { link, service, staff, from, to } }).then((r) => r.data);
 
 export const bookAppointment = (request: BookingRequest) =>
-  publicApi.post<PublicAppointment>('/api/public/appointments', request).then((r) => r.data);
+  publicApi.post<PublicAppointment>('/api/public/appointments', { language: currentLang(), ...request }).then((r) => r.data);
 
 export const getBooking = (token: string) =>
   publicApi.get<PublicAppointment>(`/api/public/appointments/${encodeURIComponent(token)}`).then((r) => r.data);

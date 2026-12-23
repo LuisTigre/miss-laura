@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.booking.application;
 
+import com.tigtech.misslaura.shared.domain.Languages;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
@@ -133,6 +134,10 @@ public class BookingService {
                 .orElseGet(() -> clients.findOrCreate(fullName, phone, email, null, group.id()));
         if (Boolean.TRUE.equals(command.marketingConsent())) {
             clients.grantConsent(client, ConsentSource.BOOKING_FORM);
+        }
+        String language = Languages.supportedOrNull(command.language());
+        if (language != null) {
+            client.setLanguage(language);
         }
         int deposit = offered == null ? 0 : offered.depositCents();
         AppointmentEntity appointment = new AppointmentEntity();

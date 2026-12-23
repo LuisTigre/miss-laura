@@ -22,18 +22,25 @@ public final class EmailComposer {
 
     /** As above; {@code loyalty} is shown in the client's confirmation and reminder only, and is null when there is nothing to say. */
     public static EmailMessage compose(NotificationKind kind, AppointmentSnapshot a, BusinessInfo b, String to, LoyaltyNote loyalty) {
+        return compose(kind, a, b, to, loyalty, MessageTexts.DEFAULT);
+    }
+
+    /** As above, written in {@code language} ("en", "pt" or "pl"; anything else gives English). */
+    public static EmailMessage compose(NotificationKind kind, AppointmentSnapshot a, BusinessInfo b, String to, LoyaltyNote loyalty,
+                                       String language) {
+        final MessageTexts m = MessageTexts.of(language);
         final String brand = brand(b);
         final String onBrand = textOn(brand);
-        DateTimeFormatter longFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy 'at' HH:mm", Locale.ENGLISH).withZone(b.zone());
-        DateTimeFormatter shortFormat = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH).withZone(b.zone());
+        DateTimeFormatter longFormat = DateTimeFormatter.ofPattern(m.t("date.long"), m.locale()).withZone(b.zone());
+        DateTimeFormatter shortFormat = DateTimeFormatter.ofPattern(m.t("date.short"), m.locale()).withZone(b.zone());
         String when = longFormat.format(a.startAt());
         String shortWhen = shortFormat.format(a.startAt());
         String cancelLink = b.publicUrl() + "/cancel/" + a.cancelToken();
         String first = firstName(a.clientName());
         String name = a.displayName();
         BookingContent content = a.content();
-        String dateOnly = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH).withZone(b.zone()).format(a.startAt());
-        String timeOnly = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH).withZone(b.zone()).format(a.startAt());
+        String dateOnly = DateTimeFormatter.ofPattern(m.t("date.day"), m.locale()).withZone(b.zone()).format(a.startAt());
+        String timeOnly = DateTimeFormatter.ofPattern("HH:mm", m.locale()).withZone(b.zone()).format(a.startAt());
 
         String subject;
         String heading;
@@ -46,61 +53,60 @@ public final class EmailComposer {
         String welcome = null;
         switch (kind) {
             case CLIENT_CONFIRMATION -> {
-                subject = "Your appointment is confirmed: " + name + ", " + shortWhen;
-                heading = "You're booked!";
-                intro = "Hi " + first + ", your appointment with " + b.name() + " is confirmed.";
+                subject = m.t("confirmation.subject", "name", name, "when", shortWhen);
+                heading = m.t("confirmation.heading");
+                intro = m.t("confirmation.intro", "first", first, "business", b.name());
                 if (notBlank(content.confirmationMessage())) {
                     intro = MessageTemplate.render(content.confirmationMessage(), first, dateOnly, timeOnly, content.linkName() == null ? name : content.linkName());
                 }
                 if (content.firstBooking()) {
                     welcome = notBlank(content.welcomeMessage())
                             ? MessageTemplate.render(content.welcomeMessage(), first, dateOnly, timeOnly, content.linkName() == null ? name : content.linkName())
-                            : "Welcome, " + first + "! This is your first booking with " + b.name() + ", and we are looking forward to meeting you.";
+                            : m.t("confirmation.welcome", "first", first, "business", b.name());
                 }
             }
             case CLIENT_REMINDER -> {
-                subject = "Reminder: " + name + " on " + shortWhen;
-                heading = "See you soon";
-                intro = "Hi " + first + ", a friendly reminder of your appointment with " + b.name() + ".";
+                subject = m.t("reminder.subject", "name", name, "when", shortWhen);
+                heading = m.t("reminder.heading");
+                intro = m.t("reminder.intro", "first", first, "business", b.name());
             }
             case CLIENT_RESCHEDULED -> {
-                subject = "Your appointment was moved to " + shortWhen;
-                heading = "Your appointment has a new time";
-                intro = "Hi " + first + ", your appointment with " + b.name() + " was moved. The new time is below.";
+                subject = m.t("rescheduled.subject", "when", shortWhen);
+                heading = m.t("rescheduled.heading");
+                intro = m.t("rescheduled.intro", "first", first, "business", b.name());
             }
             case CLIENT_CANCELLED -> {
-                subject = "Your appointment was cancelled: " + name + ", " + shortWhen;
-                heading = "Appointment cancelled";
-                intro = "Hi " + first + ", your appointment with " + b.name() + " is cancelled.";
+                subject = m.t("cancelled.subject", "name", name, "when", shortWhen);
+                heading = m.t("cancelled.heading");
+                intro = m.t("cancelled.intro", "first", first, "business", b.name());
                 clientFooter = false;
-                closing = "You are welcome to book a new time any time at " + b.publicUrl() + "/book.";
+                closing = m.t("cancelled.closing", "url", b.publicUrl() + "/book");
             }
             case OWNER_NEW_BOOKING -> {
-                subject = "New booking: " + a.clientName() + ", " + name + ", " + shortWhen;
-                heading = "New booking";
-                intro = a.clientName() + " booked " + name + ".";
+                subject = m.t("ownerNew.subject", "client", a.clientName(), "name", name, "when", shortWhen);
+                heading = m.t("ownerNew.heading");
+                intro = m.t("ownerNew.intro", "client", a.clientName(), "name", name);
                 clientFooter = false;
             }
             case OWNER_CANCELLED -> {
-                subject = "Cancelled by client: " + a.clientName() + ", " + name + ", " + shortWhen;
-                heading = "Client cancelled";
-                intro = a.clientName() + " cancelled their appointment. The time is free again.";
+                subject = m.t("ownerCancelled.subject", "client", a.clientName(), "name", name, "when", shortWhen);
+                heading = m.t("ownerCancelled.heading");
+                intro = m.t("ownerCancelled.intro", "client", a.clientName());
                 clientFooter = false;
             }
             case CLIENT_REVIEW_REQUEST -> {
-                subject = "How was your visit to " + b.name() + "?";
-                heading = "How did it go?";
-                intro = "Hi " + first + ", thank you for coming in for " + name + " on " + shortWhen
-                        + ". A short review takes a minute and means a lot.";
+                subject = m.t("review.subject", "business", b.name());
+                heading = m.t("review.heading");
+                intro = m.t("review.intro", "first", first, "name", name, "when", shortWhen);
                 details = false;
                 clientFooter = false;
-                actionLabel = "Leave a review";
+                actionLabel = m.t("review.action");
                 actionUrl = b.publicUrl() + "/review/" + a.cancelToken();
             }
             case OWNER_TEST -> {
-                subject = "Test email from " + b.name();
-                heading = "Email is working";
-                intro = "This is a test message. Booking confirmations and copies will arrive at this address.";
+                subject = m.t("test.subject", "business", b.name());
+                heading = m.t("test.heading");
+                intro = m.t("test.intro");
                 details = false;
                 clientFooter = false;
             }
@@ -115,48 +121,48 @@ public final class EmailComposer {
         }
         StringBuilder rows = new StringBuilder();
         if (details) {
-            row(text, rows, hasService(a) ? "Service" : "Booking", name);
-            row(text, rows, "When", when);
+            row(text, rows, m.t(hasService(a) ? "row.service" : "row.booking"), name);
+            row(text, rows, m.t("row.when"), when);
             if (content.agreedPriceCents() != null) {
-                row(text, rows, "Agreed price", money(a, a.totalCents()));
+                row(text, rows, m.t("row.agreedPrice"), money(a, a.totalCents()));
             } else if (prices && a.totalBeforeLoyaltyCents() > 0) {
-                row(text, rows, "Price", money(a, a.totalCents()));
+                row(text, rows, m.t("row.price"), money(a, a.totalCents()));
             }
             if (prices && a.loyaltyDiscountCents() > 0) {
-                String reward = a.loyaltyRewardName() == null || a.loyaltyRewardName().isBlank() ? "Loyalty reward" : a.loyaltyRewardName();
-                row(text, rows, "Reward", reward + " (−" + money(a, a.loyaltyDiscountCents()) + ")");
+                String reward = a.loyaltyRewardName() == null || a.loyaltyRewardName().isBlank() ? m.t("row.loyaltyReward") : a.loyaltyRewardName();
+                row(text, rows, m.t("row.reward"), reward + " (−" + money(a, a.loyaltyDiscountCents()) + ")");
             }
             if (prices) {
                 if (a.paidCents() > 0) {
-                    row(text, rows, "Deposit paid", money(a, a.paidCents()));
+                    row(text, rows, m.t("row.depositPaid"), money(a, a.paidCents()));
                     if (a.totalCents() > a.paidCents()) {
-                        row(text, rows, "To pay at the visit", money(a, a.totalCents() - a.paidCents()));
+                        row(text, rows, m.t("row.toPay"), money(a, a.totalCents() - a.paidCents()));
                     }
                 } else if (a.depositCents() > 0) {
-                    row(text, rows, "Deposit due", money(a, a.depositCents()));
+                    row(text, rows, m.t("row.depositDue"), money(a, a.depositCents()));
                 }
             }
             boolean manual = "MANUAL".equals(content.paymentMode());
             if (manual || (ownerMail && content.paymentMode() != null)) {
-                row(text, rows, "Payment", manual ? "Cash or bank transfer" : "Online");
+                row(text, rows, m.t("row.payment"), m.t(manual ? "row.paymentManual" : "row.paymentOnline"));
             }
             if (ownerMail) {
-                row(text, rows, "Client", a.clientName());
+                row(text, rows, m.t("row.client"), a.clientName());
                 if (notBlank(a.clientPhone())) {
-                    row(text, rows, "Phone", a.clientPhone());
+                    row(text, rows, m.t("row.phone"), a.clientPhone());
                 }
                 if (notBlank(a.clientEmail())) {
-                    row(text, rows, "Email", a.clientEmail());
+                    row(text, rows, m.t("row.email"), a.clientEmail());
                 }
                 if (notBlank(a.clientNotes())) {
-                    row(text, rows, "Client note", a.clientNotes());
+                    row(text, rows, m.t("row.clientNote"), a.clientNotes());
                 }
             }
         }
         StringBuilder extra = new StringBuilder();
         boolean answersShown = kind == NotificationKind.CLIENT_CONFIRMATION || kind == NotificationKind.OWNER_NEW_BOOKING;
         if (answersShown && notBlank(content.answersSummary())) {
-            String title = ownerMail ? "Survey answers" : "Your answers";
+            String title = m.t(ownerMail ? "answers.owner" : "answers.client");
             text.append("\n").append(title).append(":\n");
             extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">").append(esc(title)).append("</p><ul style=\"margin:0;padding-left:20px;line-height:1.5\">");
             for (String line : content.answersSummary().split("\n")) {
@@ -168,24 +174,25 @@ public final class EmailComposer {
             extra.append("</ul>");
         }
         boolean paymentKind = kind == NotificationKind.CLIENT_CONFIRMATION || kind == NotificationKind.CLIENT_REMINDER;
-        String loyaltySentence = paymentKind && loyalty != null ? loyalty.sentence() : null;
+        String loyaltySentence = paymentKind && loyalty != null ? loyalty.sentence(m) : null;
         if (loyaltySentence != null) {
-            text.append("\nYour loyalty points:\n").append(loyaltySentence).append("\n");
-            extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">Your loyalty points</p><p style=\"margin:0;line-height:1.5\">")
+            text.append("\n").append(m.t("loyalty.title")).append(":\n").append(loyaltySentence).append("\n");
+            extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">").append(esc(m.t("loyalty.title"))).append("</p><p style=\"margin:0;line-height:1.5\">")
                     .append(esc(loyaltySentence)).append("</p>");
         }
         boolean settled = a.paidCents() > 0 && a.paidCents() >= a.totalCents();
         if (paymentKind && "MANUAL".equals(content.paymentMode()) && notBlank(content.manualPaymentInstructions()) && !settled) {
-            text.append("\nHow to pay:\n").append(content.manualPaymentInstructions().trim()).append("\n");
-            extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">How to pay</p><p style=\"margin:0;line-height:1.5\">")
+            text.append("\n").append(m.t("pay.title")).append(":\n").append(content.manualPaymentInstructions().trim()).append("\n");
+            extra.append("<p style=\"margin:20px 0 6px;font-weight:700\">").append(esc(m.t("pay.title"))).append("</p><p style=\"margin:0;line-height:1.5\">")
                     .append(para(content.manualPaymentInstructions().trim())).append("</p>");
         }
         if (clientFooter) {
-            text.append("\nNeed to cancel? ").append(cancelLink).append("\n");
-            extra.append("<p style=\"margin:24px 0 8px\">Need to cancel?</p><p style=\"margin:0\"><a style=\"display:inline-block;color:")
+            text.append("\n").append(m.t("cancel.question")).append(" ").append(cancelLink).append("\n");
+            extra.append("<p style=\"margin:24px 0 8px\">").append(esc(m.t("cancel.question"))).append("</p>")
+                    .append("<p style=\"margin:0\"><a style=\"display:inline-block;color:")
                     .append(brand).append(";border:2px solid ").append(brand)
                     .append(";text-decoration:none;font-weight:700;padding:10px 20px;border-radius:12px\" href=\"")
-                    .append(esc(cancelLink)).append("\">Cancel my appointment</a></p>");
+                    .append(esc(cancelLink)).append("\">").append(esc(m.t("cancel.button"))).append("</a></p>");
         }
         if (actionUrl != null) {
             text.append("\n").append(actionLabel).append(": ").append(actionUrl).append("\n");
@@ -194,7 +201,7 @@ public final class EmailComposer {
                     .append(esc(actionUrl)).append("\">").append(esc(actionLabel)).append("</a></p>");
         }
         if (kind == NotificationKind.OWNER_CANCELLED && a.paidCents() > 0) {
-            String refund = "A deposit of " + money(a, a.paidCents()) + " was paid online. Refund it from your payment dashboard if it is due.";
+            String refund = m.t("refund", "amount", money(a, a.paidCents()));
             text.append("\n").append(refund).append("\n");
             extra.append("<p style=\"margin:20px 0 0\">").append(esc(refund)).append("</p>");
         }
@@ -203,20 +210,20 @@ public final class EmailComposer {
             extra.append("<p style=\"margin:20px 0 0\">").append(esc(closing)).append("</p>");
         }
         if (ownerMail && details) {
-            text.append("\nOpen the calendar: ").append(b.publicUrl()).append("/\n");
+            text.append("\n").append(m.t("openCalendar")).append(": ").append(b.publicUrl()).append("/\n");
             extra.append("<p style=\"margin:20px 0 0\"><a style=\"color:").append(brand).append("\" href=\"")
-                    .append(esc(b.publicUrl())).append("/\">Open the calendar</a></p>");
+                    .append(esc(b.publicUrl())).append("/\">").append(esc(m.t("openCalendar"))).append("</a></p>");
         }
-        String contact = contactLine(b);
+        String contact = contactLine(b, m);
         if (!ownerMail && !contact.isEmpty()) {
             text.append("\n").append(contact).append("\n");
             extra.append("<p style=\"margin:20px 0 0;color:#6b6478\">").append(esc(contact)).append("</p>");
         }
         if (!ownerMail && notBlank(b.address())) {
             String map = mapLink(b.address());
-            text.append("Where: ").append(b.address()).append(" (").append(map).append(")\n");
-            extra.append("<p style=\"margin:12px 0 0;color:#6b6478\">Where: ").append(esc(b.address()))
-                    .append(" · <a style=\"color:").append(brand).append("\" href=\"").append(esc(map)).append("\">Open the map</a></p>");
+            text.append(m.t("where", "address", b.address())).append(" (").append(map).append(")\n");
+            extra.append("<p style=\"margin:12px 0 0;color:#6b6478\">").append(esc(m.t("where", "address", b.address())))
+                    .append(" · <a style=\"color:").append(brand).append("\" href=\"").append(esc(map)).append("\">").append(esc(m.t("openMap"))).append("</a></p>");
         }
         text.append("\n").append(b.name());
 
@@ -276,14 +283,14 @@ public final class EmailComposer {
         return "https://www.google.com/maps/search/?api=1&query=" + java.net.URLEncoder.encode(address.trim(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
-    private static String contactLine(BusinessInfo b) {
+    private static String contactLine(BusinessInfo b, MessageTexts m) {
         StringBuilder sb = new StringBuilder();
         if (notBlank(b.phone())) {
-            sb.append("Questions? Call ").append(b.phone());
+            sb.append(m.t("contact.call", "phone", b.phone()));
         }
         if (notBlank(b.instagram())) {
-            sb.append(sb.length() == 0 ? "Questions? Find us on Instagram: @" : " or find us on Instagram: @")
-                    .append(b.instagram().replaceFirst("^@", ""));
+            String handle = b.instagram().replaceFirst("^@", "");
+            sb.append(m.t(sb.length() == 0 ? "contact.instagram" : "contact.alsoInstagram", "handle", handle));
         }
         return sb.toString();
     }

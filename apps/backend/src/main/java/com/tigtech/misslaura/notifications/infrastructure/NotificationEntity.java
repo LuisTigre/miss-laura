@@ -140,6 +140,10 @@ public class NotificationEntity {
     @Column(name = "loyalty_eligible", nullable = false)
     private boolean loyaltyEligible;
 
+    /** The client's language when the message was queued; null when not known. */
+    @Column(length = 2)
+    private String language;
+
     public static NotificationEntity queue(NotificationKind kind, String recipient, AppointmentSnapshot a, Instant sendAt, Instant now) {
         NotificationEntity n = new NotificationEntity();
         n.kind = kind;
@@ -172,6 +176,7 @@ public class NotificationEntity {
         n.welcomeMessage = c.welcomeMessage();
         n.firstBooking = c.firstBooking();
         n.loyaltyEligible = c.loyaltyEligible();
+        n.language = c.language();
         return n;
     }
 
@@ -179,6 +184,10 @@ public class NotificationEntity {
         return new AppointmentSnapshot(appointmentId, serviceName, startAt, endAt, priceCents, depositCents, paidCents, currency, clientName,
                 clientPhone, clientEmail, clientNotes, cancelToken, bookedByOwner,
                 new BookingContent(linkName, showPrices, agreedPriceCents, paymentMode, manualPaymentInstructions, answersSummary,
-                        confirmationMessage, welcomeMessage, firstBooking, loyaltyEligible));
+                        confirmationMessage, welcomeMessage, firstBooking, loyaltyEligible, language));
+    }
+
+    public String getLanguage() {
+        return language;
     }
 }

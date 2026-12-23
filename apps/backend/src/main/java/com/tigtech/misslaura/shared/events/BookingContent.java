@@ -16,6 +16,7 @@ package com.tigtech.misslaura.shared.events;
  * @param firstBooking             true when the client had no other booking before this one
  * @param loyaltyEligible          true when this booking proved who the client is, so a message to her may show her loyalty points;
  *                                 the balance itself is looked up when the message is sent
+ * @param language                 the client's language ("en", "pt" or "pl") for messages to her; null when not known
  */
 public record BookingContent(
         String linkName,
@@ -27,8 +28,16 @@ public record BookingContent(
         String confirmationMessage,
         String welcomeMessage,
         boolean firstBooking,
-        boolean loyaltyEligible
+        boolean loyaltyEligible,
+        String language
 ) {
 
-    public static final BookingContent NONE = new BookingContent(null, true, null, null, null, null, null, null, false, false);
+    public static final BookingContent NONE = new BookingContent(null, true, null, null, null, null, null, null, false, false, null);
+
+    /** Content whose client language is not known. */
+    public BookingContent(String linkName, boolean showPrices, Integer agreedPriceCents, String paymentMode, String manualPaymentInstructions,
+                          String answersSummary, String confirmationMessage, String welcomeMessage, boolean firstBooking, boolean loyaltyEligible) {
+        this(linkName, showPrices, agreedPriceCents, paymentMode, manualPaymentInstructions, answersSummary, confirmationMessage,
+                welcomeMessage, firstBooking, loyaltyEligible, null);
+    }
 }

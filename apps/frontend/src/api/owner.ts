@@ -182,6 +182,9 @@ export const getNotificationSettings = () =>
   api.get<NotificationSettings>('/api/owner/notifications/settings').then((r) => r.data);
 export const saveNotificationSettings = (input: Pick<NotificationSettings, 'ownerEmail' | 'emailEnabled' | 'ownerCopyEnabled' | 'reminderEmailEnabled' | 'reminderHours' | 'reminderSmsEnabled' | 'calendarSyncEnabled' | 'reviewRequestEnabled'>) =>
   api.put<NotificationSettings>('/api/owner/notifications/settings', input).then((r) => r.data);
+/** Remembers the language the owner uses here, so her own emails are written in it. */
+export const saveOwnerLanguage = (language: string) =>
+  api.put<{ language: string }>('/api/owner/notifications/language', { language }).then((r) => r.data);
 export const listNotificationLog = () => api.get<NotificationLogEntry[]>('/api/owner/notifications/log').then((r) => r.data);
 export const sendTestEmail = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-email').then((r) => r.data);
 export const sendTestSms = () => api.post<NotificationLogEntry>('/api/owner/notifications/test-sms').then((r) => r.data);

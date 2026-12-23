@@ -8,10 +8,15 @@ public record LoyaltyNote(long balance, String nextRewardName, Long pointsToNext
 
     /** The sentence: "You have 120 points: 30 more for 50 PLN off." */
     public String sentence() {
-        String points = balance == 1 ? "1 point" : balance + " points";
+        return sentence(MessageTexts.of(MessageTexts.DEFAULT));
+    }
+
+    /** The same sentence in the language of {@code m}. */
+    public String sentence(MessageTexts m) {
+        String points = m.points(balance);
         if (nextRewardName != null && pointsToNext != null) {
-            return "You have " + points + ": " + pointsToNext + " more for " + nextRewardName + ".";
+            return m.t("loyalty.next", "points", points, "more", pointsToNext, "reward", nextRewardName);
         }
-        return balance > 0 ? "You have " + points + ". Ask about using them at your next visit." : null;
+        return balance > 0 ? m.t("loyalty.ask", "points", points) : null;
     }
 }

@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.notifications.application;
 
+import com.tigtech.misslaura.shared.domain.Languages;
 import com.tigtech.misslaura.identity.application.TenantDirectory;
 import com.tigtech.misslaura.notifications.domain.NotificationSettings;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationProperties;
@@ -65,6 +66,28 @@ public class NotificationSettingsService {
             return properties.fallbackOwnerEmail().isEmpty() ? null : properties.fallbackOwnerEmail();
         }
         return TenantContext.business().flatMap(id -> tenants.ownerEmails(id).stream().findFirst()).orElse(null);
+    }
+
+    /** The language for the owner's own emails: the one she last used in her panel, else English. */
+    @Transactional
+    public String ownerLanguage() {
+        String language = load().getOwnerLanguage();
+        return language == null ? "en" : language;
+    }
+
+    /** Remembers the language the owner uses in her panel. An unknown language is refused. */
+    @Transactional
+    public String setOwnerLanguage(String language) {
+        String supported = Languages.supportedOrNull(language);
+        if (supported == null) {
+            throw ApplicationException.badRequest("Choose English, Portuguese or Polish.");
+        }
+        NotificationSettingsEntity entity = load();
+        if (!supported.equals(entity.getOwnerLanguage())) {
+            entity.setOwnerLanguage(supported, clock.instant());
+            repository.save(entity);
+        }
+        return supported;
     }
 
     private NotificationSettingsEntity load() {

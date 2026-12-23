@@ -56,6 +56,10 @@ public class ClientEntity {
     @Column(columnDefinition = "text")
     private String notes;
 
+    /** The language she last booked in ("en", "pt" or "pl"); her messages are written in it. Null until she books online. */
+    @Column(length = 2)
+    private String language;
+
     /** The client group whose rules and slots she inherits. */
     @Column(name = "group_id")
     private UUID groupId;
@@ -166,5 +170,13 @@ public class ClientEntity {
     public ClientView toView() {
         return new ClientView(id, fullName, phone, email, instagram, notes, createdAt, groupId, bookingBlocked, ruleSet(),
                 marketingConsent, marketingConsentAt, marketingConsentSource, birthdayMonth, birthdayDay);
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
     }
 }

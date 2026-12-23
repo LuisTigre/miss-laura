@@ -116,8 +116,9 @@ public class NotificationDispatcher {
         }
         try {
             switch (channel) {
-                case EMAIL -> emailSender.send(EmailComposer.compose(n.getKind(), snapshotFor(n), businessInfo(), n.getRecipient(), loyaltyNote(n)));
-                case SMS -> smsSender.send(SmsComposer.compose(n.getKind(), snapshotFor(n), businessInfo(), n.getRecipient()));
+                case EMAIL -> emailSender.send(EmailComposer.compose(n.getKind(), snapshotFor(n), businessInfo(), n.getRecipient(), loyaltyNote(n),
+                        languageOf(n)));
+                case SMS -> smsSender.send(SmsComposer.compose(n.getKind(), snapshotFor(n), businessInfo(), n.getRecipient(), languageOf(n)));
                 case CALENDAR -> {
                     String nothingToDo = calendar.deliver(n, businessInfo());
                     if (nothingToDo != null) {
@@ -170,6 +171,15 @@ public class NotificationDispatcher {
                 .map(s -> new LoyaltyNote(s.balance(), s.next() == null ? null : s.next().name(),
                         s.next() == null ? null : s.next().pointsToGo()))
                 .orElse(null);
+    }
+
+    /** The owner's messages in the language of her panel; a client's in the language she booked in, else the owner's. */
+    private String languageOf(NotificationEntity n) {
+        boolean toOwner = n.getKind().name().startsWith("OWNER_");
+        if (!toOwner && n.getLanguage() != null) {
+            return n.getLanguage();
+        }
+        return settingsService.ownerLanguage();
     }
 
     private BusinessInfo businessInfo() {

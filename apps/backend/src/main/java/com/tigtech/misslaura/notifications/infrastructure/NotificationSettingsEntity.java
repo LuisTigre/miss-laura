@@ -39,6 +39,10 @@ public class NotificationSettingsEntity {
     @Column(name = "owner_email", length = 200)
     private String ownerEmail;
 
+    /** The language the owner last used in her panel; her own emails are written in it. Null: English. */
+    @Column(name = "owner_language", length = 2)
+    private String ownerLanguage;
+
     @Column(name = "email_enabled", nullable = false)
     private boolean emailEnabled = true;
 
@@ -76,6 +80,15 @@ public class NotificationSettingsEntity {
         this.reminderSmsEnabled = s.reminderSmsEnabled();
         this.calendarSyncEnabled = s.calendarSyncEnabled();
         this.reviewRequestEnabled = s.reviewRequestEnabled();
+        this.updatedAt = now;
+    }
+
+    public String getOwnerLanguage() {
+        return ownerLanguage;
+    }
+
+    public void setOwnerLanguage(String ownerLanguage, Instant now) {
+        this.ownerLanguage = ownerLanguage;
         this.updatedAt = now;
     }
 }
