@@ -46,6 +46,17 @@
     "welcomeTitle": "Boas-vindas!",
     "yourAccount": "A sua conta"
   },
+  "admin": {
+    "signups": {
+      "address": "Endereço da página",
+      "approve": "Criar e convidar",
+      "approved": "{{business}} foi criado e o convite seguiu para {{email}}.",
+      "dismiss": "Descartar",
+      "none": "Não há pedidos à espera.",
+      "sentOn": "Enviado a {{date}}",
+      "title": "Pedidos de adesão"
+    }
+  },
   "common": {
     "amountOff": "{{amount}} de desconto",
     "cancel": "Cancelar",
@@ -101,6 +112,171 @@
     "visit_many": "{{count}} visitas",
     "visit_one": "{{count}} visita",
     "visit_other": "{{count}} visitas"
+  },
+  "demo": {
+    "back": "Todas as demonstrações",
+    "banner": "Demonstração: nada fica marcado e ninguém recebe emails.",
+    "braids": {
+      "d1": "Comprimento médio, cabelo incluído.",
+      "d2": "Para trás ou com desenho.",
+      "d3": "Leves no couro cabeludo e duradouras.",
+      "intro": "Box braids, cornrows e twists.",
+      "s1": "Box braids",
+      "s2": "Cornrows",
+      "s3": "Knotless braids"
+    },
+    "doneCta": "Quero isto para o meu negócio",
+    "doneNote": "Isto foi uma demonstração, por isso nada ficou marcado. Os seus clientes receberiam agora um email de confirmação e, mais tarde, um lembrete.",
+    "lessons": {
+      "d1": "Conhecemo-nos e vemos o seu nível.",
+      "d2": "Conversação, gramática ou preparação para exames.",
+      "d3": "FCE, CAE ou IELTS.",
+      "intro": "Aulas de inglês online ou presenciais, para todos os níveis.",
+      "s1": "Aula experimental",
+      "s2": "Aula individual",
+      "s3": "Preparação para exames"
+    },
+    "massage": {
+      "d1": "Corpo inteiro, com óleos quentes.",
+      "d2": "Relaxamento profundo para músculos cansados.",
+      "d3": "Antes ou depois do treino.",
+      "intro": "Massagem relaxante e desportiva no centro da cidade.",
+      "s1": "Massagem relaxante",
+      "s2": "Massagem com pedras quentes",
+      "s3": "Massagem desportiva"
+    },
+    "nails": {
+      "d1": "Dura até três semanas.",
+      "d2": "Com cuidado dos pés e verniz.",
+      "d3": "Extensões em gel com o desenho que escolher.",
+      "intro": "Manicure, pedicure e nail art.",
+      "s1": "Manicure em gel",
+      "s2": "Pedicure",
+      "s3": "Extensão de unhas"
+    },
+    "payOnSite": "Paga no dia, em dinheiro ou por transferência.",
+    "review1": "Espaço muito agradável, fácil de marcar e tudo a horas.",
+    "review2": "O lembrete salvou-me, já me tinha esquecido. Ótimo trabalho!",
+    "review3": "Muito profissional. Vou voltar.",
+    "trainer": {
+      "d1": "Um plano feito para si, individual.",
+      "d2": "Traga alguém e partilhem a sessão.",
+      "d3": "Objetivos, medições e um primeiro plano.",
+      "intro": "Treino pessoal no ginásio ou ao ar livre.",
+      "s1": "Treino pessoal",
+      "s2": "Treino a dois",
+      "s3": "Primeira consulta"
+    }
+  },
+  "landing": {
+    "badge": "Marcações online para pequenos negócios",
+    "cta": "Pedir a minha página",
+    "demoNiche": {
+      "braids": "Tranças",
+      "lessons": "Aulas de inglês",
+      "massage": "Massagem",
+      "nails": "Unhas",
+      "trainer": "Personal trainer"
+    },
+    "demosText": "Negócios de exemplo com serviços inventados. Faça uma marcação do início ao fim: nada fica guardado e ninguém recebe emails.",
+    "demosTitle": "Experimente como um cliente seu",
+    "features": {
+      "calendar": {
+        "text": "Cada marcação entra na sua agenda e pode ir também para o Google Calendar. Sem marcações sobrepostas.",
+        "title": "Uma agenda que se preenche sozinha"
+      },
+      "clients": {
+        "text": "Histórico, notas, avaliações e um programa de fidelização que os faz voltar.",
+        "title": "Os seus clientes num só sítio"
+      },
+      "languages": {
+        "text": "A página de marcações e os emails abrem em inglês, português ou polaco, conforme o telemóvel do cliente.",
+        "title": "Na língua dos seus clientes"
+      },
+      "link": {
+        "text": "Os clientes veem os serviços, os preços e as horas livres, e marcam num minuto. Partilhe o link no Instagram, no WhatsApp ou na bio.",
+        "title": "A sua página de marcações"
+      },
+      "payments": {
+        "text": "Peça um sinal online para serviços longos ou caros, ou deixe os clientes pagar no dia.",
+        "title": "Sinais e pagamentos"
+      },
+      "reminders": {
+        "text": "Os clientes recebem a confirmação e um lembrete antes da visita, na língua deles. Podem cancelar sozinhos dentro das suas regras.",
+        "title": "Lembretes que reduzem as faltas"
+      }
+    },
+    "featuresTitle": "Tudo o que um negócio por marcação precisa",
+    "forWhoText": "Profissionais independentes, estúdios e pequenas equipas. Se os seus clientes marcam uma hora consigo, serve para o seu negócio.",
+    "forWhoTitle": "Para quem trabalha por marcação",
+    "form": {
+      "business": "Nome do negócio",
+      "choose": "Escolha…",
+      "email": "Email",
+      "message": "Mais alguma coisa? (opcional)",
+      "messageHint": "Por exemplo: como recebe marcações hoje, ou do que precisa.",
+      "name": "O seu nome",
+      "phone": "Telefone (opcional)",
+      "privacy": "Usamos os seus dados apenas para responder a este pedido.",
+      "send": "Enviar o meu pedido",
+      "sending": "A enviar…",
+      "sentText": "Obrigado. Enviámos uma confirmação para {{email}} e respondemos dentro de um ou dois dias úteis.",
+      "sentTitle": "Pedido enviado",
+      "type": "O que faz?"
+    },
+    "how": {
+      "ask": {
+        "text": "Diga-nos o seu nome, o seu negócio e o que faz. Leva um minuto.",
+        "title": "Peça a sua página"
+      },
+      "invite": {
+        "text": "Respondemos por email com um link. Escolhe a sua palavra-passe e entra no seu painel.",
+        "title": "Receba o convite"
+      },
+      "share": {
+        "text": "Acrescente os serviços e o horário, partilhe a sua página e as marcações começam a chegar.",
+        "title": "Partilhe o seu link"
+      }
+    },
+    "howTitle": "Como começar",
+    "join": {
+      "address": "Um endereço só seu para a sua página",
+      "reply": "Resposta em um ou dois dias úteis",
+      "setup": "Ajuda para acrescentar os serviços e o horário"
+    },
+    "joinText": "Deixe os seus dados e entramos em contacto por email para preparar o seu negócio.",
+    "joinTitle": "Peça a sua página de marcações",
+    "nav": {
+      "demos": "Demonstrações",
+      "features": "Funcionalidades",
+      "how": "Como começar"
+    },
+    "ownerSignIn": "Donos de negócios: entrar",
+    "points": {
+      "languages": "Inglês, português e polaco",
+      "noApp": "Nada para instalar",
+      "phone": "Pensado para o telemóvel"
+    },
+    "signIn": "Entrar",
+    "subtitle": "Uma página de marcações para o seu negócio, uma agenda que se preenche sozinha e lembretes que reduzem as faltas. Feito para quem trabalha por marcação: de tranças e unhas a massagens, treinos e aulas.",
+    "theme": "Claro ou escuro",
+    "title": "Os seus clientes marcam sozinhos. Faça o que gosta.",
+    "tryDemo": "Experimentar uma demonstração",
+    "tryIt": "Experimentar",
+    "types": {
+      "barber": "Barbearia",
+      "beauty": "Estética",
+      "braids": "Tranças",
+      "coaching": "Treino pessoal e coaching",
+      "hair": "Cabeleireiro",
+      "lashes": "Pestanas e sobrancelhas",
+      "lessons": "Aulas e explicações",
+      "massage": "Massagem",
+      "nails": "Unhas",
+      "other": "Outro",
+      "physio": "Fisioterapia",
+      "tattoo": "Tatuagem e piercing"
+    }
   },
   "o": {
     "aFewHours": "Algumas horas",
@@ -1284,6 +1460,7 @@
     "chooseBetween1And5": "Escolha entre 1 e 5 estrelas.",
     "chooseEnglishPortugueseOrPolish": "Escolha inglês, português ou polaco.",
     "chooseHowClientsPickA": "Escolha como as clientes escolhem um serviço.",
+    "chooseKindOfBusiness": "Escolha o tipo de negócio.",
     "chooseTheServiceThatIs": "Escolha o serviço que é sempre marcado.",
     "chooseTheServiceThatThis": "Escolha o serviço que este grupo marca sempre.",
     "chooseTheStaffMemberWho": "Escolha a funcionária que fica com estas marcações.",
@@ -1301,6 +1478,7 @@
     "eachWorkingTimeMustEnd": "Cada período de trabalho tem de terminar depois de começar.",
     "enterANameOfUp": "Escreva um nome com até 80 caracteres.",
     "enterAValidEmailAddress": "Escreva um email válido.",
+    "enterBusinessName": "Escreva o nome do seu negócio.",
     "enterTheOwnersEmailAddress": "Escreva o email da dona.",
     "everyQuestionNeedsAText": "Cada pergunta precisa de texto.",
     "everyQuestionNeedsAType": "Cada pergunta precisa de um tipo.",
@@ -1315,6 +1493,7 @@
     "malformedJsonRequestOrInvalid": "Pedido mal formado ou com valores inválidos.",
     "maximumAdvanceMustBeBetween": "A antecedência máxima tem de estar entre 1 e 730 dias.",
     "messageNotFound": "Mensagem não encontrada.",
+    "messageTooLong": "Escreva uma mensagem com menos de 1000 caracteres.",
     "minimumNoticeCannotBeNegative": "A antecedência mínima não pode ser negativa.",
     "moveTheGroupsServedBy": "Passe os grupos deste calendário para outro antes de o arquivar.",
     "nameIsRequired": "O nome é obrigatório.",
@@ -1384,6 +1563,8 @@
     "pointsCanExpireAfter1": "Os pontos podem expirar ao fim de 1 a 120 meses, ou nunca.",
     "priceCannotBeNegative": "O preço não pode ser negativo.",
     "pricesCannotBeNegative": "Os preços não podem ser negativos.",
+    "requestGone": "Este pedido já não existe.",
+    "requestHandled": "Este pedido já foi tratado.",
     "reviewNotFound": "Opinião não encontrada.",
     "rewardNotFound": "Recompensa não encontrada.",
     "segmentNotFound": "Segmento não encontrado.",

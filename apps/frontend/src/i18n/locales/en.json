@@ -44,6 +44,17 @@
     "welcomeTitle": "Welcome!",
     "yourAccount": "Your account"
   },
+  "admin": {
+    "signups": {
+      "address": "Address of the page",
+      "approve": "Create and invite",
+      "approved": "{{business}} was created and the invitation went to {{email}}.",
+      "dismiss": "Dismiss",
+      "none": "No requests waiting.",
+      "sentOn": "Sent {{date}}",
+      "title": "Requests to join"
+    }
+  },
   "common": {
     "amountOff": "{{amount}} off",
     "cancel": "Cancel",
@@ -87,6 +98,171 @@
     "upcomingAppointment_other": "{{count}} upcoming appointments",
     "visit_one": "{{count}} visit",
     "visit_other": "{{count}} visits"
+  },
+  "demo": {
+    "back": "All demos",
+    "banner": "Demo: nothing is booked and nobody gets an email.",
+    "braids": {
+      "d1": "Medium length, hair included.",
+      "d2": "Straight back or with a design.",
+      "d3": "Light on the scalp, long lasting.",
+      "intro": "Box braids, cornrows and twists.",
+      "s1": "Box braids",
+      "s2": "Cornrows",
+      "s3": "Knotless braids"
+    },
+    "doneCta": "I want this for my business",
+    "doneNote": "This was a demo, so nothing was booked. Your clients would now get a confirmation email and, later, a reminder.",
+    "lessons": {
+      "d1": "We meet and find your level.",
+      "d2": "Conversation, grammar or exam practice.",
+      "d3": "FCE, CAE or IELTS.",
+      "intro": "English lessons online or in person, for all levels.",
+      "s1": "Trial lesson",
+      "s2": "Private lesson",
+      "s3": "Exam preparation"
+    },
+    "massage": {
+      "d1": "Full body, with warm oils.",
+      "d2": "Deep relaxation for tired muscles.",
+      "d3": "Before or after training.",
+      "intro": "Relaxing and sports massage in the city centre.",
+      "s1": "Relaxing massage",
+      "s2": "Hot stone massage",
+      "s3": "Sports massage"
+    },
+    "nails": {
+      "d1": "Lasts up to three weeks.",
+      "d2": "With foot care and polish.",
+      "d3": "Gel extensions with a design of your choice.",
+      "intro": "Manicure, pedicure and nail art.",
+      "s1": "Gel manicure",
+      "s2": "Pedicure",
+      "s3": "Nail extensions"
+    },
+    "payOnSite": "Pay on the day, in cash or by bank transfer.",
+    "review1": "Lovely place, easy to book and right on time.",
+    "review2": "The reminder saved me, I had forgotten. Great work!",
+    "review3": "Very professional. I will come back.",
+    "trainer": {
+      "d1": "A plan made for you, one to one.",
+      "d2": "Bring a friend and share the session.",
+      "d3": "Goals, measurements and a first plan.",
+      "intro": "Personal training at the gym or outdoors.",
+      "s1": "Personal training",
+      "s2": "Training for two",
+      "s3": "First consultation"
+    }
+  },
+  "landing": {
+    "badge": "Online booking for small businesses",
+    "cta": "Ask for your page",
+    "demoNiche": {
+      "braids": "Braids",
+      "lessons": "English lessons",
+      "massage": "Massage",
+      "nails": "Nails",
+      "trainer": "Personal trainer"
+    },
+    "demosText": "Sample businesses with made-up services. Book a time from start to end: nothing is saved and nobody gets an email.",
+    "demosTitle": "Try it as your client would",
+    "features": {
+      "calendar": {
+        "text": "Every booking lands in your calendar, and it can go to your Google Calendar too. No double bookings.",
+        "title": "A calendar that fills itself"
+      },
+      "clients": {
+        "text": "History, notes, reviews and a loyalty program that brings them back.",
+        "title": "Your clients in one place"
+      },
+      "languages": {
+        "text": "The booking page and the emails open in English, Portuguese or Polish, as the client’s phone is set.",
+        "title": "In your clients’ language"
+      },
+      "link": {
+        "text": "Clients see your services, prices and free times, and book in a minute. Share the link on Instagram, WhatsApp or your bio.",
+        "title": "Your own booking page"
+      },
+      "payments": {
+        "text": "Ask for a deposit online for long or expensive services, or let clients pay on the day.",
+        "title": "Deposits and payments"
+      },
+      "reminders": {
+        "text": "Clients get a confirmation and a reminder before the visit, in their language. They can cancel themselves within your rules.",
+        "title": "Reminders that cut no-shows"
+      }
+    },
+    "featuresTitle": "Everything a booking business needs",
+    "forWhoText": "Freelancers, studios and small teams. If your clients book a time with you, it fits your business.",
+    "forWhoTitle": "For anyone who works by appointment",
+    "form": {
+      "business": "Business name",
+      "choose": "Choose…",
+      "email": "Email",
+      "message": "Anything else? (optional)",
+      "messageHint": "For example: how you take bookings today, or what you need.",
+      "name": "Your name",
+      "phone": "Phone (optional)",
+      "privacy": "We use your details only to answer this request.",
+      "send": "Send my request",
+      "sending": "Sending…",
+      "sentText": "Thank you. We sent a confirmation to {{email}} and will answer within one or two working days.",
+      "sentTitle": "Request sent",
+      "type": "What do you do?"
+    },
+    "how": {
+      "ask": {
+        "text": "Tell us your name, your business and what you do. It takes one minute.",
+        "title": "Ask for your page"
+      },
+      "invite": {
+        "text": "We answer by email with a link. You choose your password and land in your panel.",
+        "title": "Get your invitation"
+      },
+      "share": {
+        "text": "Add your services and hours, share your page, and the bookings come in.",
+        "title": "Share your link"
+      }
+    },
+    "howTitle": "How to start",
+    "join": {
+      "address": "Your own address for your page",
+      "reply": "An answer within one or two working days",
+      "setup": "Help to add your services and hours"
+    },
+    "joinText": "Leave your details and we will get in touch by email to set up your business.",
+    "joinTitle": "Ask for your booking page",
+    "nav": {
+      "demos": "Demos",
+      "features": "Features",
+      "how": "How to start"
+    },
+    "ownerSignIn": "Business owners: sign in",
+    "points": {
+      "languages": "English, Portuguese and Polish",
+      "noApp": "Nothing to install",
+      "phone": "Made for the phone"
+    },
+    "signIn": "Sign in",
+    "subtitle": "One booking page for your business, a calendar that fills itself and reminders that cut no-shows. Made for people who work by appointment: from braids and nails to massage, training and lessons.",
+    "theme": "Light or dark",
+    "title": "Your clients book on their own. You do what you love.",
+    "tryDemo": "Try a demo",
+    "tryIt": "Try it",
+    "types": {
+      "barber": "Barber",
+      "beauty": "Beauty and skin care",
+      "braids": "Braids",
+      "coaching": "Personal training and coaching",
+      "hair": "Hairdresser",
+      "lashes": "Lashes and brows",
+      "lessons": "Lessons and tutoring",
+      "massage": "Massage",
+      "nails": "Nails",
+      "other": "Something else",
+      "physio": "Physiotherapy",
+      "tattoo": "Tattoo and piercing"
+    }
   },
   "o": {
     "aFewHours": "A few hours",
@@ -1270,6 +1446,7 @@
     "chooseBetween1And5": "Choose between 1 and 5 stars.",
     "chooseEnglishPortugueseOrPolish": "Choose English, Portuguese or Polish.",
     "chooseHowClientsPickA": "Choose how clients pick a service.",
+    "chooseKindOfBusiness": "Please choose the kind of business.",
     "chooseTheServiceThatIs": "Choose the service that is always booked.",
     "chooseTheServiceThatThis": "Choose the service that this group always books.",
     "chooseTheStaffMemberWho": "Choose the staff member who takes these bookings.",
@@ -1287,6 +1464,7 @@
     "eachWorkingTimeMustEnd": "Each working time must end after it starts.",
     "enterANameOfUp": "Enter a name of up to 80 characters.",
     "enterAValidEmailAddress": "Enter a valid email address.",
+    "enterBusinessName": "Please enter the name of your business.",
     "enterTheOwnersEmailAddress": "Enter the owner's email address.",
     "everyQuestionNeedsAText": "Every question needs a text.",
     "everyQuestionNeedsAType": "Every question needs a type.",
@@ -1301,6 +1479,7 @@
     "malformedJsonRequestOrInvalid": "Malformed JSON request or invalid values provided.",
     "maximumAdvanceMustBeBetween": "Maximum advance must be between 1 and 730 days.",
     "messageNotFound": "Message not found.",
+    "messageTooLong": "Keep the message under 1000 characters.",
     "minimumNoticeCannotBeNegative": "Minimum notice cannot be negative.",
     "moveTheGroupsServedBy": "Move the groups served by this calendar to another one before archiving it.",
     "nameIsRequired": "Name is required.",
@@ -1370,6 +1549,8 @@
     "pointsCanExpireAfter1": "Points can expire after 1 to 120 months, or never.",
     "priceCannotBeNegative": "Price cannot be negative.",
     "pricesCannotBeNegative": "Prices cannot be negative.",
+    "requestGone": "This request is not there any more.",
+    "requestHandled": "This request was already handled.",
     "reviewNotFound": "Review not found.",
     "rewardNotFound": "Reward not found.",
     "segmentNotFound": "Segment not found.",

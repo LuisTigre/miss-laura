@@ -474,6 +474,14 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
         <BookingSummary booking={booking} />
       </div>
 
+      {booking.cancelToken === 'demo' ? (
+        <div className="mt-5 rounded-2xl border border-brand/30 bg-brand/10 p-4 text-[14px]">
+          <p>{t('demo.doneNote')}</p>
+          <Link to="/#join" className="mt-3 inline-block rounded-xl bg-brand px-4 py-2.5 text-[14px] font-bold text-on-brand">
+            {t('demo.doneCta')}
+          </Link>
+        </div>
+      ) : (
       <div className="mt-5 rounded-2xl border border-hud-border bg-card-bg p-4 text-[14px]">
         <p className="font-semibold">{t('public.done.needCancel')}</p>
         <p className="mt-1 text-text-dimmed">{t('public.done.saveLink')}</p>
@@ -484,6 +492,7 @@ function Confirmation({ booking }: { booking: PublicAppointment }) {
           <CopyButton text={link} />
         </div>
       </div>
+      )}
 
       {(business.contactPhone || business.instagramHandle) && (
         <div className="mt-5 text-[13px] text-text-dimmed">

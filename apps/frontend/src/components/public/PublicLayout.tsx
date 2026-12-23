@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { applyBrand } from '../../lib/brand';
 import { setBusinessTimeZone } from '../../lib/time';
 import { businessHome, publicScopeKey } from '../../lib/publicScope';
+import { isDemoPath } from '../../lib/demo';
 import { getBusiness } from '../../api/public';
 import type { PublicBusiness } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
@@ -39,6 +40,14 @@ export default function PublicLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-main-bg text-text-main">
+      {isDemoPath(pathname) && (
+        <div className="flex items-center justify-center gap-3 bg-text-main px-4 py-2 text-center text-[13px] font-semibold text-main-bg">
+          <span>{t('demo.banner')}</span>
+          <Link to="/#demos" className="shrink-0 underline">
+            {t('demo.back')}
+          </Link>
+        </div>
+      )}
       <header className="border-b border-hud-border bg-card-bg pt-[env(safe-area-inset-top)]">
         {business?.coverUrl && (
           <div className="mx-auto w-full max-w-xl">

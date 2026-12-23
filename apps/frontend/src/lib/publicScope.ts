@@ -11,7 +11,7 @@
 export const RESERVED_PATHS = new Set([
   'admin', 'api', 'app', 'assets', 'auth', 'book', 'booking', 'c', 'cancel', 'dashboard', 'invite', 'login', 'logout',
   'owner', 'public', 'review', 'reviews', 'settings', 'signup', 'static', 'www', 'help', 'about', 'privacy', 'terms',
-  'appointments', 'services', 'groups', 'availability', 'clients', 'calendar',
+  'appointments', 'services', 'groups', 'availability', 'clients', 'calendar', 'welcome', 'reset-password', 'demo',
 ]);
 
 export function publicScope(pathname: string = window.location.pathname): Record<string, string> {

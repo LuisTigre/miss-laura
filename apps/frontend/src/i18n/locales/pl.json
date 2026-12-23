@@ -48,6 +48,17 @@
     "welcomeTitle": "Witamy!",
     "yourAccount": "Twoje konto"
   },
+  "admin": {
+    "signups": {
+      "address": "Adres strony",
+      "approve": "Utwórz i zaproś",
+      "approved": "Firma {{business}} została utworzona, a zaproszenie wysłane na {{email}}.",
+      "dismiss": "Odrzuć",
+      "none": "Brak oczekujących zgłoszeń.",
+      "sentOn": "Wysłano {{date}}",
+      "title": "Zgłoszenia do dołączenia"
+    }
+  },
   "common": {
     "amountOff": "{{amount}} zniżki",
     "cancel": "Anuluj",
@@ -115,6 +126,171 @@
     "visit_many": "{{count}} wizyt",
     "visit_one": "{{count}} wizyta",
     "visit_other": "{{count}} wizyty"
+  },
+  "demo": {
+    "back": "Wszystkie wersje demo",
+    "banner": "Demo: nic nie zostaje zarezerwowane i nikt nie dostaje e-maila.",
+    "braids": {
+      "d1": "Średnia długość, włosy w cenie.",
+      "d2": "Do tyłu lub ze wzorem.",
+      "d3": "Lekkie dla skóry głowy i trwałe.",
+      "intro": "Box braids, cornrows i twisty.",
+      "s1": "Box braids",
+      "s2": "Cornrows",
+      "s3": "Knotless braids"
+    },
+    "doneCta": "Chcę tego dla mojej firmy",
+    "doneNote": "To było demo, więc nic nie zostało zarezerwowane. Twoi klienci dostaliby teraz e-mail z potwierdzeniem, a później przypomnienie.",
+    "lessons": {
+      "d1": "Poznajemy się i sprawdzamy Twój poziom.",
+      "d2": "Konwersacje, gramatyka lub przygotowanie do egzaminu.",
+      "d3": "FCE, CAE lub IELTS.",
+      "intro": "Lekcje angielskiego online lub na miejscu, na każdym poziomie.",
+      "s1": "Lekcja próbna",
+      "s2": "Lekcja indywidualna",
+      "s3": "Przygotowanie do egzaminu"
+    },
+    "massage": {
+      "d1": "Całe ciało, z ciepłymi olejkami.",
+      "d2": "Głębokie odprężenie dla zmęczonych mięśni.",
+      "d3": "Przed treningiem lub po nim.",
+      "intro": "Masaż relaksacyjny i sportowy w centrum miasta.",
+      "s1": "Masaż relaksacyjny",
+      "s2": "Masaż gorącymi kamieniami",
+      "s3": "Masaż sportowy"
+    },
+    "nails": {
+      "d1": "Wytrzymuje do trzech tygodni.",
+      "d2": "Z pielęgnacją stóp i lakierem.",
+      "d3": "Przedłużanie żelem ze wzorem do wyboru.",
+      "intro": "Manicure, pedicure i zdobienia.",
+      "s1": "Manicure hybrydowy",
+      "s2": "Pedicure",
+      "s3": "Przedłużanie paznokci"
+    },
+    "payOnSite": "Płatność na miejscu, gotówką lub przelewem.",
+    "review1": "Świetne miejsce, łatwa rezerwacja i wszystko na czas.",
+    "review2": "Przypomnienie mnie uratowało, zapomniałam. Świetna robota!",
+    "review3": "Bardzo profesjonalnie. Wrócę.",
+    "trainer": {
+      "d1": "Plan stworzony dla Ciebie, jeden na jeden.",
+      "d2": "Przyprowadź znajomego i podzielcie się sesją.",
+      "d3": "Cele, pomiary i pierwszy plan.",
+      "intro": "Trening personalny na siłowni lub na świeżym powietrzu.",
+      "s1": "Trening personalny",
+      "s2": "Trening we dwoje",
+      "s3": "Pierwsza konsultacja"
+    }
+  },
+  "landing": {
+    "badge": "Rezerwacje online dla małych firm",
+    "cta": "Poproś o swoją stronę",
+    "demoNiche": {
+      "braids": "Warkoczyki",
+      "lessons": "Lekcje angielskiego",
+      "massage": "Masaż",
+      "nails": "Paznokcie",
+      "trainer": "Trener personalny"
+    },
+    "demosText": "Przykładowe firmy z wymyślonymi usługami. Zarezerwuj termin od początku do końca: nic nie zostaje zapisane i nikt nie dostaje e-maila.",
+    "demosTitle": "Wypróbuj tak, jak zrobiłby to Twój klient",
+    "features": {
+      "calendar": {
+        "text": "Każda rezerwacja trafia do Twojego kalendarza, a także do Kalendarza Google. Bez podwójnych rezerwacji.",
+        "title": "Kalendarz, który wypełnia się sam"
+      },
+      "clients": {
+        "text": "Historia, notatki, opinie i program lojalnościowy, który sprawia, że wracają.",
+        "title": "Twoi klienci w jednym miejscu"
+      },
+      "languages": {
+        "text": "Strona rezerwacji i e-maile otwierają się po angielsku, portugalsku lub polsku, zgodnie z ustawieniami telefonu klienta.",
+        "title": "W języku Twoich klientów"
+      },
+      "link": {
+        "text": "Klienci widzą usługi, ceny i wolne terminy, i rezerwują w minutę. Udostępnij link na Instagramie, WhatsAppie lub w bio.",
+        "title": "Własna strona rezerwacji"
+      },
+      "payments": {
+        "text": "Poproś o zaliczkę online za długie lub drogie usługi albo pozwól klientom zapłacić na miejscu.",
+        "title": "Zaliczki i płatności"
+      },
+      "reminders": {
+        "text": "Klienci dostają potwierdzenie i przypomnienie przed wizytą, w swoim języku. Mogą sami odwołać wizytę zgodnie z Twoimi zasadami.",
+        "title": "Przypomnienia, które ograniczają nieobecności"
+      }
+    },
+    "featuresTitle": "Wszystko, czego potrzebuje firma pracująca na rezerwacje",
+    "forWhoText": "Freelancerzy, studia i małe zespoły. Jeśli klienci umawiają się z Tobą na godzinę, to rozwiązanie pasuje do Twojej firmy.",
+    "forWhoTitle": "Dla każdego, kto pracuje na umówione wizyty",
+    "form": {
+      "business": "Nazwa firmy",
+      "choose": "Wybierz…",
+      "email": "E-mail",
+      "message": "Coś jeszcze? (opcjonalnie)",
+      "messageHint": "Na przykład: jak dziś przyjmujesz rezerwacje albo czego potrzebujesz.",
+      "name": "Twoje imię i nazwisko",
+      "phone": "Telefon (opcjonalnie)",
+      "privacy": "Używamy Twoich danych wyłącznie, aby odpowiedzieć na to zgłoszenie.",
+      "send": "Wyślij zgłoszenie",
+      "sending": "Wysyłanie…",
+      "sentText": "Dziękujemy. Wysłaliśmy potwierdzenie na {{email}} i odpowiemy w ciągu jednego lub dwóch dni roboczych.",
+      "sentTitle": "Zgłoszenie wysłane",
+      "type": "Czym się zajmujesz?"
+    },
+    "how": {
+      "ask": {
+        "text": "Podaj swoje imię, nazwę firmy i czym się zajmujesz. To zajmie minutę.",
+        "title": "Poproś o swoją stronę"
+      },
+      "invite": {
+        "text": "Odpowiemy e-mailem z linkiem. Wybierasz hasło i trafiasz do swojego panelu.",
+        "title": "Otrzymaj zaproszenie"
+      },
+      "share": {
+        "text": "Dodaj usługi i godziny pracy, udostępnij stronę i rezerwacje zaczną spływać.",
+        "title": "Udostępnij swój link"
+      }
+    },
+    "howTitle": "Jak zacząć",
+    "join": {
+      "address": "Własny adres Twojej strony",
+      "reply": "Odpowiedź w ciągu jednego lub dwóch dni roboczych",
+      "setup": "Pomoc w dodaniu usług i godzin pracy"
+    },
+    "joinText": "Zostaw swoje dane, a skontaktujemy się e-mailem, aby przygotować Twoją firmę.",
+    "joinTitle": "Poproś o swoją stronę rezerwacji",
+    "nav": {
+      "demos": "Wersje demo",
+      "features": "Funkcje",
+      "how": "Jak zacząć"
+    },
+    "ownerSignIn": "Właściciele firm: zaloguj się",
+    "points": {
+      "languages": "Angielski, portugalski i polski",
+      "noApp": "Nic do instalowania",
+      "phone": "Stworzone na telefon"
+    },
+    "signIn": "Zaloguj się",
+    "subtitle": "Jedna strona rezerwacji dla Twojej firmy, kalendarz, który wypełnia się sam, i przypomnienia, które ograniczają nieobecności. Dla osób pracujących na umówione wizyty: od warkoczyków i paznokci po masaż, treningi i lekcje.",
+    "theme": "Jasny lub ciemny",
+    "title": "Klienci rezerwują sami. Ty robisz to, co kochasz.",
+    "tryDemo": "Wypróbuj demo",
+    "tryIt": "Wypróbuj",
+    "types": {
+      "barber": "Barber",
+      "beauty": "Kosmetyka",
+      "braids": "Warkoczyki",
+      "coaching": "Trening personalny i coaching",
+      "hair": "Fryzjer",
+      "lashes": "Rzęsy i brwi",
+      "lessons": "Lekcje i korepetycje",
+      "massage": "Masaż",
+      "nails": "Paznokcie",
+      "other": "Coś innego",
+      "physio": "Fizjoterapia",
+      "tattoo": "Tatuaż i piercing"
+    }
   },
   "o": {
     "aFewHours": "Kilka godzin",
@@ -1302,6 +1478,7 @@
     "chooseBetween1And5": "Wybierz od 1 do 5 gwiazdek.",
     "chooseEnglishPortugueseOrPolish": "Wybierz angielski, portugalski lub polski.",
     "chooseHowClientsPickA": "Wybierz, jak klientki wybierają usługę.",
+    "chooseKindOfBusiness": "Wybierz rodzaj działalności.",
     "chooseTheServiceThatIs": "Wybierz usługę, która jest zawsze rezerwowana.",
     "chooseTheServiceThatThis": "Wybierz usługę, którą ta grupa zawsze rezerwuje.",
     "chooseTheStaffMemberWho": "Wybierz osobę, która przyjmuje te rezerwacje.",
@@ -1319,6 +1496,7 @@
     "eachWorkingTimeMustEnd": "Każdy okres pracy musi kończyć się po rozpoczęciu.",
     "enterANameOfUp": "Wpisz imię do 80 znaków.",
     "enterAValidEmailAddress": "Wpisz poprawny adres e-mail.",
+    "enterBusinessName": "Podaj nazwę swojej firmy.",
     "enterTheOwnersEmailAddress": "Wpisz adres e-mail właścicielki.",
     "everyQuestionNeedsAText": "Każde pytanie wymaga treści.",
     "everyQuestionNeedsAType": "Każde pytanie wymaga rodzaju.",
@@ -1333,6 +1511,7 @@
     "malformedJsonRequestOrInvalid": "Nieprawidłowe żądanie lub błędne wartości.",
     "maximumAdvanceMustBeBetween": "Maksymalne wyprzedzenie musi wynosić od 1 do 730 dni.",
     "messageNotFound": "Nie znaleziono wiadomości.",
+    "messageTooLong": "Wiadomość może mieć najwyżej 1000 znaków.",
     "minimumNoticeCannotBeNegative": "Minimalne wyprzedzenie nie może być ujemne.",
     "moveTheGroupsServedBy": "Przenieś grupy z tego kalendarza do innego, zanim go zarchiwizujesz.",
     "nameIsRequired": "Nazwa jest wymagana.",
@@ -1402,6 +1581,8 @@
     "pointsCanExpireAfter1": "Punkty mogą wygasać po 1–120 miesiącach lub nigdy.",
     "priceCannotBeNegative": "Cena nie może być ujemna.",
     "pricesCannotBeNegative": "Ceny nie mogą być ujemne.",
+    "requestGone": "Tego zgłoszenia już nie ma.",
+    "requestHandled": "To zgłoszenie zostało już obsłużone.",
     "reviewNotFound": "Nie znaleziono opinii.",
     "rewardNotFound": "Nie znaleziono nagrody.",
     "segmentNotFound": "Nie znaleziono segmentu.",

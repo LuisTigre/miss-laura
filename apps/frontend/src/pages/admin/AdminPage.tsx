@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { createTenant, inviteOwner, listTenants, setTenantActive } from '../../api/admin';
 import { getMe } from '../../api/owner';
-import type { TenantSummary } from '../../api/types';
+import { approveSignup, dismissSignup, listSignups } from '../../api/signup';
+import type { SignupRequest, TenantSummary } from '../../api/types';
 import Button from '../../components/ui/Button';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import Field from '../../components/ui/Field';
@@ -36,6 +37,102 @@ function slugify(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
+}
+
+/** Requests to join from the public page: approving makes the business and sends the invitation in their language. */
+function SignupRequests({ onCreated }: { onCreated: () => void }) {
+  const requests = useAsync(listSignups, 'signups');
+  const [notice, setNotice] = useState<string | null>(null);
+  if (requests.error) return <ErrorNotice message={requests.error} onRetry={requests.reload} />;
+  if (!requests.data) return null;
+  return (
+    <section className="mb-6 rounded-2xl border border-hud-border bg-card-bg p-5">
+      <h2 className="text-[16px] font-extrabold">
+        {tr('admin.signups.title')} {requests.data.length > 0 && <span className="ml-1 rounded-full bg-brand px-2 py-0.5 text-[12px] text-on-brand">{requests.data.length}</span>}
+      </h2>
+      {notice && <p className="mt-2 text-[13px] font-semibold text-success">{notice}</p>}
+      {requests.data.length === 0 ? (
+        <p className="mt-2 text-[14px] text-text-dimmed">{tr('admin.signups.none')}</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {requests.data.map((r) => (
+            <SignupRow
+              key={r.id}
+              request={r}
+              onDone={(message) => {
+                setNotice(message);
+                requests.reload();
+                onCreated();
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function SignupRow({ request, onDone }: { request: SignupRequest; onDone: (message: string | null) => void }) {
+  const [slug, setSlug] = useState(slugify(request.businessName));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (work: () => Promise<string | null>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await work());
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="rounded-xl border border-hud-border p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-bold">
+          {request.businessName} <span className="font-normal text-text-dimmed">· {tr(`landing.types.${request.businessType}`)}</span>
+        </p>
+        <span className="text-[12px] text-text-dimmed">{tr('admin.signups.sentOn', { date: formatIn(request.createdAt, 'd MMM yyyy, HH:mm') })}</span>
+      </div>
+      <p className="mt-1 text-[14px]">
+        {request.name} · {request.email}
+        {request.phone && ` · ${request.phone}`} · {request.language.toUpperCase()}
+      </p>
+      {request.message && <p className="mt-2 whitespace-pre-line rounded-lg bg-main-bg/60 p-3 text-[13px] text-text-dimmed">{request.message}</p>}
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <div className="min-w-[200px] flex-1">
+          <Field label={tr('admin.signups.address')}>
+            <input className={inputClass} value={slug} onChange={(e) => setSlug(slugify(e.target.value))} />
+          </Field>
+        </div>
+        <Button
+          disabled={busy || !slug}
+          onClick={() =>
+            run(async () => {
+              await approveSignup(request.id, slug);
+              return tr('admin.signups.approved', { business: request.businessName, email: request.email });
+            })
+          }
+        >
+          {tr('admin.signups.approve')}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={() =>
+            run(async () => {
+              await dismissSignup(request.id);
+              return null;
+            })
+          }
+        >
+          {tr('admin.signups.dismiss')}
+        </Button>
+      </div>
+      {error && <p className="mt-2 text-[13px] font-semibold text-danger">{error}</p>}
+    </li>
+  );
 }
 
 function NewBusiness({ onCreated }: { onCreated: () => void }) {
@@ -246,6 +343,7 @@ export default function AdminPage() {
         </div>
       </header>
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-6">
+        <SignupRequests onCreated={tenants.reload} />
         <NewBusiness onCreated={tenants.reload} />
         {tenants.error && <ErrorNotice message={tenants.error} onRetry={tenants.reload} />}
         {tenants.loading && !tenants.data && <Spinner />}

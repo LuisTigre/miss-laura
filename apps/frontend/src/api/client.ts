@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { demoAdapter, isDemoPath } from '../lib/demo';
 import { publicScope } from '../lib/publicScope';
 import { supabase } from '../lib/supabase';
 
@@ -30,6 +31,8 @@ export const publicApi = axios.create({
 publicApi.interceptors.request.use((config) => {
   const params = { ...publicScope(), ...(config.params ?? {}) };
   config.params = params;
+  // The demos on the public page answer in the browser: nothing reaches the server.
+  if (isDemoPath()) config.adapter = demoAdapter;
   return config;
 });
 

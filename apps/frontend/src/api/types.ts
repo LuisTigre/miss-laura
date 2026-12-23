@@ -774,6 +774,20 @@ export interface TenantSummary {
   invites: { id: string; email: string; expiresAt: string }[];
 }
 
+/** A business asking to join, from the public page. */
+export interface SignupRequest {
+  id: string;
+  name: string;
+  businessName: string;
+  businessType: string;
+  email: string;
+  phone: string | null;
+  language: string;
+  message: string | null;
+  status: 'NEW' | 'APPROVED' | 'DISMISSED';
+  createdAt: string;
+}
+
 export interface Invitation {
   businessName: string;
   businessSlug: string;

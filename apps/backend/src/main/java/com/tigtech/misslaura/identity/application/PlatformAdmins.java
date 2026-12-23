@@ -19,6 +19,11 @@ public class PlatformAdmins {
                 .map(s -> s.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
     }
 
+    /** Their addresses, to tell them about a new request to join. */
+    public Set<String> emails() {
+        return emails;
+    }
+
     public boolean isAdmin(String email) {
         return email != null && emails.contains(email.trim().toLowerCase(Locale.ROOT));
     }

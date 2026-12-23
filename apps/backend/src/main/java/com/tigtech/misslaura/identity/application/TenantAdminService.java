@@ -42,7 +42,7 @@ public class TenantAdminService {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     /** First path segments the web app uses itself, so no business can take them as its address. */
     static final Set<String> RESERVED = Set.of("admin", "api", "app", "assets", "auth", "book", "booking", "c", "cancel",
-            "dashboard", "invite", "login", "logout", "owner", "public", "review", "reviews", "settings", "signup", "static", "welcome", "reset-password",
+            "dashboard", "invite", "login", "logout", "owner", "public", "review", "reviews", "settings", "signup", "static", "welcome", "reset-password", "demo",
             "www", "help", "about", "privacy", "terms", "appointments", "services", "groups", "availability", "clients",
             "calendar", "favicon.ico", "robots.txt", "manifest.webmanifest");
 

@@ -5,6 +5,7 @@ import com.tigtech.misslaura.notifications.domain.DeliveryException;
 import com.tigtech.misslaura.notifications.domain.EmailSender;
 import com.tigtech.misslaura.shared.events.OwnerInvited;
 import com.tigtech.misslaura.shared.events.PasswordResetRequested;
+import com.tigtech.misslaura.shared.events.SignupRequested;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,6 +52,27 @@ class AccountMailer {
             email.send(AccountEmails.passwordReset(app, reset.email(), reset.resetUrl(), reset.language()));
         } catch (DeliveryException e) {
             log.warn("Could not email a password reset link: {}", e.getMessage());
+        }
+    }
+
+    @EventListener
+    void onSignupRequested(SignupRequested request) {
+        if (!email.configured()) {
+            log.info("Email is not set up; the request to join from {} was stored but no email went out.", request.businessName());
+            return;
+        }
+        try {
+            email.send(AccountEmails.signupThanks(app, request.name(), request.businessName(), request.email(), request.language()));
+        } catch (DeliveryException e) {
+            log.warn("Could not thank {} for the request to join: {}", request.businessName(), e.getMessage());
+        }
+        for (String admin : request.adminEmails()) {
+            try {
+                email.send(AccountEmails.signupNotice(app, admin, request.name(), request.businessName(), request.businessType(),
+                        request.email(), request.phone(), request.language(), request.message(), request.adminUrl()));
+            } catch (DeliveryException e) {
+                log.warn("Could not tell an admin about the request to join from {}: {}", request.businessName(), e.getMessage());
+            }
         }
     }
 }

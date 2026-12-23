@@ -23,6 +23,15 @@ import AdminPage from './pages/admin/AdminPage';
 import InvitePage from './pages/InvitePage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import WelcomePage from './pages/WelcomePage';
+import LandingPage from './pages/landing/LandingPage';
+import { useAuth } from './contexts/AuthContext';
+
+/** The root: the public page for visitors, the panel once signed in. */
+function Home() {
+  const { isAuthenticated, loading } = useAuth();
+  if (!loading && !isAuthenticated) return <LandingPage />;
+  return <OwnerPanel />;
+}
 
 function OwnerPanel() {
   return (
@@ -57,10 +66,19 @@ export default function App() {
             <Route path="/cancel/:token" element={<CancelBooking />} />
             <Route path="/booking/:token" element={<CancelBooking />} />
             <Route path="/review/:token" element={<ReviewPage />} />
+            <Route path="/demo/:linkSlug" element={<LinkBooking />} />
             <Route path="/:businessSlug" element={<BookingHome />} />
           </Route>
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route
+            path="/login"
+            element={
+              <ProtectedRoute>
+                <Navigate to="/" replace />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/welcome"
             element={
@@ -77,8 +95,10 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route element={<OwnerPanel />}>
+          <Route element={<Home />}>
             <Route path="/" element={<CalendarPage />} />
+          </Route>
+          <Route element={<OwnerPanel />}>
             <Route path="/appointments" element={<AppointmentsPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/groups" element={<GroupsPage />} />
