@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { serverTextOrNull } from '../../i18n/server';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { cancelBooking, getBooking } from '../../api/public';
 import BookingSummary from '../../components/public/BookingSummary';
@@ -133,7 +134,7 @@ export default function CancelBooking() {
       {!cancelled && !awaiting && !booking.cancellable && (
         <div className="mt-5 rounded-2xl border border-hud-border bg-card-bg p-4 text-[14px]">
           <p className="font-semibold">{t('public.cancel.tooLate')}</p>
-          <p className="mt-1 text-text-dimmed">{booking.cancellationMessage ?? t('public.cancel.contactUs')}</p>
+          <p className="mt-1 text-text-dimmed">{serverTextOrNull(booking.cancellationMessage) ?? t('public.cancel.contactUs')}</p>
           {(business.contactPhone || business.instagramHandle) && (
             <div className="mt-3">
               <ContactLine business={business} />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { serverTextOrNull } from '../../i18n/server';
 import { Link, useParams } from 'react-router-dom';
 import { getReviewInvitation, submitReview } from '../../api/public';
 import type { PublicReview } from '../../api/types';
@@ -67,7 +68,7 @@ export default function ReviewPage() {
   if (!invitation.canReview) {
     return (
       <EmptyState icon="schedule" title={t('public.review.notYet')}>
-        {invitation.notReviewableReason ?? t('public.review.cannot')}
+        {serverTextOrNull(invitation.notReviewableReason) ?? t('public.review.cannot')}
       </EmptyState>
     );
   }
