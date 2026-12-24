@@ -9,10 +9,10 @@ import { t } from '../i18n';
 const BUSINESSES = ['braids', 'hair', 'nails', 'barber', 'beauty', 'lashes', 'massage', 'tattoo', 'physio', 'lessons'];
 
 const STEPS = [
-  { key: 'business', icon: 'storefront', to: '/settings' },
+  { key: 'business', icon: 'storefront', to: '/settings?tab=business&section=page' },
   { key: 'services', icon: 'content_cut', to: '/services' },
   { key: 'hours', icon: 'schedule', to: '/availability' },
-  { key: 'share', icon: 'share', to: '/settings' },
+  { key: 'share', icon: 'share', to: '/settings?tab=business&section=page' },
 ];
 
 /**

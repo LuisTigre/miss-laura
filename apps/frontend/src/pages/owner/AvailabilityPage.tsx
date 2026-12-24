@@ -6,6 +6,7 @@ import OverrideSheet from '../../components/owner/OverrideSheet';
 import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
 import GroupSlotRules from '../../components/owner/GroupSlotRules';
 import WeeklySlots from '../../components/owner/WeeklySlots';
+import TimingRulesForm from '../../components/owner/TimingRulesForm';
 import Button from '../../components/ui/Button';
 import { inputClass } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
@@ -192,6 +193,9 @@ export default function AvailabilityPage() {
           }}
         />
       )}
+      <div className="px-4 pt-8">
+        <TimingRulesForm />
+      </div>
     </div>
   );
 }

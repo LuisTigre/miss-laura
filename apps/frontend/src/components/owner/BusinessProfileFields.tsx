@@ -151,57 +151,67 @@ function BrandColorField({ value, onChange }: { value: string | null; onChange: 
   );
 }
 
-export default function BusinessProfileFields({ profile, onChange }: { profile: BusinessProfile; onChange: (next: BusinessProfile) => void }) {
-  const set = <K extends keyof BusinessProfile>(key: K, value: BusinessProfile[K]) => onChange({ ...profile, [key]: value });
+type Props = { profile: BusinessProfile; onChange: (next: BusinessProfile) => void };
 
+/** Logo, cover and colour: how the booking page and the emails look. */
+export function BrandFields({ profile, onChange }: Props) {
+  const set = <K extends keyof BusinessProfile>(key: K, value: BusinessProfile[K]) => onChange({ ...profile, [key]: value });
+  return (
+    <section className="space-y-4">
+      <SectionLabel>{t('o.brand')}</SectionLabel>
+      <ImagePicker
+        label="Logo"
+        hint={t('o.squareWorksBestItIs')}
+        kind="logo"
+        shape="square"
+        value={profile.logoUrl}
+        onChange={(url) => set('logoUrl', url)}
+      />
+      <ImagePicker
+        label={t('o.coverImage')}
+        hint={t('o.aWidePictureAtThe')}
+        kind="cover"
+        shape="wide"
+        value={profile.coverUrl}
+        onChange={(url) => set('coverUrl', url)}
+      />
+      <BrandColorField value={profile.brandColor} onChange={(hex) => set('brandColor', hex)} />
+    </section>
+  );
+}
+
+/** WhatsApp and the address, shown at the bottom of the booking page. */
+export function PlaceFields({ profile, onChange }: Props) {
+  const set = <K extends keyof BusinessProfile>(key: K, value: BusinessProfile[K]) => onChange({ ...profile, [key]: value });
   return (
     <>
-      <section className="space-y-4">
-        <SectionLabel>{t('o.brand')}</SectionLabel>
-        <ImagePicker
-          label="Logo"
-          hint={t('o.squareWorksBestItIs')}
-          kind="logo"
-          shape="square"
-          value={profile.logoUrl}
-          onChange={(url) => set('logoUrl', url)}
+      <Field label="WhatsApp" hint={t('o.shownAsAMessageOn')}>
+        <input
+          className={inputClass}
+          type="tel"
+          inputMode="tel"
+          value={profile.whatsapp ?? ''}
+          placeholder="+48 600 000 000"
+          onChange={(e) => set('whatsapp', e.target.value)}
         />
-        <ImagePicker
-          label={t('o.coverImage')}
-          hint={t('o.aWidePictureAtThe')}
-          kind="cover"
-          shape="wide"
-          value={profile.coverUrl}
-          onChange={(url) => set('coverUrl', url)}
-        />
-        <BrandColorField value={profile.brandColor} onChange={(hex) => set('brandColor', hex)} />
-      </section>
-
-      <section className="space-y-4">
-        <SectionLabel>{t('o.contactAndPlace')}</SectionLabel>
-        <Field label="WhatsApp" hint={t('o.shownAsAMessageOn')}>
-          <input
-            className={inputClass}
-            type="tel"
-            inputMode="tel"
-            value={profile.whatsapp ?? ''}
-            placeholder="+48 600 000 000"
-            onChange={(e) => set('whatsapp', e.target.value)}
-          />
-        </Field>
-        <Field label={t('o.address')} hint={t('o.forASalonOrStudio')}>
-          <input className={inputClass} value={profile.address ?? ''} maxLength={300} placeholder="ul. Półwiejska 2, 61-888 Poznań" onChange={(e) => set('address', e.target.value)} />
-        </Field>
-        <Field label={t('o.currencyOfNewServices')} hint={t('o.eachServiceKeepsItsOwn')}>
-          <select className={inputClass} value={profile.defaultCurrency} onChange={(e) => set('defaultCurrency', e.target.value)}>
-            {currencies(profile.defaultCurrency).map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </section>
+      </Field>
+      <Field label={t('o.address')} hint={t('o.forASalonOrStudio')}>
+        <input className={inputClass} value={profile.address ?? ''} maxLength={300} placeholder="ul. Półwiejska 2, 61-888 Poznań" onChange={(e) => set('address', e.target.value)} />
+      </Field>
     </>
+  );
+}
+
+export function CurrencyField({ profile, onChange }: Props) {
+  return (
+    <Field label={t('o.currencyOfNewServices')} hint={t('o.eachServiceKeepsItsOwn')}>
+      <select className={inputClass} value={profile.defaultCurrency} onChange={(e) => onChange({ ...profile, defaultCurrency: e.target.value })}>
+        {currencies(profile.defaultCurrency).map((code) => (
+          <option key={code} value={code}>
+            {code}
+          </option>
+        ))}
+      </select>
+    </Field>
   );
 }
