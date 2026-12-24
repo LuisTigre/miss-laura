@@ -87,6 +87,12 @@ public final class AvailabilityEngine {
         if (closed) {
             return List.of();
         }
+        if (linkTimes != null) {
+            return startsLasting(zone, date, linkTimes, service);
+        }
+        if (override.isPresent()) {
+            return startsLasting(zone, date, override.get().startTimes(), service);
+        }
         return flexibleStarts(request, date).stream().map(start -> new Slot(start, start.plus(service))).toList();
     }
 

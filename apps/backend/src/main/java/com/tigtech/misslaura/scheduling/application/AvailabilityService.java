@@ -2,6 +2,7 @@ package com.tigtech.misslaura.scheduling.application;
 
 import com.tigtech.misslaura.catalog.application.BookingLinkService;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityEngine;
+import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityRequest;
 import com.tigtech.misslaura.scheduling.domain.AvailabilityRules;
 import com.tigtech.misslaura.scheduling.domain.BookedTime;
@@ -77,8 +78,11 @@ public class AvailabilityService {
         }
         Map<LocalDate, List<LocalTime>> linkTimes = query.linkId() == null ? Map.of() : links.startTimesOf(query.linkId());
 
+        List<WeeklyRange> fixed = slots.fixedSlots(query.groupId());
+        // A divided service fills the same hours the owner set on the Availability page, unless the group has its own windows.
+        List<WeeklyRange> windows = slots.openWindows(query.groupId());
         return AvailabilityEngine.freeSlots(new AvailabilityRequest(from, to, query.durationMinutes(), query.mode(),
-                slots.fixedSlots(query.groupId()), slots.openWindows(query.groupId()),
+                fixed, windows.isEmpty() ? fixed : windows,
                 slots.overridesFor(query.groupId(), from, to), linkTimes, blocks, booked, rules, clock.instant(),
                 staff.inUse(), staff.eligible(query.serviceId(), query.staffId())));
     }

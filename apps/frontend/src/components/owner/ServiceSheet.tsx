@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createService, getProfile, updateService } from '../../api/owner';
 import { useAsync } from '../../hooks/useAsync';
 import ServicePhotosField from './ServicePhotosField';
-import type { OwnerService } from '../../api/types';
+import type { OwnerService, SchedulingMode } from '../../api/types';
 import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
 import StackSheet from '../Shared/StackSheet';
@@ -34,6 +34,7 @@ export default function ServiceSheet({
   const [deposit, setDeposit] = useState(service && service.depositCents > 0 ? inputFromCents(service.depositCents) : '');
   const [color, setColor] = useState(service?.color ?? COLORS[0]);
   const [active, setActive] = useState(service?.active ?? true);
+  const [mode, setMode] = useState<SchedulingMode>(service?.schedulingMode ?? 'FIXED_SLOTS');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +59,7 @@ export default function ServiceSheet({
         currency,
         color,
         active,
-        schedulingMode: 'FIXED_SLOTS' as const,
+        schedulingMode: mode,
         photoUrls: photos,
       };
       if (service) await updateService(service.id, input);
@@ -102,6 +103,27 @@ export default function ServiceSheet({
             </button>
           ))}
         </div>
+
+        <fieldset>
+          <legend className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('o.howTimesAreOffered')}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(['FIXED_SLOTS', 'FLEXIBLE'] as SchedulingMode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={`rounded-xl border p-3 text-left transition-colors ${mode === m ? 'border-brand bg-brand/10' : 'border-hud-border hover:bg-hover'}`}
+              >
+                <span className={`flex items-center gap-1.5 text-[14px] font-bold ${mode === m ? 'text-brand' : ''}`}>
+                  <span className="material-symbols-outlined text-[18px]">{m === 'FIXED_SLOTS' ? 'crop_square' : 'view_week'}</span>
+                  {t(m === 'FIXED_SLOTS' ? 'o.modeWhole' : 'o.modeDivided')}
+                </span>
+                <span className="mt-1 block text-[12px] leading-snug text-text-dimmed">{t(m === 'FIXED_SLOTS' ? 'o.modeWholeHint' : 'o.modeDividedHint')}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
         <Field label={t('o.depositCurrency', { currency })} hint={t('o.clientsPayThisWhenThey')}>
           <input className={inputClass} inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0" />

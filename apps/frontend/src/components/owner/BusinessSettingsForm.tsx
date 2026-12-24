@@ -9,7 +9,9 @@ import { MODES_LABEL, SELECTION_LABEL, modesChoice, modesFromChoice, type ModesC
 import Button from '../../components/ui/Button';
 import CopyButton from '../../components/ui/CopyButton';
 import ErrorNotice from '../../components/ui/ErrorNotice';
+import ChoiceField from '../../components/ui/ChoiceField';
 import Field from '../../components/ui/Field';
+import { hoursLabel } from '../../lib/timingLabels';
 import SectionLabel from '../../components/ui/SectionLabel';
 import Spinner from '../../components/ui/Spinner';
 import Toggle from '../../components/ui/Toggle';
@@ -306,12 +308,13 @@ export default function BusinessSettingsForm() {
           </section>
           <section className="space-y-4">
             <SectionLabel>{t('o.cancellations')}</SectionLabel>
-            <NumberField
-                label={t('o.clientCanCancelUntil')}
-                suffix={t('o.hBefore')}
-                value={form.cancellationNoticeHours}
-                onChange={(n) => set('cancellationNoticeHours', n)}
-              />
+            <ChoiceField
+              label={t('o.clientCanCancelUntil')}
+              value={form.cancellationNoticeHours}
+              choices={[0, 2, 6, 12, 24, 48, 72, 168]}
+              format={hoursLabel}
+              onChange={(n) => set('cancellationNoticeHours', n)}
+            />
             <p className="rounded-xl border border-hud-border bg-sunken px-3.5 py-2.5 text-[13px] text-text-dimmed">
               {t('o.timingRulesMoved')}{' '}
               <Link to="/availability" className="font-semibold text-brand">

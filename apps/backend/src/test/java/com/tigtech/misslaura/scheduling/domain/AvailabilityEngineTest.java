@@ -57,6 +57,24 @@ class AvailabilityEngineTest {
     }
 
     @Test
+    void aDateChangeGivesADividedServiceThoseStartTimesInstead() {
+        var moved = new SlotOverride(MONDAY, false, false, List.of(LocalTime.parse("10:00"), LocalTime.parse("15:00")));
+        var request = new AvailabilityRequest(MONDAY, MONDAY, 60, SchedulingMode.FLEXIBLE, List.of(),
+                List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00")), List.of(moved), Map.of(), List.of(), List.of(), rules(30, 0), LONG_BEFORE);
+
+        assertThat(localTimes(AvailabilityEngine.freeSlots(request).get(MONDAY))).containsExactly("10:00", "15:00");
+    }
+
+    @Test
+    void aClosedDateGivesADividedServiceNothing() {
+        var closed = new SlotOverride(MONDAY, true, true, List.of());
+        var request = new AvailabilityRequest(MONDAY, MONDAY, 60, SchedulingMode.FLEXIBLE, List.of(),
+                List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00")), List.of(closed), Map.of(), List.of(), List.of(), rules(30, 0), LONG_BEFORE);
+
+        assertThat(AvailabilityEngine.freeSlots(request).getOrDefault(MONDAY, List.of())).isEmpty();
+    }
+
+    @Test
     void normalDayStepsThroughTheWorkingRangeOnTheSlotGrid() {
         var result = slots(MONDAY, 60, List.of(hours(DayOfWeek.MONDAY, "09:00", "12:00")),
                 List.of(), List.of(), rules(30, 0), LONG_BEFORE);
