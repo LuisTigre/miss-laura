@@ -3,8 +3,6 @@ import { duplicateGroup, listGroups, listLinks } from '../../api/owner';
 import type { Group } from '../../api/types';
 import GroupMenu from '../../components/owner/GroupMenu';
 import GroupSheet from '../../components/owner/GroupSheet';
-import CopyButton from '../../components/ui/CopyButton';
-import { linkUrl } from '../../lib/links';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import Spinner from '../../components/ui/Spinner';
@@ -18,7 +16,7 @@ import { t } from '../../i18n';
 export default function GroupsPage() {
   const groups = useAsync(listGroups, 'owner-groups');
   const business = useAsync(getBusinessRules, 'business-rules');
-  // Working links of each group, for the row's Copy link button and menu. Personal links belong to one client and stay out.
+  // Working links of each group, for the row menu's Copy link. Personal links belong to one client and stay out.
   const links = useAsync(() => listLinks({}), 'owner-links-quick');
   const linksOf = (groupId: string) => (links.data ?? []).filter((l) => l.groupId === groupId && l.clientId === null && l.status === 'ACTIVE');
   const [editing, setEditing] = useState<Group | 'new' | null>(null);
@@ -62,20 +60,8 @@ export default function GroupsPage() {
                   {SELECTION_LABEL[group.rules.serviceSelection ?? group.inherited.serviceSelection]}
                   {!group.active && t('o.paused')}
                 </span>
-                {linksOf(group.id)[0] && (
-                  <span className="block truncate text-[12px] text-brand">{linkUrl(linksOf(group.id)[0].slug).replace(/^https?:\/\//, '')}</span>
-                )}
               </span>
             </button>
-            {linksOf(group.id).length > 0 ? (
-              <CopyButton text={linkUrl(linksOf(group.id)[0].slug)} label={t('o.copyLink')} />
-            ) : (
-              links.data && (
-                <button type="button" onClick={() => setEditing(group)} className="shrink-0 px-2 text-[12px] font-semibold text-text-dimmed hover:text-text-main">
-                  {t('o.noLinkYet')}
-                </button>
-              )
-            )}
             <GroupMenu groupName={group.name} links={linksOf(group.id)} onDuplicate={() => duplicate(group)} />
           </li>
         ))}
