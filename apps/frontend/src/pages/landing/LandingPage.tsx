@@ -46,7 +46,7 @@ export default function LandingPage() {
           </nav>
           <div className="flex items-center gap-1">
             <LanguageSwitcher />
-            <button onClick={toggleTheme} aria-label={t('landing.theme')} className="hidden h-10 w-10 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-text-main sm:flex">
+            <button onClick={toggleTheme} aria-label={t('landing.theme')} className="flex h-10 w-10 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-text-main">
               <span className="material-symbols-outlined text-[20px]">{theme === 'dark' ? 'light_mode' : 'dark_mode'}</span>
             </button>
             <Link to="/login" className="rounded-full px-3 py-2 text-[14px] font-bold text-text-main hover:bg-hover">
