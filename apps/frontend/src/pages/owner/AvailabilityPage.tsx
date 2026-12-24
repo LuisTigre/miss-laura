@@ -43,7 +43,13 @@ export default function AvailabilityPage() {
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
       <div className="px-4 pt-4">
-        <SectionLabel>{tr('o.group')}</SectionLabel>
+        <div className="flex items-center justify-between gap-3">
+          <SectionLabel>{tr('o.group')}</SectionLabel>
+          <a href="#timing-rules" className="flex items-center gap-1 text-[13px] font-semibold text-brand">
+            <span className="material-symbols-outlined text-[18px]">schedule</span>
+            {tr('o.timingRules')}
+          </a>
+        </div>
         <p className="mb-2 mt-1 text-[13px] text-text-dimmed">
           {tr('o.setYourHoursOnDefault')}
         </p>
@@ -193,7 +199,7 @@ export default function AvailabilityPage() {
           }}
         />
       )}
-      <div className="px-4 pt-8">
+      <div id="timing-rules" className="scroll-mt-4 px-4 pt-8">
         <TimingRulesForm />
       </div>
     </div>
