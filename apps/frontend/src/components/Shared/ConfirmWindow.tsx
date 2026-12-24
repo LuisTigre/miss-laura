@@ -1,5 +1,6 @@
 /** The confirmation window that confirmDialog() shows. */
 import { useEffect, useState } from 'react';
+import { t } from '../../i18n';
 
 export interface ConfirmOptions {
   title: string;
@@ -13,8 +14,8 @@ export interface ConfirmOptions {
 export default function ConfirmWindow({
   title,
   message,
-  confirmLabel = 'Delete',
-  cancelLabel = 'Cancel',
+  confirmLabel = t('common.delete'),
+  cancelLabel = t('common.cancel'),
   danger = true,
   onDone,
 }: ConfirmOptions & { onDone: (ok: boolean) => void }) {

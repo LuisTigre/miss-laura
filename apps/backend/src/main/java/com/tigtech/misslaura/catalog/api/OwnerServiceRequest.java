@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.catalog.api;
 
 import com.tigtech.misslaura.catalog.application.ServiceCommand;
+import com.tigtech.misslaura.catalog.domain.SchedulingMode;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -15,10 +16,13 @@ public record OwnerServiceRequest(
         @Min(0) Integer depositCents,
         @Size(max = 3) String currency,
         @Size(max = 7) String color,
-        boolean active
+        boolean active,
+        SchedulingMode schedulingMode,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Addresses from POST /api/owner/images (kind service), the card's photo first; leave out to keep the current photos")
+        @Size(max = 6) java.util.List<@Size(max = 500) String> photoUrls
 ) {
 
     ServiceCommand toCommand() {
-        return new ServiceCommand(name, slug, description, durationMinutes, priceCents, depositCents == null ? 0 : depositCents, currency, color, active);
+        return new ServiceCommand(name, slug, description, durationMinutes, priceCents, depositCents == null ? 0 : depositCents, currency, color, active, schedulingMode, photoUrls);
     }
 }

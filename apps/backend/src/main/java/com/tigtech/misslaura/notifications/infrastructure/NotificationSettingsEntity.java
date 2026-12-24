@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.notifications.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.notifications.domain.NotificationSettings;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -15,21 +18,30 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "notification_settings")
+@Table(name = "notification_settings", uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
 public class NotificationSettingsEntity {
 
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private boolean singleton = true;
 
     @Column(name = "owner_email", length = 200)
     private String ownerEmail;
+
+    /** The language the owner last used in her panel; her own emails are written in it. Null: English. */
+    @Column(name = "owner_language", length = 2)
+    private String ownerLanguage;
 
     @Column(name = "email_enabled", nullable = false)
     private boolean emailEnabled = true;
@@ -68,6 +80,15 @@ public class NotificationSettingsEntity {
         this.reminderSmsEnabled = s.reminderSmsEnabled();
         this.calendarSyncEnabled = s.calendarSyncEnabled();
         this.reviewRequestEnabled = s.reviewRequestEnabled();
+        this.updatedAt = now;
+    }
+
+    public String getOwnerLanguage() {
+        return ownerLanguage;
+    }
+
+    public void setOwnerLanguage(String ownerLanguage, Instant now) {
+        this.ownerLanguage = ownerLanguage;
         this.updatedAt = now;
     }
 }

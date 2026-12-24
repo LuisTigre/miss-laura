@@ -4,6 +4,7 @@ import com.tigtech.misslaura.notifications.domain.BusinessInfo;
 import com.tigtech.misslaura.notifications.domain.CalendarEvent;
 import com.tigtech.misslaura.notifications.domain.CalendarEventComposer;
 import com.tigtech.misslaura.notifications.domain.CalendarGateway;
+import com.tigtech.misslaura.notifications.domain.DeliveryException;
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
 import com.tigtech.misslaura.notifications.infrastructure.CalendarEventEntity;
 import com.tigtech.misslaura.notifications.infrastructure.CalendarEventRepository;
@@ -17,22 +18,24 @@ import java.util.Optional;
 @Component
 class CalendarDelivery {
 
-    private final CalendarGateway gateway;
+    private final CalendarGateways gateways;
     private final CalendarEventRepository events;
     private final Clock clock;
 
-    CalendarDelivery(CalendarGateway gateway, CalendarEventRepository events, Clock clock) {
-        this.gateway = gateway;
+    CalendarDelivery(CalendarGateways gateways, CalendarEventRepository events, Clock clock) {
+        this.gateways = gateways;
         this.events = events;
         this.clock = clock;
     }
 
+    /** True when the current business has a calendar: its owner's own, or (first business only) the server's. */
     boolean configured() {
-        return gateway.configured();
+        return gateways.current().isPresent();
     }
 
     /** Returns why nothing had to be done, or null when the calendar was changed. */
     String deliver(NotificationEntity n, BusinessInfo business) {
+        CalendarGateway gateway = gateways.current().orElseThrow(() -> new DeliveryException("Google Calendar is not connected.", true));
         Optional<CalendarEventEntity> known = events.findById(n.getAppointmentId());
         if (n.getKind() == NotificationKind.CALENDAR_DELETE) {
             if (known.isEmpty()) {

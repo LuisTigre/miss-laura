@@ -1,26 +1,26 @@
-import type { OwnerAppointment, OwnerService, TimeBlock } from '../../api/types';
+import type { OwnerAppointment, TimeBlock } from '../../api/types';
 import { dayEnd, dayKeyOf, dayStart, formatDay, monthGrid, todayKey, type DayKey } from '../../lib/time';
+import { t, lazy } from '../../i18n';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = lazy(['o.mon', 'o.tue', 'o.wed', 'o.thu', 'o.fri', 'o.sat', 'o.sun']);
 
 /** A month at a glance: tap a day to open it. */
 export default function MonthView({
   month,
   appointments,
   blocks,
-  services,
+  colorOf,
   now,
   onTapDay,
 }: {
   month: DayKey;
   appointments: OwnerAppointment[];
   blocks: TimeBlock[];
-  services: OwnerService[];
+  colorOf: (appointment: OwnerAppointment) => string;
   now: Date;
   onTapDay: (day: DayKey) => void;
 }) {
   const today = todayKey(now);
-  const colorOf = new Map(services.map((s) => [s.id, s.color]));
   const byDay = new Map<DayKey, OwnerAppointment[]>();
   for (const a of appointments) {
     const key = dayKeyOf(a.startAt);
@@ -47,7 +47,7 @@ export default function MonthView({
               type="button"
               data-day={day}
               onClick={() => onTapDay(day)}
-              aria-label={`${formatDay(day, 'EEEE d MMMM')}, ${list.length} appointments${blocked ? ', time off' : ''}`}
+              aria-label={`${formatDay(day, 'EEEE d MMMM')}, ${list.length} appointments${blocked ? t('o.timeOff') : ''}`}
               className={`flex min-h-[64px] flex-col items-center gap-1 border border-hud-border px-0.5 py-1.5 transition-colors hover:bg-hover md:min-h-[96px] ${
                 blocked ? 'blocked-pattern' : ''
               } ${inMonth ? '' : 'opacity-40'}`}
@@ -62,7 +62,7 @@ export default function MonthView({
               {list.length > 0 && (
                 <span className="flex flex-wrap items-center justify-center gap-0.5 px-1">
                   {list.slice(0, 4).map((a) => (
-                    <span key={a.id} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: colorOf.get(a.serviceId) ?? 'var(--brand)' }} />
+                    <span key={a.id} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: colorOf(a) }} />
                   ))}
                   {list.length > 4 && <span className="text-[10px] font-bold text-text-dimmed">+{list.length - 4}</span>}
                 </span>

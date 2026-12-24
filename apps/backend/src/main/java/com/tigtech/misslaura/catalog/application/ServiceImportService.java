@@ -42,9 +42,10 @@ public class ServiceImportService {
 
     public ServiceImportResult importServices(String filename, byte[] content) {
         ServiceImportPreview preview = preview(filename, content);
+        List<ServiceImportRow> rows = placeBlankOrders(preview.rows());
         List<ServiceImportResult.Created> created = new ArrayList<>();
         List<ServiceImportRow> skipped = new ArrayList<>();
-        for (ServiceImportRow row : preview.rows()) {
+        for (ServiceImportRow row : rows) {
             if (!row.valid()) {
                 skipped.add(row);
                 continue;
@@ -58,6 +59,30 @@ public class ServiceImportService {
             }
         }
         return new ServiceImportResult(List.copyOf(created), List.copyOf(skipped), preview.ignoredColumns());
+    }
+
+    /**
+     * A blank ordem goes after every service already in the catalog and after every explicit order in this file,
+     * so "empty = end of the list" stays true even when a later row sets a higher order.
+     */
+    private List<ServiceImportRow> placeBlankOrders(List<ServiceImportRow> rows) {
+        int floor = catalog.maxSortOrder();
+        for (ServiceImportRow row : rows) {
+            if (row.valid() && row.sortOrder() != null) {
+                floor = Math.max(floor, row.sortOrder());
+            }
+        }
+        int next = floor;
+        List<ServiceImportRow> placed = new ArrayList<>();
+        for (ServiceImportRow row : rows) {
+            if (row.valid() && row.sortOrder() == null) {
+                next++;
+                placed.add(row.withSortOrder(next));
+            } else {
+                placed.add(row);
+            }
+        }
+        return placed;
     }
 
     public byte[] template() {

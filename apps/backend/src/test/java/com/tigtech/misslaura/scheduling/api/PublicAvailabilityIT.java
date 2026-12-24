@@ -4,7 +4,7 @@ import com.tigtech.misslaura.catalog.application.CatalogService;
 import com.tigtech.misslaura.catalog.application.ServiceCommand;
 import com.tigtech.misslaura.scheduling.application.BusinessSettingsService;
 import com.tigtech.misslaura.scheduling.application.TimeBlockService;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.support.TestClockConfig;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(TestClockConfig.class)
+@Import({TestClockConfig.class, BookingFixture.class})
 @Transactional
 class PublicAvailabilityIT {
 
@@ -41,7 +41,7 @@ class PublicAvailabilityIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     TimeBlockService blocks;
     @Autowired
@@ -54,14 +54,14 @@ class PublicAvailabilityIT {
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)) {
             week.add(new WeeklyRange(day, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
     }
 
     @Test
     void returnsEveryDateWithItsSlotsAsUtcInstants() throws Exception {
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-04&to=2027-01-06"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-04&to=2027-01-06"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.serviceSlug").value("braids"))
+                .andExpect(jsonPath("$.linkSlug").value("braids"))
                 .andExpect(jsonPath("$.timeZone").value("Europe/Warsaw"))
                 .andExpect(jsonPath("$.durationMinutes").value(120))
                 // Monday 08:00 + 12 h notice: the first slot that day is 20:00, which is after closing, so none.
@@ -75,9 +75,9 @@ class PublicAvailabilityIT {
     @Test
     void aBlockedTimeRemovesTheSlotsItTouches() throws Exception {
         // 11:00-17:00 in Warsaw is blocked: only a 2 hour service that ends by 11:00 still fits, i.e. 09:00.
-        blocks.create(Instant.parse("2027-01-05T10:00:00Z"), Instant.parse("2027-01-05T16:00:00Z"), "Dentist");
+        blocks.create(Instant.parse("2027-01-05T10:00:00Z"), Instant.parse("2027-01-05T16:00:00Z"), "Dentist", null);
 
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-05"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-05&to=2027-01-05"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days['2027-01-05']", hasSize(1)))
                 .andExpect(jsonPath("$.days['2027-01-05'][0]").value("2027-01-05T08:00:00Z"));
@@ -85,17 +85,17 @@ class PublicAvailabilityIT {
 
     @Test
     void aDayWithoutWorkingHoursHasNoSlots() throws Exception {
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-07&to=2027-01-07"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-07&to=2027-01-07"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days['2027-01-07']").isEmpty());
     }
 
     @Test
     void daysBeyondTheMaximumAdvanceAreEmpty() throws Exception {
-        weeklyHours.replaceWeek(List.of(new WeeklyRange(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
+        fixture.openWeek(List.of(new WeeklyRange(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
 
         // 2027-01-04 + 60 days = 2027-03-05; the Monday after that is closed for booking.
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-03-01&to=2027-03-08"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-03-01&to=2027-03-08"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days['2027-03-01']", hasSize(25)))
                 .andExpect(jsonPath("$.days['2027-03-08']").isEmpty());
@@ -103,27 +103,27 @@ class PublicAvailabilityIT {
 
     @Test
     void rejectsMoreThan62DaysInOneCall() throws Exception {
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-01&to=2027-03-04"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-01&to=2027-03-04"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-01&to=2027-03-03"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-01&to=2027-03-03"))
                 .andExpect(status().isOk());
     }
 
     @Test
     void rejectsBadParameters() throws Exception {
-        mvc.perform(get("/api/public/availability?service=braids&from=2027-01-05&to=2027-01-04"))
+        mvc.perform(get("/api/public/availability?link=braids&from=2027-01-05&to=2027-01-04"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/public/availability?service=braids&from=nonsense&to=2027-01-04"))
+        mvc.perform(get("/api/public/availability?link=braids&from=nonsense&to=2027-01-04"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/public/availability?service=braids"))
+        mvc.perform(get("/api/public/availability?link=braids"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
     }
 
     @Test
     void anUnknownServiceIsNotFound() throws Exception {
-        mvc.perform(get("/api/public/availability?service=nope&from=2027-01-05&to=2027-01-05"))
+        mvc.perform(get("/api/public/availability?link=nope&from=2027-01-05&to=2027-01-05"))
                 .andExpect(status().isNotFound());
     }
 

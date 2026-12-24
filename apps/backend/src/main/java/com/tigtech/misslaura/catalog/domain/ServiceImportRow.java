@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * One spreadsheet row read as a service. Fields are null when the cell was missing or unreadable;
- * {@code errors} (Portuguese, shown in the import screen) is empty for a row that can be imported.
+ * {@code errors} (English; the panel translates them) is empty for a row that can be imported.
  */
 public record ServiceImportRow(
         int rowNumber,
@@ -21,6 +21,11 @@ public record ServiceImportRow(
         Integer sortOrder,
         List<String> errors
 ) {
+
+    public ServiceImportRow withSortOrder(int order) {
+        return new ServiceImportRow(rowNumber, name, slug, description, durationMinutes, priceCents, depositCents,
+                currency, color, active, order, errors);
+    }
 
     public boolean valid() {
         return errors.isEmpty();

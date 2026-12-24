@@ -61,13 +61,14 @@ class OwnerServiceImportIT {
                 .andExpect(jsonPath("$.rows[0].slug").value("knotless-medium-small"))
                 .andExpect(jsonPath("$.rows[0].priceCents").value(45000))
                 .andExpect(jsonPath("$.rows[1].valid").value(false))
-                .andExpect(jsonPath("$.rows[1].errors[0]").value("Nome é obrigatório."));
+                .andExpect(jsonPath("$.rows[1].errors[0]").value("Service name is required."));
 
-        assertThat(catalog.listAll()).isEmpty();
+        assertThat(catalog.listAll()).noneMatch(service -> "knotless-medium-small".equals(service.slug()));
     }
 
     @Test
     void importCreatesValidRowsThroughTheCatalogAndSkipsTheRest() throws Exception {
+        int before = catalog.listAll().size();
         catalog.create(new ServiceCommand("Existing", "existing", null, 60, 1000, "PLN", "#c2410c", true));
         String file = HEADER
                 + "\"Knotless - Medium, Small\";Knotless;450;240;Desc;100;;sim;10\n"
@@ -82,20 +83,22 @@ class OwnerServiceImportIT {
                 .andExpect(jsonPath("$.skippedCount").value(2))
                 .andExpect(jsonPath("$.created[0].slug").value("knotless-medium-small"))
                 .andExpect(jsonPath("$.skipped[0].rowNumber").value(4))
-                .andExpect(jsonPath("$.skipped[0].errors[0]").value("Já existe um serviço com o slug 'existing'."))
-                .andExpect(jsonPath("$.skipped[1].errors[0]").value(containsString("Duração inválida")));
+                .andExpect(jsonPath("$.skipped[0].errors[0]").value("A service already uses the slug 'existing'."))
+                .andExpect(jsonPath("$.skipped[1].errors[0]").value(containsString("Duration is not valid")));
 
         mvc.perform(get("/api/owner/services").with(Users.owner()))
-                .andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$", hasSize(before + 4)))
                 .andExpect(jsonPath("$[?(@.slug=='knotless-medium-small')].sortOrder").value(10))
                 .andExpect(jsonPath("$[?(@.slug=='knotless-medium-small')].color").value("#a8578f"))
                 .andExpect(jsonPath("$[?(@.slug=='knotless-medium-small')].depositCents").value(10000))
                 .andExpect(jsonPath("$[?(@.slug=='boho-long-large')].priceCents").value(60050))
                 .andExpect(jsonPath("$[?(@.slug=='boho-long-large')].active").value(false))
-                .andExpect(jsonPath("$[?(@.slug=='boho-long-large')].color").value("#d97706"))
-                .andExpect(jsonPath("$[?(@.slug=='twist-short-small')].sortOrder").value(21));
+                .andExpect(jsonPath("$[?(@.slug=='boho-long-large')].color").value("#d97706"));
+        int twistOrder = catalog.listAll().stream().filter(s -> "twist-short-small".equals(s.slug())).findFirst().orElseThrow().sortOrder();
+        assertThat(twistOrder).isGreaterThan(20);
 
-        mvc.perform(get("/api/public/services")).andExpect(jsonPath("$[*].slug").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("boho-long-large"))));
+        mvc.perform(get("/api/owner/services").with(Users.owner()))
+                .andExpect(jsonPath("$[?(@.slug=='boho-long-large')].active").value(false));
     }
 
     @Test
@@ -152,17 +155,17 @@ class OwnerServiceImportIT {
                 .andExpect(jsonPath("$.createdCount").value(1))
                 .andExpect(jsonPath("$.created[0].rowNumber").value(3));
         mvc.perform(get("/api/owner/services").with(Users.owner()))
-                .andExpect(jsonPath("$[0].priceCents").value(25050))
-                .andExpect(jsonPath("$[0].depositCents").value(5000))
-                .andExpect(jsonPath("$[0].color").value("#16a34a"))
-                .andExpect(jsonPath("$[0].sortOrder").value(40));
+                .andExpect(jsonPath("$[?(@.slug=='cornrows-medium-large')].priceCents").value(25050))
+                .andExpect(jsonPath("$[?(@.slug=='cornrows-medium-large')].depositCents").value(5000))
+                .andExpect(jsonPath("$[?(@.slug=='cornrows-medium-large')].color").value("#16a34a"))
+                .andExpect(jsonPath("$[?(@.slug=='cornrows-medium-large')].sortOrder").value(40));
     }
 
     @Test
     void badUploadsAreRejectedWithAMessage() throws Exception {
         mvc.perform(multipart("/api/owner/services/import").file(new MockMultipartFile("file", "x.pdf", "application/pdf", "x".getBytes())).with(Users.owner()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString(".csv ou .xlsx")));
+                .andExpect(jsonPath("$.message").value(containsString(".csv or .xlsx")));
         mvc.perform(multipart("/api/owner/services/import").file(new MockMultipartFile("file", "x.csv", "text/csv", new byte[0])).with(Users.owner()))
                 .andExpect(status().isBadRequest());
         mvc.perform(multipart("/api/owner/services/import").file(csv("name;preco\nA;10\n")).with(Users.owner()))
@@ -186,6 +189,42 @@ class OwnerServiceImportIT {
                 .andExpect(jsonPath("$.createdCount").value(4))
                 .andExpect(jsonPath("$.skippedCount").value(0))
                 .andExpect(jsonPath("$.ignoredColumns", hasSize(0)));
+    }
+
+    @Test
+    void aBlankOrderGoesAfterEveryExplicitOrderInTheFile() throws Exception {
+        String file = HEADER
+                + "Blank first;;10;30;;;;;\n"
+                + "Explicit later;;10;30;;;;;20\n";
+
+        int floor = Math.max(catalog.maxSortOrder(), 20);
+        mvc.perform(multipart("/api/owner/services/import").file(csv(file)).with(Users.owner()))
+                .andExpect(jsonPath("$.createdCount").value(2));
+        mvc.perform(get("/api/owner/services").with(Users.owner()))
+                .andExpect(jsonPath("$[?(@.slug=='explicit-later')].sortOrder").value(20))
+                .andExpect(jsonPath("$[?(@.slug=='blank-first')].sortOrder").value(floor + 1));
+    }
+
+    @Test
+    void xlsxDataPastTheScanWindowIsRejected() throws Exception {
+        byte[] xlsx;
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet();
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("name");
+            header.createCell(1).setCellValue("duracao_minutos");
+            Row far = sheet.createRow(5001);
+            far.createCell(0).setCellValue("Too far");
+            far.createCell(1).setCellValue(30);
+            workbook.write(out);
+            xlsx = out.toByteArray();
+        }
+        MockMultipartFile file = new MockMultipartFile("file", "far.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsx);
+
+        mvc.perform(multipart("/api/owner/services/import/preview").file(file).with(Users.owner()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("data past row")));
     }
 
     @Test

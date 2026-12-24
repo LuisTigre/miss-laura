@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * Columns (Portuguese names first, English and Polish aliases accepted): name, categoria, preco,
  * duracao_minutos, descricao, sinal, cor, ativo, ordem, and optionally slug and moeda.
  * The service rules (lengths, ranges, slug and color format) are the ones in {@link CatalogService};
- * the messages here are in Portuguese for the import screen.
+ * the messages are in English; the panel shows them in the chosen language.
  */
 final class ServiceImportMapper {
 
@@ -83,8 +83,8 @@ final class ServiceImportMapper {
             missing.add(DURACAO);
         }
         if (!missing.isEmpty()) {
-            throw ApplicationException.badRequest("Faltam colunas obrigatórias na primeira linha: " + String.join(", ", missing)
-                    + ". Descarregue o modelo para ver o formato.");
+            throw ApplicationException.badRequest("The first row is missing required columns: " + String.join(", ", missing)
+                    + ". Download the template to see the format.");
         }
 
         List<ServiceImportRow> rows = new ArrayList<>();
@@ -105,28 +105,28 @@ final class ServiceImportMapper {
 
         String name = cell(row, columns, NAME);
         if (name.isEmpty()) {
-            errors.add("Nome é obrigatório.");
+            errors.add("Service name is required.");
         } else if (name.length() > 120) {
-            errors.add("Nome tem mais de 120 caracteres.");
+            errors.add("Name is longer than 120 characters.");
         }
         String categoria = cell(row, columns, CATEGORIA);
 
         Integer duration = null;
         String durationText = cell(row, columns, DURACAO);
         if (durationText.isEmpty()) {
-            errors.add("Duração é obrigatória.");
+            errors.add("Duration is required.");
         } else {
             duration = parseMinutes(durationText);
             if (duration == null) {
-                errors.add("Duração inválida: '" + durationText + "'. Use minutos, por exemplo 90 ou 1h30.");
+                errors.add("Duration is not valid: '" + durationText + "'. Use minutes, for example 90 or 1h30.");
             } else if (duration < 1 || duration > 24 * 60) {
-                errors.add("Duração deve estar entre 1 e 1440 minutos.");
+                errors.add("Duration must be between 1 and 1440 minutes.");
                 duration = null;
             }
         }
 
-        Integer price = money(row, columns, PRECO, "Preço", errors);
-        Integer deposit = money(row, columns, SINAL, "Sinal", errors);
+        Integer price = money(row, columns, PRECO, "Price", errors);
+        Integer deposit = money(row, columns, SINAL, "Deposit", errors);
         if (price == null && cell(row, columns, PRECO).isEmpty()) {
             price = 0;
         }
@@ -134,7 +134,7 @@ final class ServiceImportMapper {
             deposit = 0;
         }
         if (price != null && deposit != null && deposit > price) {
-            errors.add("O sinal não pode ser maior que o preço.");
+            errors.add("The deposit cannot be higher than the price.");
         }
 
         String color = null;
@@ -144,7 +144,7 @@ final class ServiceImportMapper {
         } else if (colorText.matches("^#?[0-9a-fA-F]{6}$")) {
             color = (colorText.startsWith("#") ? colorText : "#" + colorText).toLowerCase(Locale.ROOT);
         } else {
-            errors.add("Cor inválida: '" + colorText + "'. Use o formato #RRGGBB, por exemplo #a8578f.");
+            errors.add("Color is not valid: '" + colorText + "'. Use #RRGGBB, for example #a8578f.");
         }
 
         Boolean active = true;
@@ -157,7 +157,7 @@ final class ServiceImportMapper {
                 active = false;
             } else {
                 active = null;
-                errors.add("Ativo inválido: '" + activeText + "'. Use sim ou não.");
+                errors.add("Active is not valid: '" + activeText + "'. Use yes or no.");
             }
         }
 
@@ -168,7 +168,7 @@ final class ServiceImportMapper {
             if (m.matches() && m.group(1).length() <= 9) {
                 sortOrder = Integer.parseInt(m.group(1));
             } else {
-                errors.add("Ordem inválida: '" + orderText + "'. Use um número inteiro, por exemplo 10.");
+                errors.add("Order is not valid: '" + orderText + "'. Use a whole number, for example 10.");
             }
         }
 
@@ -178,7 +178,7 @@ final class ServiceImportMapper {
             if (currencyText.matches("^[A-Za-z]{3}$")) {
                 currency = currencyText.toUpperCase(Locale.ROOT);
             } else {
-                errors.add("Moeda inválida: '" + currencyText + "'. Use um código de 3 letras, por exemplo PLN.");
+                errors.add("Currency is not valid: '" + currencyText + "'. Use a 3-letter code, for example PLN.");
             }
         }
 
@@ -189,18 +189,18 @@ final class ServiceImportMapper {
                 try {
                     slug = CatalogService.slugify(name);
                 } catch (ApplicationException e) {
-                    errors.add("Não foi possível gerar o slug a partir do nome; preencha a coluna slug.");
+                    errors.add("Could not make a link name from the service name; fill in the slug column.");
                 }
             }
         } else if (!CatalogService.SLUG.matcher(slug).matches() || slug.length() > 80) {
-            errors.add("Slug inválido: '" + slug + "'. Use letras minúsculas, números e hífenes (máx. 80).");
+            errors.add("Slug is not valid: '" + slug + "'. Use lowercase letters, digits and hyphens (80 at most).");
             slug = null;
         }
         if (slug != null) {
             if (existingSlugs.contains(slug)) {
-                errors.add("Já existe um serviço com o slug '" + slug + "'.");
+                errors.add("A service already uses the slug '" + slug + "'.");
             } else if (claimedSlugs.containsKey(slug)) {
-                errors.add("Slug '" + slug + "' repetido na planilha (já usado na linha " + claimedSlugs.get(slug) + ").");
+                errors.add("Slug '" + slug + "' is repeated in the file (already used on row " + claimedSlugs.get(slug) + ").");
             }
         }
 
@@ -225,15 +225,15 @@ final class ServiceImportMapper {
         }
         BigDecimal cents = parseCents(text);
         if (cents == null) {
-            errors.add(label + " inválido: '" + text + "'.");
+            errors.add(label + " is not valid: '" + text + "'.");
             return null;
         }
         if (cents.signum() < 0) {
-            errors.add(label + " não pode ser negativo.");
+            errors.add(label + " cannot be negative.");
             return null;
         }
         if (cents.compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
-            errors.add(label + " é demasiado alto.");
+            errors.add(label + " is too high.");
             return null;
         }
         return cents.intValueExact();

@@ -4,6 +4,10 @@ import com.tigtech.misslaura.catalog.domain.ServiceView;
 import com.tigtech.misslaura.catalog.infrastructure.ServiceEntity;
 import com.tigtech.misslaura.catalog.infrastructure.ServiceRepository;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
+import com.tigtech.misslaura.shared.storage.ImageStore;
+import com.tigtech.misslaura.shared.tenancy.TenantContext;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,15 +27,15 @@ public class CatalogService {
     static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
     static final String DEFAULT_COLOR = "#c2410c";
 
+    /** A small gallery: enough for a few examples of how the service looks. */
+    public static final int MAX_PHOTOS = 6;
+
     private final ServiceRepository services;
+    private final ImageStore images;
 
-    public CatalogService(ServiceRepository services) {
+    public CatalogService(ServiceRepository services, ImageStore images) {
         this.services = services;
-    }
-
-    @Transactional(readOnly = true)
-    public List<ServiceView> listActive() {
-        return services.findByActiveTrueOrderBySortOrderAscNameAsc().stream().map(ServiceEntity::toView).toList();
+        this.images = images;
     }
 
     @Transactional(readOnly = true)
@@ -40,13 +44,8 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ServiceView> findActiveBySlug(String slug) {
-        return services.findBySlugAndActiveTrue(slug).map(ServiceEntity::toView);
-    }
-
-    @Transactional(readOnly = true)
     public Optional<ServiceView> findById(UUID id) {
-        return services.findById(id).map(ServiceEntity::toView);
+        return id == null ? Optional.empty() : services.findById(id).map(ServiceEntity::toView);
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +56,11 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public Set<String> allSlugs() {
         return new HashSet<>(services.findAllSlugs());
+    }
+
+    @Transactional(readOnly = true)
+    public int maxSortOrder() {
+        return services.maxSortOrder();
     }
 
     @Transactional
@@ -140,10 +144,47 @@ public class CatalogService {
         entity.setDepositCents(command.depositCents());
         entity.setCurrency(currency);
         entity.setColor(color);
+        entity.setSchedulingMode(command.schedulingMode());
         entity.setActive(command.active());
+        if (command.photoUrls() != null) {
+            setPhotos(entity, command.photoUrls());
+        }
     }
 
-    static String slugify(String name) {
+    /** Only images uploaded for this business, each once; the ones taken out are removed from storage after the save. */
+    private void setPhotos(ServiceEntity entity, List<String> requested) {
+        UUID tenant = TenantContext.business().orElse(null);
+        List<String> photos = requested.stream().filter(u -> u != null && !u.isBlank()).map(String::trim).distinct().toList();
+        if (photos.size() > MAX_PHOTOS) {
+            throw ApplicationException.badRequest("A service can have up to " + MAX_PHOTOS + " photos.");
+        }
+        for (String url : photos) {
+            if (!images.owns(tenant, url)) {
+                throw ApplicationException.badRequest("Upload the photos here first.");
+            }
+        }
+        List<String> removed = entity.getPhotoUrls() == null ? List.of()
+                : java.util.Arrays.stream(entity.getPhotoUrls()).filter(u -> !photos.contains(u)).toList();
+        entity.setPhotoUrls(photos.toArray(String[]::new));
+        if (!removed.isEmpty() && tenant != null) {
+            afterCommit(() -> removed.forEach(url -> images.delete(tenant, url)));
+        }
+    }
+
+    private static void afterCommit(Runnable work) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            work.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                work.run();
+            }
+        });
+    }
+
+    public static String slugify(String name) {
         String ascii = Normalizer.normalize(name.replace('ł', 'l').replace('Ł', 'L'), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
         String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");

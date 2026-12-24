@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabaseConfigured } from '../../lib/supabase';
+import { t } from '../../i18n';
+import LanguageSwitcher from '../ui/LanguageSwitcher';
 
 const inputClass =
   'w-full bg-main-bg/60 border border-hud-border rounded-xl px-4 py-3 text-text-main focus:outline-none focus:border-brand/60 transition-colors placeholder:text-text-dimmed';
@@ -32,19 +34,19 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
     const { error: authError } = await login(email, password);
     setBusy(false);
     if (authError) {
-      setError(authError.message.includes('Invalid login credentials') ? 'Invalid email or password.' : authError.message);
+      setError(authError.message.includes('Invalid login credentials') ? t('o.invalidEmailOrPassword') : authError.message);
     }
   };
 
   const handleReset = async () => {
     setError(null);
     if (!email) {
-      setError('Enter your email first.');
+      setError(t('o.enterYourEmailFirst'));
       return;
     }
     const { error: authError } = await sendPasswordReset(email);
     if (authError) setError(authError.message);
-    else setNotice('Check your inbox for a reset link.');
+    else setNotice(t('o.checkYourInboxForA'));
   };
 
   const handleGoogle = async () => {
@@ -54,13 +56,16 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-main-bg px-6 text-text-main">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-main-bg px-6 text-text-main">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-[400px] text-center">
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand/20">
           <span className="material-symbols-outlined text-[34px] text-brand">calendar_month</span>
         </div>
         <h1 className="font-display text-3xl font-extrabold tracking-tight">Miss Laura</h1>
-        <p className="mt-2 mb-8 text-text-dimmed">Sign in to manage your bookings.</p>
+        <p className="mt-2 mb-8 text-text-dimmed">{t('o.signInToManageYour')}</p>
 
         {!supabaseConfigured && (
           <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-400">
@@ -75,7 +80,7 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
               <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="name@example.com" />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-[2px] text-text-dimmed">Password</span>
+              <span className="text-[11px] font-bold uppercase tracking-[2px] text-text-dimmed">{t('o.password')}</span>
               <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} placeholder="••••••••" />
             </label>
 
@@ -83,21 +88,21 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
             {notice && <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-400">{notice}</div>}
 
             <button type="submit" disabled={busy} className="w-full rounded-xl bg-brand py-3 font-bold text-on-brand transition-opacity disabled:opacity-50">
-              {busy ? 'Signing in…' : 'Sign In'}
+              {busy ? t('o.signingIn') : t('o.signIn')}
             </button>
           </form>
 
           <div className="my-4 flex items-center gap-3">
             <div className="h-px flex-1 bg-hud-border" />
-            <span className="text-[10px] font-bold uppercase tracking-[3px] text-text-dimmed">or</span>
+            <span className="text-[10px] font-bold uppercase tracking-[3px] text-text-dimmed">{t('account.or')}</span>
             <div className="h-px flex-1 bg-hud-border" />
           </div>
 
           <button onClick={handleGoogle} className="w-full rounded-xl border border-hud-border py-3 font-semibold hover:bg-hover">
-            Continue with Google
+            {t('o.continueWithGoogle')}
           </button>
           <button onClick={handleReset} className="mt-4 w-full text-xs font-semibold text-text-dimmed hover:text-text-main">
-            Forgot your password?
+            {t('o.forgotYourPassword')}
           </button>
         </div>
       </div>

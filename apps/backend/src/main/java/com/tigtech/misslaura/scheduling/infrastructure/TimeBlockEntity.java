@@ -1,5 +1,7 @@
 package com.tigtech.misslaura.scheduling.infrastructure;
 
+import org.hibernate.annotations.TenantId;
+
 import com.tigtech.misslaura.scheduling.domain.TimeBlockView;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -22,6 +24,11 @@ import java.util.UUID;
 @NoArgsConstructor
 public class TimeBlockEntity {
 
+    /** The business this row belongs to; Hibernate sets it on insert and scopes every query by it. */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -35,6 +42,10 @@ public class TimeBlockEntity {
     @Column(length = 200)
     private String reason;
 
+    /** Null: the whole business is closed. Set: only that calendar is off. */
+    @Column(name = "calendar_id")
+    private UUID calendarId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -46,6 +57,6 @@ public class TimeBlockEntity {
     }
 
     public TimeBlockView toView() {
-        return new TimeBlockView(id, startAt, endAt, reason);
+        return new TimeBlockView(id, startAt, endAt, reason, calendarId);
     }
 }

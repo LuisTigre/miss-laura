@@ -2,9 +2,9 @@ package com.tigtech.misslaura.notifications.application;
 
 import com.tigtech.misslaura.booking.application.AppointmentManagementService;
 import com.tigtech.misslaura.booking.domain.AppointmentSource;
+import com.tigtech.misslaura.booking.domain.StoredAnswer;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
-import com.tigtech.misslaura.notifications.domain.CalendarGateway;
 import com.tigtech.misslaura.notifications.domain.DeliveryException;
 import com.tigtech.misslaura.notifications.domain.NotificationKind;
 import com.tigtech.misslaura.notifications.domain.NotificationPolicy;
@@ -14,6 +14,7 @@ import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
+import com.tigtech.misslaura.shared.events.BookingContent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,21 +31,22 @@ public class CalendarSyncService {
     private static final List<NotificationKind> KINDS = List.of(NotificationKind.CALENDAR_UPSERT, NotificationKind.CALENDAR_DELETE);
     private static final Duration SYNC_AHEAD = Duration.ofDays(365);
 
+    /** {@code serviceAccountEmail} is set only while the server's shared calendar is the one in use. */
     public record Connection(boolean configured, String calendarId, String serviceAccountEmail) {
     }
 
     public record CheckResult(boolean ok, String message) {
     }
 
-    private final CalendarGateway gateway;
+    private final CalendarGateways gateways;
     private final NotificationRepository notifications;
     private final NotificationSettingsService settingsService;
     private final AppointmentManagementService appointments;
     private final Clock clock;
 
-    public CalendarSyncService(CalendarGateway gateway, NotificationRepository notifications, NotificationSettingsService settingsService,
+    public CalendarSyncService(CalendarGateways gateways, NotificationRepository notifications, NotificationSettingsService settingsService,
                                AppointmentManagementService appointments, Clock clock) {
-        this.gateway = gateway;
+        this.gateways = gateways;
         this.notifications = notifications;
         this.settingsService = settingsService;
         this.appointments = appointments;
@@ -52,16 +54,20 @@ public class CalendarSyncService {
     }
 
     public Connection connection() {
-        return new Connection(gateway.configured(), gateway.calendarId(), gateway.serviceAccountEmail());
+        if (gateways.usingServerCalendar()) {
+            return new Connection(true, gateways.serverCalendar().calendarId(), gateways.serverCalendar().serviceAccountEmail());
+        }
+        return gateways.current().map(g -> new Connection(true, g.calendarId(), null)).orElse(new Connection(false, null, null));
     }
 
     /** Reads the calendar once to show that sharing and credentials are right. */
     public CheckResult check() {
-        if (!gateway.configured()) {
-            return new CheckResult(false, "Google Calendar is not set up on the server yet.");
+        var gateway = gateways.current();
+        if (gateway.isEmpty()) {
+            return new CheckResult(false, "Google Calendar is not connected yet.");
         }
         try {
-            return new CheckResult(true, "Connected to \"" + gateway.check() + "\".");
+            return new CheckResult(true, "Connected to \"" + gateway.get().check() + "\".");
         } catch (DeliveryException e) {
             return new CheckResult(false, e.getMessage());
         }
@@ -108,6 +114,14 @@ public class CalendarSyncService {
 
     private static AppointmentSnapshot snapshot(AppointmentView a) {
         return new AppointmentSnapshot(a.id(), a.serviceName(), a.startAt(), a.endAt(), a.priceCents(), a.depositCents(), a.paidCents(), "PLN",
-                a.clientName(), a.clientPhone(), a.clientEmail(), a.clientNotes(), a.cancelToken(), a.source() == AppointmentSource.OWNER);
+                a.clientName(), a.clientPhone(), a.clientEmail(), a.clientNotes(), a.cancelToken(), a.source() == AppointmentSource.OWNER,
+                new BookingContent(null, true, a.agreedPriceCents(), a.paymentMode() == null ? null : a.paymentMode().name(), null,
+                        answersSummary(a), null, null, false, false));
+    }
+
+    private static String answersSummary(AppointmentView a) {
+        String summary = a.answers().values().stream().sorted(java.util.Comparator.comparingInt(StoredAnswer::order))
+                .map(x -> x.label() + ": " + x.text()).collect(java.util.stream.Collectors.joining("\n"));
+        return summary.isBlank() ? null : summary;
     }
 }

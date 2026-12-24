@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import RoundAction from './RoundAction';
 import { sheetZ } from './sheetStack';
+import { t } from '../../i18n';
 
 let openSheets = 0;
 function useScrollLock() {
@@ -53,7 +54,7 @@ export default function StackSheet({ level = 0, title, subtitle, actions, onClos
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {actions}
-          <RoundAction label="Close" onClick={onClose}>
+          <RoundAction label={t('common.close')} onClick={onClose}>
             <span className="material-symbols-outlined text-[16px] leading-none">close</span>
           </RoundAction>
         </div>

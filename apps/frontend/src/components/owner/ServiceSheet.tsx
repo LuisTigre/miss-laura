@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { createService, updateService } from '../../api/owner';
+import { createService, getProfile, updateService } from '../../api/owner';
+import { useAsync } from '../../hooks/useAsync';
+import ServicePhotosField from './ServicePhotosField';
 import type { OwnerService } from '../../api/types';
-import { bookingLink } from '../../lib/links';
-import { centsFromInput, inputFromCents } from '../../lib/money';
+import { centsFromInput, formatMoney, inputFromCents } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
-import CopyButton from '../ui/CopyButton';
+import SectionLabel from '../ui/SectionLabel';
 import Field from '../ui/Field';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
+import { t } from '../../i18n';
 
 const COLORS = ['#a8578f', '#d8a0c8', '#e11d48', '#c2410c', '#d97706', '#16a34a', '#0891b2', '#2563eb', '#7c3aed'];
 const DURATIONS = [30, 60, 90, 120, 180, 240];
@@ -23,8 +25,10 @@ export default function ServiceSheet({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const profile = useAsync(getProfile, 'owner-profile');
   const [name, setName] = useState(service?.name ?? '');
   const [description, setDescription] = useState(service?.description ?? '');
+  const [photos, setPhotos] = useState<string[]>(service?.photoUrls ?? []);
   const [duration, setDuration] = useState(String(service?.durationMinutes ?? 120));
   const [price, setPrice] = useState(service ? inputFromCents(service.priceCents) : '');
   const [deposit, setDeposit] = useState(service && service.depositCents > 0 ? inputFromCents(service.depositCents) : '');
@@ -33,11 +37,14 @@ export default function ServiceSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // A new service takes the business's default currency; an existing one keeps its own.
+  const currency = service?.currency ?? profile.data?.defaultCurrency ?? 'PLN';
+
   const save = async () => {
     const minutes = Number(duration);
-    if (!name.trim()) return setError('Please give the service a name.');
-    if (!Number.isInteger(minutes) || minutes < 5) return setError('Duration must be at least 5 minutes.');
-    if (centsFromInput(deposit || '0') > centsFromInput(price || '0')) return setError('The deposit cannot be higher than the price.');
+    if (!name.trim()) return setError(t('o.pleaseGiveTheServiceA'));
+    if (!Number.isInteger(minutes) || minutes < 5) return setError(t('o.durationMustBeAtLeast'));
+    if (centsFromInput(deposit || '0') > centsFromInput(price || '0')) return setError(t('o.theDepositCannotBeHigher'));
     setBusy(true);
     setError(null);
     try {
@@ -48,9 +55,11 @@ export default function ServiceSheet({
         durationMinutes: minutes,
         priceCents: centsFromInput(price || '0'),
         depositCents: centsFromInput(deposit || '0'),
-        currency: service?.currency ?? 'PLN',
+        currency,
         color,
         active,
+        schedulingMode: 'FIXED_SLOTS' as const,
+        photoUrls: photos,
       };
       if (service) await updateService(service.id, input);
       else await createService(input);
@@ -62,19 +71,20 @@ export default function ServiceSheet({
   };
 
   return (
-    <StackSheet title={service ? 'Edit service' : 'New service'} subtitle={service?.name} onClose={onClose}>
+    <StackSheet title={service ? t('o.editService') : t('o.newService')} subtitle={service?.name} onClose={onClose}>
       <div className="space-y-4 px-4 pt-4">
-        <Field label="Name">
+        <Field label={t('o.name')}>
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus={!service} />
         </Field>
-        <Field label="Description (shown to clients)">
+        <Field label={t('o.descriptionShownToClients')}>
           <textarea className={`${inputClass} min-h-20 resize-none`} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
+        <ServicePhotosField photos={photos} onChange={setPhotos} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Duration (minutes)">
+          <Field label={t('o.durationMinutes')}>
             <input className={inputClass} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value.replace(/\D/g, ''))} />
           </Field>
-          <Field label="Price (PLN)">
+          <Field label={t('o.priceCurrency', { currency })}>
             <input className={inputClass} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" />
           </Field>
         </div>
@@ -93,18 +103,18 @@ export default function ServiceSheet({
           ))}
         </div>
 
-        <Field label="Deposit (PLN)" hint="Clients pay this when they book, to hold their time. Leave empty for no deposit.">
+        <Field label={t('o.depositCurrency', { currency })} hint={t('o.clientsPayThisWhenThey')}>
           <input className={inputClass} inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0" />
         </Field>
 
         <div>
-          <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">Color on the calendar</span>
+          <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">{t('o.colorOnTheCalendar')}</span>
           <div className="flex flex-wrap gap-2.5">
             {COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
-                aria-label={`Color ${c}`}
+                aria-label={t('o.colorC', { c })}
                 aria-pressed={c === color}
                 onClick={() => setColor(c)}
                 className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-[var(--bg-elevated)] ${c === color ? 'ring-2 ring-text-main' : ''}`}
@@ -116,16 +126,30 @@ export default function ServiceSheet({
 
         <div className="flex items-center justify-between rounded-xl border border-hud-border bg-sunken px-3.5 py-3">
           <div>
-            <div className="text-[14px] font-semibold">Bookable online</div>
-            <div className="text-[12px] text-text-dimmed">Turn off to hide it from clients</div>
+            <div className="text-[14px] font-semibold">{t('o.bookableOnline')}</div>
+            <div className="text-[12px] text-text-dimmed">{t('o.turnOffToHideIt')}</div>
           </div>
-          <Toggle checked={active} onChange={setActive} label="Bookable online" />
+          <Toggle checked={active} onChange={setActive} label={t('o.bookableOnline')} />
         </div>
 
         {service && (
-          <div className="flex items-center justify-between gap-3 text-[12px] text-text-dimmed">
-            <span className="min-w-0 truncate">{bookingLink(service.slug)}</span>
-            <CopyButton text={bookingLink(service.slug)} label="Copy booking link" />
+          <div>
+            <SectionLabel className="mb-2">{t('o.offeredInGroups')}</SectionLabel>
+            {service.usedBy.length === 0 ? (
+              <p className="text-[13px] text-text-dimmed">{t('o.noGroupOffersThisService')}</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {service.usedBy.map((g) => (
+                  <li key={g.groupId} className="flex items-center justify-between gap-2 text-[14px]">
+                    <span className="font-semibold">{g.groupName}</span>
+                    <span className="text-text-dimmed">
+                      {formatMoney(g.priceCents, service.currency)}
+                      {g.priceOverridden && t('o.groupPrice')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
@@ -135,7 +159,7 @@ export default function ServiceSheet({
           </p>
         )}
         <Button block disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save service'}
+          {busy ? t('o.saving') : t('o.saveService')}
         </Button>
       </div>
     </StackSheet>

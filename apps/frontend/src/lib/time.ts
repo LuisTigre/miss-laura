@@ -1,19 +1,64 @@
 import { TZDate, tz } from '@date-fns/tz';
 import { format } from 'date-fns';
+import { currentLang, dateLocale } from '../i18n';
 
-/** The business works in Poland time, whatever the visitor's device says. */
-export const BUSINESS_TZ = 'Europe/Warsaw';
+/** Until the business is known: Miss Laura's zone, the first business. */
+export const DEFAULT_TZ = 'Europe/Warsaw';
 
-const inBusiness = tz(BUSINESS_TZ);
+/**
+ * The business's time zone: every time on screen is shown in it, whatever the visitor's device says.
+ * Set from the business once it is loaded (public pages and the owner's panel).
+ */
+let businessZone = DEFAULT_TZ;
+
+export function businessTimeZone(): string {
+  return businessZone;
+}
+
+export function setBusinessTimeZone(zone: string | null | undefined): void {
+  if (zone && zone !== businessZone && isTimeZone(zone)) businessZone = zone;
+}
+
+export function isTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The zones the browser knows, for the settings picker. */
+export function timeZones(): string[] {
+  const all = (Intl as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
+  return all.length ? all : [DEFAULT_TZ, 'Europe/London', 'Europe/Lisbon', 'Europe/Berlin', 'Africa/Luanda', 'America/Sao_Paulo'];
+}
+
+/** "Europe/Warsaw" -> "Warsaw", for short notes such as "Times are Warsaw time". */
+export function zoneCity(zone: string = businessZone): string {
+  return (zone.split('/').pop() ?? zone).replace(/_/g, ' ');
+}
 
 /** A calendar day in the business time zone, "yyyy-MM-dd". */
 export type DayKey = string;
 
-export function formatIn(value: Date | string | number, pattern: string, zone: string = BUSINESS_TZ): string {
-  return format(new Date(value), pattern, { in: tz(zone) });
+/**
+ * Patterns are written the English way ("d MMMM yyyy"); Portuguese puts "de" between day, month and year
+ * ("5 de janeiro de 2027"). Polish needs nothing: the locale already uses the right case of the month.
+ */
+function localized(pattern: string): string {
+  if (currentLang() !== 'pt') return pattern;
+  return pattern
+    .replace(/d MMMM/g, "d 'de' MMMM")
+    .replace(/MMMM yyyy/g, "MMMM 'de' yyyy")
+    .replace(/LLLL yyyy/g, "LLLL 'de' yyyy");
 }
 
-export function dayKeyOf(value: Date | string | number, zone: string = BUSINESS_TZ): DayKey {
+export function formatIn(value: Date | string | number, pattern: string, zone: string = businessZone): string {
+  return format(new Date(value), localized(pattern), { in: tz(zone), locale: dateLocale() });
+}
+
+export function dayKeyOf(value: Date | string | number, zone: string = businessZone): DayKey {
   return formatIn(value, 'yyyy-MM-dd', zone);
 }
 
@@ -30,7 +75,7 @@ function parts(day: DayKey): [number, number, number] {
 export function instantAt(day: DayKey, time: string): string {
   const [y, m, d] = parts(day);
   const [h, min] = time.split(':').map(Number);
-  return new Date(new TZDate(y, m - 1, d, h, min, 0, BUSINESS_TZ).getTime()).toISOString();
+  return new Date(new TZDate(y, m - 1, d, h, min, 0, businessZone).getTime()).toISOString();
 }
 
 export function dayStart(day: DayKey): string {
@@ -88,7 +133,7 @@ export function monthGrid(day: DayKey): DayKey[] {
 }
 
 export function minutesOfDay(value: string | number | Date): number {
-  const d = new TZDate(new Date(value).getTime(), BUSINESS_TZ);
+  const d = new TZDate(new Date(value).getTime(), businessZone);
   return d.getHours() * 60 + d.getMinutes();
 }
 
@@ -99,7 +144,7 @@ function dayAsDate(day: DayKey): Date {
 }
 
 export function formatDay(day: DayKey, pattern: string): string {
-  return format(dayAsDate(day), pattern, { in: tz('UTC') });
+  return format(dayAsDate(day), localized(pattern), { in: tz('UTC'), locale: dateLocale() });
 }
 
 export function formatTime(value: string | number | Date): string {
@@ -115,13 +160,13 @@ export function formatDateShort(value: string | number | Date): string {
 }
 
 export function visitorZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || BUSINESS_TZ;
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || businessZone;
 }
 
 /** True when the visitor's device is on a different clock than the business. */
 export function visitorZoneDiffers(at: Date = new Date()): boolean {
   const zone = visitorZone();
-  return zone !== BUSINESS_TZ && formatIn(at, 'xxx', zone) !== formatIn(at, 'xxx');
+  return zone !== businessZone && formatIn(at, 'xxx', zone) !== formatIn(at, 'xxx');
 }
 
 /** "09:30" -> minutes since midnight. */
@@ -154,4 +199,3 @@ export function sameInstant(a: string, b: string): boolean {
   return new Date(a).getTime() === new Date(b).getTime();
 }
 
-export { inBusiness };

@@ -6,6 +6,7 @@ import { describeBlock } from '../../lib/blocks';
 import { confirmDialog } from '../Shared/confirmDialog';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
+import { t } from '../../i18n';
 
 export default function TimeBlockSheet({
   block,
@@ -23,10 +24,10 @@ export default function TimeBlockSheet({
 
   const remove = async () => {
     const ok = await confirmDialog({
-      title: 'Remove this time off?',
-      message: 'Clients will be able to book this time again.',
-      confirmLabel: 'Remove',
-      cancelLabel: 'Keep it',
+      title: t('o.removeThisTimeOff'),
+      message: t('o.clientsWillBeAbleTo'),
+      confirmLabel: t('o.remove'),
+      cancelLabel: t('o.keepIt'),
     });
     if (!ok) return;
     setBusy(true);
@@ -40,7 +41,7 @@ export default function TimeBlockSheet({
   };
 
   return (
-    <StackSheet level={level} title="Time off" subtitle={block.reason || undefined} onClose={onClose}>
+    <StackSheet level={level} title={t('o.timeOff2')} subtitle={block.reason || undefined} onClose={onClose}>
       <div className="space-y-4 px-4 pt-4">
         <div className="flex items-start gap-3">
           <span className="material-symbols-outlined mt-0.5 text-[20px] text-brand">event_busy</span>
@@ -52,7 +53,7 @@ export default function TimeBlockSheet({
           </p>
         )}
         <Button variant="danger" block disabled={busy} onClick={remove}>
-          Remove time off
+          {t('o.removeTimeOff')}
         </Button>
       </div>
     </StackSheet>

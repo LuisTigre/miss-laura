@@ -1,12 +1,13 @@
 import type { AppointmentStatus } from '../api/types';
+import { lazy } from '../i18n';
 
-export const STATUS_LABEL: Record<AppointmentStatus, string> = {
-  AWAITING_PAYMENT: 'Awaiting deposit',
-  CONFIRMED: 'Confirmed',
-  CANCELLED: 'Cancelled',
-  COMPLETED: 'Completed',
-  NO_SHOW: 'No-show',
-};
+export const STATUS_LABEL: Record<AppointmentStatus, string> = lazy({
+  AWAITING_PAYMENT: 'o.awaitingDeposit',
+  CONFIRMED: 'o.confirmed',
+  CANCELLED: 'o.cancelled',
+  COMPLETED: 'o.completed',
+  NO_SHOW: 'o.noShow',
+});
 
 /** Pill colors, all from theme variables. */
 export const STATUS_CLASS: Record<AppointmentStatus, string> = {

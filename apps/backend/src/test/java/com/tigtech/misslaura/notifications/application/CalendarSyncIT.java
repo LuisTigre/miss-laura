@@ -1,6 +1,7 @@
 package com.tigtech.misslaura.notifications.application;
 
 import com.tigtech.misslaura.booking.application.AppointmentManagementService;
+import com.tigtech.misslaura.booking.application.AppointmentServicesService;
 import com.tigtech.misslaura.booking.application.OwnerBookingCommand;
 import com.tigtech.misslaura.booking.domain.AppointmentStatus;
 import com.tigtech.misslaura.booking.domain.AppointmentView;
@@ -15,7 +16,7 @@ import com.tigtech.misslaura.notifications.infrastructure.CalendarEventRepositor
 import com.tigtech.misslaura.notifications.infrastructure.NotificationEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationRepository;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationStatus;
-import com.tigtech.misslaura.scheduling.application.WeeklyHoursService;
+import com.tigtech.misslaura.support.BookingFixture;
 import com.tigtech.misslaura.scheduling.domain.WeeklyRange;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
 import com.tigtech.misslaura.support.MutableClock;
@@ -40,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** "Now" is Monday 2027-01-04 08:00 Warsaw. */
 @SpringBootTest
 @ActiveProfiles("test")
-@Import({TestClockConfig.class, NotificationTestConfig.class})
+@Import({TestClockConfig.class, NotificationTestConfig.class, BookingFixture.class})
 @Transactional
 class CalendarSyncIT {
 
@@ -50,9 +51,11 @@ class CalendarSyncIT {
     @Autowired
     CatalogService catalog;
     @Autowired
-    WeeklyHoursService weeklyHours;
+    BookingFixture fixture;
     @Autowired
     AppointmentManagementService management;
+    @Autowired
+    AppointmentServicesService servicesDone;
     @Autowired
     NotificationRepository notifications;
     @Autowired
@@ -81,7 +84,7 @@ class CalendarSyncIT {
         for (DayOfWeek day : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)) {
             week.add(new WeeklyRange(day, LocalTime.of(9, 0), LocalTime.of(17, 0)));
         }
-        weeklyHours.replaceWeek(week);
+        fixture.openWeek(week);
         syncOn(true);
     }
 
@@ -138,6 +141,26 @@ class CalendarSyncIT {
     }
 
     @Test
+    void changingTheDurationUpdatesTheSameEventEndTime() {
+        AppointmentView booked = book(TUESDAY_9);
+        dispatcher.dispatchDue();
+        String eventId = mappings.findById(booked.id()).orElseThrow().getEventId();
+        assertThat(calendar.events.get(eventId).endAt()).isEqualTo(booked.endAt());
+
+        ServiceView longer = catalog.create(new ServiceCommand("Long braids", "long-braids", null, 180, 40000, "PLN", "#c2410c", true));
+        fixture.syncServices(fixture.group());
+        servicesDone.attach(booked.id(), longer.id(), null);
+        AppointmentView resized = servicesDone.applyLength(booked.id());
+        dispatcher.dispatchDue();
+
+        assertThat(resized.endAt()).isEqualTo(resized.startAt().plusSeconds(180 * 60));
+        assertThat(calendar.events).hasSize(1);
+        assertThat(calendar.events.get(eventId).startAt()).isEqualTo(booked.startAt());
+        assertThat(calendar.events.get(eventId).endAt()).isEqualTo(resized.endAt());
+        assertThat(calendar.calls).containsExactly("create " + eventId, "update " + eventId);
+    }
+
+    @Test
     void cancellingRemovesTheEventAndForgetsIt() {
         AppointmentView booked = book(TUESDAY_9);
         dispatcher.dispatchDue();
@@ -182,7 +205,7 @@ class CalendarSyncIT {
 
         NotificationEntity upsert = queued(NotificationKind.CALENDAR_UPSERT).get(0);
         assertThat(upsert.getStatus()).isEqualTo(NotificationStatus.SKIPPED);
-        assertThat(upsert.getLastError()).contains("GOOGLE_SERVICE_ACCOUNT_JSON");
+        assertThat(upsert.getLastError()).contains("Google Calendar is not connected");
 
         calendar.configured = true;
         assertThat(logService.retry(upsert.getId()).getStatus()).isEqualTo(NotificationStatus.SENT);

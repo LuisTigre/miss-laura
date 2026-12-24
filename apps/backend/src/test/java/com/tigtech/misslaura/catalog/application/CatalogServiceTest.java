@@ -66,14 +66,13 @@ class CatalogServiceTest {
     }
 
     @Test
-    void deactivatingHidesTheServiceFromThePublicListButKeepsIt() {
+    void deactivatingKeepsTheService() {
         var service = catalog.create(command("Hidden soon", "hidden-soon"));
 
         catalog.deactivate(service.id());
 
-        assertThat(catalog.listActive()).isEmpty();
         assertThat(catalog.listAll()).hasSize(1);
-        assertThat(catalog.findActiveBySlug("hidden-soon")).isEmpty();
+        assertThat(catalog.get(service.id()).active()).isFalse();
     }
 
     @Test

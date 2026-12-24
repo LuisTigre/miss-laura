@@ -1,4 +1,5 @@
 import Button from './Button';
+import { t } from '../../i18n';
 
 /** A friendly error with an optional retry. */
 export default function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
@@ -7,7 +8,7 @@ export default function ErrorNotice({ message, onRetry }: { message: string; onR
       <p className="font-semibold text-danger">{message}</p>
       {onRetry && (
         <Button variant="soft" small className="mt-3" onClick={onRetry}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       )}
     </div>

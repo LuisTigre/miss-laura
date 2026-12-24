@@ -22,8 +22,11 @@ public class DatabaseUrlPostProcessor implements EnvironmentPostProcessor, org.s
         if (isTestProfile(environment)) {
             return;
         }
-        String raw = environment.getProperty("DATABASE_URL");
+        String raw = clean(environment.getProperty("DATABASE_URL"));
         if (raw == null || raw.isBlank() || raw.startsWith("jdbc:")) {
+            if (raw != null && raw.startsWith("jdbc:")) {
+                environment.getPropertySources().addFirst(new MapPropertySource("databaseUrl", Map.of("spring.datasource.url", raw)));
+            }
             return;
         }
         URI uri = URI.create(raw);
@@ -45,6 +48,24 @@ public class DatabaseUrlPostProcessor implements EnvironmentPostProcessor, org.s
         values.put("spring.datasource.username", username);
         values.put("spring.datasource.password", password);
         environment.getPropertySources().addFirst(new MapPropertySource("databaseUrl", values));
+    }
+
+    /**
+     * The value as pasted into a settings file can keep quotes or spaces around it ("postgresql://..."), which are
+     * not part of the address.
+     */
+    static String clean(String value) {
+        if (value == null) {
+            return null;
+        }
+        String v = value.strip();
+        while (v.length() >= 1 && (v.charAt(0) == '"' || v.charAt(0) == '\'')) {
+            v = v.substring(1).strip();
+        }
+        while (v.length() >= 1 && (v.endsWith("\"") || v.endsWith("'"))) {
+            v = v.substring(0, v.length() - 1).strip();
+        }
+        return v;
     }
 
     private static boolean isTestProfile(ConfigurableEnvironment environment) {

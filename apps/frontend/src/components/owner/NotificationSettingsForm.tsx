@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { checkCalendar, getNotificationSettings, saveNotificationSettings, sendTestEmail, sendTestSms, syncCalendar } from '../../api/owner';
 import type { NotificationLogEntry, NotificationSettings } from '../../api/types';
 import { useAsync } from '../../hooks/useAsync';
@@ -10,7 +10,9 @@ import SectionLabel from '../ui/SectionLabel';
 import Spinner from '../ui/Spinner';
 import Toggle from '../ui/Toggle';
 import { inputClass } from '../ui/classes';
+import GoogleCalendarConnection from './GoogleCalendarConnection';
 import NotificationLog from './NotificationLog';
+import { t } from '../../i18n';
 
 function ToggleRow({ title, hint, checked, onChange }: { title: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -29,8 +31,8 @@ function ProviderStatus({ name, connected, connectedText, missing }: { name: str
     <div className="flex items-center gap-3 rounded-2xl border border-hud-border bg-card-bg p-4">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-warning'}`} aria-hidden />
       <div className="min-w-0 text-[13px]">
-        <div className="text-[14px] font-bold">{connected ? `${name} is connected` : `${name} is not connected yet`}</div>
-        <div className="text-text-dimmed">{connected ? connectedText : `${missing} Until then, messages are marked "Not sent".`}</div>
+        <div className="text-[14px] font-bold">{connected ? t('o.nameIsConnected', { name }) : t('o.nameIsNotConnectedYet', { name })}</div>
+        <div className="text-text-dimmed">{connected ? connectedText : t('o.missingUntilThenMessagesAre', { missing })}</div>
       </div>
     </div>
   );
@@ -40,7 +42,7 @@ function TestResult({ result, noun }: { result: NotificationLogEntry | null; nou
   if (!result) return null;
   return (
     <span role="status" className={`text-[13px] font-semibold ${result.status === 'SENT' ? 'text-success' : result.status === 'FAILED' ? 'text-danger' : 'text-warning'}`}>
-      {result.status === 'SENT' ? `Sent to ${result.recipient}` : (result.lastError ?? `The ${noun} was not sent.`)}
+      {result.status === 'SENT' ? t('o.sentToRecipient', { recipient: result.recipient }) : (result.lastError ?? t('o.theNounWasNotSent', { noun }))}
     </span>
   );
 }
@@ -58,6 +60,8 @@ export default function NotificationSettingsForm() {
   const [calendarBusy, setCalendarBusy] = useState(false);
   const [calendarNote, setCalendarNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [logKey, setLogKey] = useState(0);
+  const reloadSettings = loaded.reload;
+  const calendarChanged = useCallback(() => reloadSettings(), [reloadSettings]);
 
   useEffect(() => {
     if (loaded.data) {
@@ -76,7 +80,7 @@ export default function NotificationSettingsForm() {
 
   const persist = async (): Promise<boolean> => {
     if (!Number.isFinite(form.reminderHours) || form.reminderHours < 1 || form.reminderHours > 168) {
-      setError('Send the reminder between 1 and 168 hours before the visit.');
+      setError(t('o.sendTheReminderBetween1'));
       return false;
     }
     setBusy(true);
@@ -157,25 +161,25 @@ export default function NotificationSettingsForm() {
   const addUpcoming = () =>
     calendarAction(async () => {
       const { queued } = await syncCalendar();
-      return { ok: true, text: queued === 0 ? 'No upcoming appointments to add.' : `Adding ${queued} upcoming ${queued === 1 ? 'appointment' : 'appointments'}. Progress shows under Recent messages.` };
+      return { ok: true, text: queued === 0 ? t('o.noUpcomingAppointmentsToAdd') : t('o.addingQueuedUpcomingValueProgress', { queued, value: t('count.upcomingAppointment', { count: queued }) }) };
     });
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-4 pb-8">
       <div className="space-y-3">
-        <ProviderStatus name="Email" connected={form.emailProviderConfigured} connectedText="Messages are sent with Resend." missing="Add RESEND_API_KEY to the server settings." />
-        <ProviderStatus name="Text messaging" connected={form.smsProviderConfigured} connectedText="Messages are sent with SMSAPI." missing="Add SMSAPI_TOKEN to the server settings." />
+        <ProviderStatus name={t('common.channelEmail')} connected={form.emailProviderConfigured} connectedText={t('o.messagesAreSentWithResend')} missing={t('o.addResendApiKeyTo')} />
+        <ProviderStatus name={t('common.channelSms')} connected={form.smsProviderConfigured} connectedText={t('o.messagesAreSentWithSmsapi')} missing={t('o.addSmsapiTokenToThe')} />
         <ProviderStatus
           name="Google Calendar"
           connected={form.calendarConfigured}
-          connectedText="Appointments can be added to your calendar."
-          missing="Add GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_CALENDAR_ID to the server settings."
+          connectedText={t('o.appointmentsCanBeAddedTo')}
+          missing={t('o.connectYourGoogleCalendarBelow')}
         />
       </div>
 
       <section className="space-y-4">
-        <SectionLabel>Where your copies go</SectionLabel>
-        <Field label="Your email" hint={form.ownerEmail ? undefined : form.effectiveOwnerEmail ? `Using ${form.effectiveOwnerEmail} from the server settings.` : 'Needed to get a copy of every new booking.'}>
+        <SectionLabel>{t('o.whereYourCopiesGo')}</SectionLabel>
+        <Field label={t('o.yourEmail')} hint={form.ownerEmail ? undefined : form.effectiveOwnerEmail ? t('o.usingEffectiveowneremailFromTheServer', { effectiveOwnerEmail: form.effectiveOwnerEmail }) : t('o.neededToGetACopy')}>
           <input
             className={inputClass}
             type="email"
@@ -188,42 +192,42 @@ export default function NotificationSettingsForm() {
         </Field>
         <div className="flex flex-wrap items-center gap-3">
           <Button small variant="soft" disabled={testing || busy || !(form.ownerEmail?.trim() || form.effectiveOwnerEmail)} onClick={test}>
-            {testing ? 'Sending…' : 'Send test email'}
+            {testing ? t('o.sending') : t('o.sendTestEmail')}
           </Button>
           <TestResult result={testResult} noun="email" />
         </div>
       </section>
 
       <section className="space-y-3">
-        <SectionLabel>What gets sent</SectionLabel>
+        <SectionLabel>{t('o.whatGetsSent')}</SectionLabel>
         <div className="divide-y divide-hud-border overflow-hidden rounded-2xl border border-hud-border bg-card-bg">
           <ToggleRow
-            title="Emails to clients"
-            hint="Confirmation, appointment moved and cancellation, for clients who left an email."
+            title={t('o.emailsToClients')}
+            hint={t('o.confirmationAppointmentMovedAndCancellation')}
             checked={form.emailEnabled}
             onChange={(v) => set('emailEnabled', v)}
           />
           <ToggleRow
-            title="Copy to me"
-            hint="A note for every new online booking and when a client cancels."
+            title={t('o.copyToMe')}
+            hint={t('o.aNoteForEveryNew')}
             checked={form.ownerCopyEnabled}
             onChange={(v) => set('ownerCopyEnabled', v)}
           />
           <ToggleRow
-            title="Reminder before the visit"
-            hint="A friendly email so clients remember their time."
+            title={t('o.reminderBeforeTheVisit')}
+            hint={t('o.aFriendlyEmailSoClients')}
             checked={form.reminderEmailEnabled}
             onChange={(v) => set('reminderEmailEnabled', v)}
           />
           <ToggleRow
-            title="Ask for a review"
-            hint="An email after you mark a visit as completed, with a link to rate it."
+            title={t('o.askForAReview')}
+            hint={t('o.anEmailAfterYouMark')}
             checked={form.reviewRequestEnabled}
             onChange={(v) => set('reviewRequestEnabled', v)}
           />
           <ToggleRow
-            title="Text message reminder"
-            hint="Also text clients who left a phone number. Every text costs a few groszy."
+            title={t('o.textMessageReminder')}
+            hint={t('o.alsoTextClientsWhoLeft')}
             checked={form.reminderSmsEnabled}
             onChange={(v) => set('reminderSmsEnabled', v)}
           />
@@ -231,14 +235,14 @@ export default function NotificationSettingsForm() {
         {form.reminderSmsEnabled && (
           <div className="flex flex-wrap items-center gap-3">
             <Button small variant="soft" disabled={testingSms || busy || !form.smsProviderConfigured} onClick={testText}>
-              {testingSms ? 'Sending…' : 'Send test text'}
+              {testingSms ? t('o.sending') : t('o.sendTestText')}
             </Button>
             <TestResult result={smsTestResult} noun="text" />
-            <span className="text-[12px] text-text-dimmed">Goes to the contact phone in Business settings.</span>
+            <span className="text-[12px] text-text-dimmed">{t('o.goesToTheContactPhone')}</span>
           </div>
         )}
         {(form.reminderEmailEnabled || form.reminderSmsEnabled) && (
-          <Field label="Send the reminder" hint="Only sent when the booking is made earlier than this.">
+          <Field label={t('o.sendTheReminder')} hint={t('o.onlySentWhenTheBooking')}>
             <div className="relative">
               <input
                 className={`${inputClass} pr-28`}
@@ -246,7 +250,7 @@ export default function NotificationSettingsForm() {
                 value={Number.isFinite(form.reminderHours) ? String(form.reminderHours) : ''}
                 onChange={(e) => set('reminderHours', e.target.value === '' ? NaN : Number(e.target.value.replace(/\D/g, '')))}
               />
-              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-text-dimmed">hours before</span>
+              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-text-dimmed">{t('o.hoursBefore')}</span>
             </div>
           </Field>
         )}
@@ -256,26 +260,20 @@ export default function NotificationSettingsForm() {
         <SectionLabel>Google Calendar</SectionLabel>
         <div className="overflow-hidden rounded-2xl border border-hud-border bg-card-bg">
           <ToggleRow
-            title="Add bookings to my Google Calendar"
-            hint="New, moved and cancelled appointments are kept up to date in your calendar."
+            title={t('o.addBookingsToMyGoogle')}
+            hint={t('o.newMovedAndCancelledAppointments')}
             checked={form.calendarSyncEnabled}
             onChange={(v) => set('calendarSyncEnabled', v)}
           />
         </div>
-        {form.calendarConfigured && form.serviceAccountEmail && (
-          <p className="text-[12px] text-text-dimmed">
-            In Google Calendar, share <span className="font-semibold text-text-main">{form.calendarId}</span> with{' '}
-            <code className="break-all rounded bg-sunken px-1.5 py-0.5 text-[12px] text-text-main">{form.serviceAccountEmail}</code> and allow it to
-            make changes to events.
-          </p>
-        )}
+        <GoogleCalendarConnection serviceAccountEmail={form.serviceAccountEmail} serverCalendarId={form.calendarId} onChange={calendarChanged} />
         {form.calendarSyncEnabled && form.calendarConfigured && (
           <div className="flex flex-wrap items-center gap-3">
             <Button small variant="soft" disabled={calendarBusy || busy} onClick={checkConnection}>
-              Check connection
+              {t('o.checkConnection')}
             </Button>
             <Button small variant="soft" disabled={calendarBusy || busy} onClick={addUpcoming}>
-              Add upcoming appointments
+              {t('o.addUpcomingAppointments')}
             </Button>
             {calendarNote && (
               <span role="status" className={`text-[13px] font-semibold ${calendarNote.ok ? 'text-success' : 'text-danger'}`}>
@@ -292,7 +290,7 @@ export default function NotificationSettingsForm() {
         </p>
       )}
       <Button block disabled={!dirty || busy} onClick={persist}>
-        {busy ? 'Saving…' : dirty ? 'Save notification settings' : 'Saved'}
+        {busy ? t('o.saving') : dirty ? t('o.saveNotificationSettings') : t('o.saved')}
       </Button>
 
       <NotificationLog refreshKey={logKey} />

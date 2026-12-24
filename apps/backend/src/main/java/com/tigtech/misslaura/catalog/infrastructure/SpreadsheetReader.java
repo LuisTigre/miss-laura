@@ -44,7 +44,7 @@ public class SpreadsheetReader {
         if (name.endsWith(".xlsx")) {
             return readXlsx(content);
         }
-        throw ApplicationException.badRequest("Formato não suportado. Envie um ficheiro .csv ou .xlsx.");
+        throw ApplicationException.badRequest("Unsupported format. Send a .csv or .xlsx file.");
     }
 
     private SpreadsheetData readCsv(byte[] content) {
@@ -63,42 +63,55 @@ public class SpreadsheetReader {
                 table.add(cells);
             }
         } catch (IOException | RuntimeException e) {
-            throw ApplicationException.badRequest("Não foi possível ler o CSV. Verifique as aspas e os separadores.");
+            throw ApplicationException.badRequest("Could not read the CSV. Check the quotes and separators.");
         }
         return toData(table);
     }
 
     private SpreadsheetData readXlsx(byte[] content) {
         if (content.length < 4 || content[0] != 'P' || content[1] != 'K') {
-            throw ApplicationException.badRequest("O ficheiro não é um .xlsx válido.");
+            throw ApplicationException.badRequest("The file is not a valid .xlsx.");
         }
         List<List<String>> table = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(content))) {
             if (workbook.getNumberOfSheets() == 0) {
-                throw ApplicationException.badRequest("A planilha está vazia.");
+                throw ApplicationException.badRequest("The spreadsheet is empty.");
             }
             Sheet sheet = workbook.getSheetAt(0);
-            int last = Math.min(sheet.getLastRowNum(), MAX_ROWS * 5);
+            int scanLimit = MAX_ROWS * 5;
+            int last = Math.min(sheet.getLastRowNum(), scanLimit);
             for (int r = sheet.getFirstRowNum(); r <= last; r++) {
                 Row row = sheet.getRow(r);
                 while (table.size() < r) {
                     table.add(List.of());
                 }
-                List<String> cells = new ArrayList<>();
-                if (row != null) {
-                    int width = Math.min(row.getLastCellNum(), MAX_COLUMNS);
-                    for (int c = 0; c < width; c++) {
-                        cells.add(cellText(row.getCell(c)));
-                    }
+                table.add(rowCells(row));
+            }
+            // Rows past the scan window must not be dropped silently.
+            for (int r = scanLimit + 1; r <= sheet.getLastRowNum(); r++) {
+                if (!isBlank(rowCells(sheet.getRow(r)))) {
+                    throw ApplicationException.badRequest("The spreadsheet has data past row " + (scanLimit + 1)
+                            + ". Remove the extra rows or split the file.");
                 }
-                table.add(cells);
             }
         } catch (ApplicationException e) {
             throw e;
         } catch (IOException | RuntimeException e) {
-            throw ApplicationException.badRequest("Não foi possível ler o ficheiro .xlsx.");
+            throw ApplicationException.badRequest("Could not read the .xlsx file.");
         }
         return toData(table);
+    }
+
+
+    private static List<String> rowCells(Row row) {
+        List<String> cells = new ArrayList<>();
+        if (row != null) {
+            int width = Math.min(row.getLastCellNum(), MAX_COLUMNS);
+            for (int c = 0; c < width; c++) {
+                cells.add(cellText(row.getCell(c)));
+            }
+        }
+        return cells;
     }
 
     private static String cellText(Cell cell) {
@@ -126,7 +139,7 @@ public class SpreadsheetReader {
             }
         }
         if (headerIndex < 0) {
-            throw ApplicationException.badRequest("A planilha está vazia.");
+            throw ApplicationException.badRequest("The spreadsheet is empty.");
         }
         List<SpreadsheetData.Row> rows = new ArrayList<>();
         for (int i = headerIndex + 1; i < table.size(); i++) {
@@ -134,7 +147,7 @@ public class SpreadsheetReader {
                 continue;
             }
             if (rows.size() >= MAX_ROWS) {
-                throw ApplicationException.badRequest("A planilha tem mais de " + MAX_ROWS + " linhas. Divida-a em ficheiros mais pequenos.");
+                throw ApplicationException.badRequest("The spreadsheet has more than " + MAX_ROWS + " rows. Split it into smaller files.");
             }
             rows.add(new SpreadsheetData.Row(i + 1, table.get(i)));
         }

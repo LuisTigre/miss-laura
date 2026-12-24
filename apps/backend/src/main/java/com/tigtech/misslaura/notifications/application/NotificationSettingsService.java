@@ -1,10 +1,13 @@
 package com.tigtech.misslaura.notifications.application;
 
+import com.tigtech.misslaura.shared.domain.Languages;
+import com.tigtech.misslaura.identity.application.TenantDirectory;
 import com.tigtech.misslaura.notifications.domain.NotificationSettings;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationProperties;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationSettingsEntity;
 import com.tigtech.misslaura.notifications.infrastructure.NotificationSettingsRepository;
 import com.tigtech.misslaura.shared.domain.ApplicationException;
+import com.tigtech.misslaura.shared.tenancy.TenantContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,11 +21,13 @@ public class NotificationSettingsService {
 
     private final NotificationSettingsRepository repository;
     private final NotificationProperties properties;
+    private final TenantDirectory tenants;
     private final Clock clock;
 
-    public NotificationSettingsService(NotificationSettingsRepository repository, NotificationProperties properties, Clock clock) {
+    public NotificationSettingsService(NotificationSettingsRepository repository, NotificationProperties properties, TenantDirectory tenants, Clock clock) {
         this.repository = repository;
         this.properties = properties;
+        this.tenants = tenants;
         this.clock = clock;
     }
 
@@ -49,15 +54,43 @@ public class NotificationSettingsService {
         return repository.save(entity).toDomain();
     }
 
-    /** The address that gets owner copies: the one typed into settings, else OWNER_EMAIL from the environment. */
+    /**
+     * The address that gets owner copies: the one typed into settings, else OWNER_EMAIL from the environment for the
+     * first business, else, for the other businesses, the email their owner signs in with.
+     */
     public String effectiveOwnerEmail(NotificationSettings settings) {
         if (settings.ownerEmail() != null && !settings.ownerEmail().isBlank()) {
             return settings.ownerEmail();
         }
-        return properties.fallbackOwnerEmail().isEmpty() ? null : properties.fallbackOwnerEmail();
+        if (tenants.currentIsLegacy()) {
+            return properties.fallbackOwnerEmail().isEmpty() ? null : properties.fallbackOwnerEmail();
+        }
+        return TenantContext.business().flatMap(id -> tenants.ownerEmails(id).stream().findFirst()).orElse(null);
+    }
+
+    /** The language for the owner's own emails: the one she last used in her panel, else English. */
+    @Transactional
+    public String ownerLanguage() {
+        String language = load().getOwnerLanguage();
+        return language == null ? "en" : language;
+    }
+
+    /** Remembers the language the owner uses in her panel. An unknown language is refused. */
+    @Transactional
+    public String setOwnerLanguage(String language) {
+        String supported = Languages.supportedOrNull(language);
+        if (supported == null) {
+            throw ApplicationException.badRequest("Choose English, Portuguese or Polish.");
+        }
+        NotificationSettingsEntity entity = load();
+        if (!supported.equals(entity.getOwnerLanguage())) {
+            entity.setOwnerLanguage(supported, clock.instant());
+            repository.save(entity);
+        }
+        return supported;
     }
 
     private NotificationSettingsEntity load() {
-        return repository.findFirstBy().orElseGet(() -> repository.save(new NotificationSettingsEntity()));
+        return repository.findFirstBy().orElseGet(() -> TenantContext.business().isPresent() ? repository.save(new NotificationSettingsEntity()) : new NotificationSettingsEntity());
     }
 }

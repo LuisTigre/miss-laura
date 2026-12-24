@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getWeeklyHours, listAppointments, listServices, listTimeBlocks } from '../../api/owner';
+import { listAppointments, listCalendars, listGroups, listTimeBlocks } from '../../api/owner';
 import type { OwnerAppointment, TimeBlock } from '../../api/types';
 import AppointmentSheet from '../../components/owner/AppointmentSheet';
 import BlockSheet from '../../components/owner/BlockSheet';
@@ -9,6 +9,7 @@ import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
 import TimeGrid from '../../components/owner/TimeGrid';
 import StackSheet from '../../components/Shared/StackSheet';
 import ErrorNotice from '../../components/ui/ErrorNotice';
+import Chips from '../../components/ui/Chips';
 import Segmented from '../../components/ui/Segmented';
 import Spinner from '../../components/ui/Spinner';
 import { useHeaderAction } from '../../contexts/HeaderActionsContext';
@@ -26,6 +27,7 @@ import {
   weekStart,
   type DayKey,
 } from '../../lib/time';
+import { t } from '../../i18n';
 
 type View = 'day' | 'week' | 'month';
 
@@ -56,6 +58,9 @@ export default function CalendarPage() {
   const [view, setView] = useState<View>(() => (window.matchMedia('(min-width: 768px)').matches ? 'week' : 'day'));
   const [anchor, setAnchor] = useState<DayKey>(todayKey());
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  // Every group books into the owner's one agenda, so the calendar shows them all; only groups can be filtered.
+  const calendarFilter = 'all';
+  const [groupFilter, setGroupFilter] = useState('all');
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -67,16 +72,29 @@ export default function CalendarPage() {
   const data = useAsync(async () => {
     const from = dayStart(first);
     const to = dayStart(addDays(last, 1));
-    const [appointments, blocks, hours, services] = await Promise.all([
+    const [appointments, blocks, groups, calendars] = await Promise.all([
       listAppointments(from, to),
       listTimeBlocks(from, to),
-      getWeeklyHours(),
-      listServices(),
+      listGroups(),
+      listCalendars(),
     ]);
-    return { appointments: appointments.filter((a) => a.status !== 'CANCELLED'), blocks, hours, services };
+    return { appointments: appointments.filter((a) => a.status !== 'CANCELLED'), blocks, groups, calendars };
   }, `calendar:${first}:${last}`);
 
-  useHeaderAction('New appointment', () => setSheet({ kind: 'new' }));
+  useHeaderAction(t('o.newAppointment'), () => setSheet({ kind: 'new' }));
+
+  const groups = useMemo(() => data.data?.groups ?? [], [data.data]);
+  const colorOf = useMemo(() => {
+    const byGroup = new Map(groups.map((g) => [g.id, g.color]));
+    return (a: OwnerAppointment) => (a.groupId ? byGroup.get(a.groupId) : undefined) ?? 'var(--brand)';
+  }, [groups]);
+  const visible = useMemo(() => {
+    const appointments = (data.data?.appointments ?? []).filter(
+      (a) => (calendarFilter === 'all' || a.calendarId === calendarFilter) && (groupFilter === 'all' || a.groupId === groupFilter),
+    );
+    const blocks = (data.data?.blocks ?? []).filter((b) => calendarFilter === 'all' || b.calendarId === null || b.calendarId === calendarFilter);
+    return { appointments, blocks };
+  }, [data.data, calendarFilter, groupFilter]);
 
   const step = (direction: 1 | -1) => {
     if (view === 'day') setAnchor(addDays(anchor, direction));
@@ -102,7 +120,7 @@ export default function CalendarPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Previous"
+            aria-label={t('o.previous')}
             onClick={() => step(-1)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-text-main hover:bg-hover"
           >
@@ -110,7 +128,7 @@ export default function CalendarPage() {
           </button>
           <button
             type="button"
-            aria-label="Next"
+            aria-label={t('o.next')}
             onClick={() => step(1)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-text-main hover:bg-hover"
           >
@@ -124,21 +142,35 @@ export default function CalendarPage() {
             onClick={() => setAnchor(todayKey())}
             className="rounded-full border border-hud-border px-3 py-1.5 text-[12px] font-bold text-text-main hover:bg-hover"
           >
-            Today
+            {t('o.today')}
           </button>
         </div>
         <div className="mt-2">
           <Segmented
-            label="Calendar view"
+            label={t('o.calendarView')}
             value={view}
             onChange={setView}
             options={[
-              { value: 'day', label: 'Day' },
-              { value: 'week', label: 'Week' },
-              { value: 'month', label: 'Month' },
+              { value: 'day', label: t('o.day') },
+              { value: 'week', label: t('o.week') },
+              { value: 'month', label: t('o.month') },
             ]}
           />
         </div>
+        {groups.length > 1 && (
+          <div className="mt-2">
+            <Chips
+              small
+              label={t('o.group')}
+              value={groupFilter}
+              onChange={setGroupFilter}
+              options={[
+                { value: 'all', label: t('o.allGroups') },
+                ...groups.map((g) => ({ value: g.id, label: g.name, color: g.color })),
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       {data.error && <ErrorNotice message={data.error} onRetry={data.reload} />}
@@ -147,10 +179,9 @@ export default function CalendarPage() {
       {data.data && view !== 'month' && (
         <TimeGrid
           days={days}
-          appointments={data.data.appointments}
-          blocks={data.data.blocks}
-          hours={data.data.hours}
-          services={data.data.services}
+          appointments={visible.appointments}
+          blocks={visible.blocks}
+          colorOf={colorOf}
           now={now}
           showDayHeaders={view === 'week'}
           onTapDay={openDay}
@@ -160,17 +191,17 @@ export default function CalendarPage() {
         />
       )}
       {data.data && view === 'month' && (
-        <MonthView month={anchor} appointments={data.data.appointments} blocks={data.data.blocks} services={data.data.services} now={now} onTapDay={openDay} />
+        <MonthView month={anchor} appointments={visible.appointments} blocks={visible.blocks} colorOf={colorOf} now={now} onTapDay={openDay} />
       )}
 
       {sheet?.kind === 'appointment' && <AppointmentSheet appointment={sheet.appointment} onClose={close} onChanged={changed} />}
       {sheet?.kind === 'new' && <NewAppointmentSheet initialStart={sheet.start} onClose={close} onCreated={afterCreate} />}
-      {sheet?.kind === 'block' && <BlockSheet initialStart={sheet.start} onClose={close} onCreated={afterCreate} />}
+      {sheet?.kind === 'block' && <BlockSheet initialStart={sheet.start} initialCalendarId={calendarFilter === 'all' ? null : calendarFilter} onClose={close} onCreated={afterCreate} />}
       {sheet?.kind === 'blockView' && <TimeBlockSheet block={sheet.block} onClose={close} onDeleted={afterCreate} />}
       {sheet?.kind === 'choose' && (
         <StackSheet
           title={`${formatDay(sheet.day, 'EEE d MMM')}, ${minutesToTime(sheet.minutes)}`}
-          subtitle="What would you like to add?"
+          subtitle={t('o.whatWouldYouLikeTo')}
           onClose={close}
         >
           <div className="grid gap-3 px-4 pt-4">
@@ -181,8 +212,8 @@ export default function CalendarPage() {
             >
               <span className="material-symbols-outlined text-[26px] text-brand">event_available</span>
               <span>
-                <span className="block text-[15px] font-bold">New appointment</span>
-                <span className="block text-[12px] text-text-dimmed">Book a client at this time</span>
+                <span className="block text-[15px] font-bold">{t('o.newAppointment')}</span>
+                <span className="block text-[12px] text-text-dimmed">{t('o.bookAClientAtThis')}</span>
               </span>
             </button>
             <button
@@ -192,8 +223,8 @@ export default function CalendarPage() {
             >
               <span className="material-symbols-outlined text-[26px] text-brand">event_busy</span>
               <span>
-                <span className="block text-[15px] font-bold">Block time</span>
-                <span className="block text-[12px] text-text-dimmed">Time off: clients cannot book it</span>
+                <span className="block text-[15px] font-bold">{t('o.blockTime')}</span>
+                <span className="block text-[12px] text-text-dimmed">{t('o.timeOffClientsCannotBook')}</span>
               </span>
             </button>
           </div>

@@ -104,3 +104,7 @@ body {
 .anim-sheet-in { animation: ml-sheet-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
 .anim-side-in { animation: ml-side-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
 .anim-fade-in { animation: ml-fade-in 0.2s ease; }
+
+/* A bare time field: the time reads as text and the whole field opens the picker, so the clock icon is hidden. */
+.time-bare::-webkit-calendar-picker-indicator { display: none; }
+.time-bare::-webkit-datetime-edit-fields-wrapper { padding: 0; }

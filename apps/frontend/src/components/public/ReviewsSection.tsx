@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import Stars from '../ui/Stars';
 import { usePublicBusiness } from './PublicLayout';
 import ReviewCard from './ReviewCard';
+import { t } from '../../i18n';
 
 const PREVIEW = 3;
 
@@ -21,14 +22,14 @@ export default function ReviewsSection() {
   return (
     <section className="mt-8" aria-labelledby="reviews-title">
       <h2 id="reviews-title" className="mb-3 text-[10px] font-extrabold uppercase tracking-[2px] text-text-dimmed">
-        What clients say
+        {t('public.reviews.title')}
       </h2>
       <div className="mb-3 flex items-center gap-3 rounded-2xl border border-hud-border bg-card-bg p-4">
         <div className="font-display text-[34px] font-extrabold leading-none">{data.average.toFixed(1)}</div>
         <div>
-          <Stars rating={data.average} size={20} label={`Average rating ${data.average.toFixed(1)} out of 5`} />
+          <Stars rating={data.average} size={20} label={t('public.reviews.average', { value: data.average.toFixed(1) })} />
           <div className="mt-0.5 text-[12px] text-text-dimmed">
-            {data.count} {data.count === 1 ? 'review' : 'reviews'}
+            {t('count.review', { count: data.count })}
           </div>
         </div>
       </div>
@@ -39,7 +40,7 @@ export default function ReviewsSection() {
       </div>
       {!all && data.reviews.length > PREVIEW && (
         <Button block variant="soft" className="mt-3" onClick={() => setAll(true)}>
-          Show all reviews
+          {t('public.reviews.showAll')}
         </Button>
       )}
     </section>

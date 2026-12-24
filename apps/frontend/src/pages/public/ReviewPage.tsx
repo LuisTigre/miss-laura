@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { serverTextOrNull } from '../../i18n/server';
 import { Link, useParams } from 'react-router-dom';
 import { getReviewInvitation, submitReview } from '../../api/public';
 import type { PublicReview } from '../../api/types';
@@ -13,6 +14,8 @@ import { inputClass, labelClass } from '../../components/ui/classes';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage, errorStatus } from '../../lib/errors';
 import { formatDateLong } from '../../lib/time';
+import { businessHome } from '../../lib/publicScope';
+import { t } from '../../i18n';
 
 const MAX_COMMENT = 1000;
 
@@ -38,8 +41,8 @@ export default function ReviewPage() {
   if (loaded.error) return <ErrorNotice message={loaded.error} onRetry={loaded.reload} />;
   if (loaded.data === null || loaded.data === undefined) {
     return (
-      <EmptyState icon="link_off" title="We could not find this visit">
-        The link may be incomplete. Please check the email you received or contact {business.name}.
+      <EmptyState icon="link_off" title={t('public.review.notFoundTitle')}>
+        {t('public.review.notFoundBody', { business: business.name })}
       </EmptyState>
     );
   }
@@ -50,13 +53,13 @@ export default function ReviewPage() {
   if (submitted) {
     return (
       <div>
-        <h2 className="mb-1 font-display text-[22px] font-extrabold">{done ? 'Thank you!' : 'You already reviewed this visit'}</h2>
+        <h2 className="mb-1 font-display text-[22px] font-extrabold">{done ? t('public.review.thanks') : t('public.review.already')}</h2>
         <p className="mb-4 text-[14px] text-text-dimmed">
-          {done ? `Your review helps others choose, ${invitation.clientFirstName}.` : 'Here is what you wrote.'}
+          {done ? t('public.review.helps', { name: invitation.clientFirstName }) : t('public.review.whatYouWrote')}
         </p>
         <ReviewCard review={submitted} businessName={business.name} />
-        <Link to="/book" className="mt-5 block text-center text-[14px] font-bold text-brand">
-          Back to booking
+        <Link to={businessHome(business)} className="mt-5 block text-center text-[14px] font-bold text-brand">
+          {t('public.backToBooking')}
         </Link>
       </div>
     );
@@ -64,15 +67,15 @@ export default function ReviewPage() {
 
   if (!invitation.canReview) {
     return (
-      <EmptyState icon="schedule" title="Not yet">
-        {invitation.notReviewableReason ?? 'This visit cannot be reviewed.'}
+      <EmptyState icon="schedule" title={t('public.review.notYet')}>
+        {serverTextOrNull(invitation.notReviewableReason) ?? t('public.review.cannot')}
       </EmptyState>
     );
   }
 
   const send = async () => {
     if (rating === 0) {
-      setError('Tap a star to rate your visit.');
+      setError(t('public.review.tapStar'));
       return;
     }
     setBusy(true);
@@ -88,32 +91,32 @@ export default function ReviewPage() {
 
   return (
     <div>
-      <h2 className="mb-1 font-display text-[22px] font-extrabold">How was your visit?</h2>
+      <h2 className="mb-1 font-display text-[22px] font-extrabold">{t('public.review.howWas')}</h2>
       <p className="mb-5 text-[14px] text-text-dimmed">
-        {invitation.serviceName} on {formatDateLong(invitation.startAt)}. Thank you for coming, {invitation.clientFirstName}.
+        {t('public.review.intro', { service: invitation.serviceName, date: formatDateLong(invitation.startAt), name: invitation.clientFirstName })}
       </p>
 
       <div className="mb-5">
-        <span className={labelClass}>Your rating</span>
+        <span className={labelClass}>{t('public.review.yourRating')}</span>
         <StarInput value={rating} onChange={setRating} disabled={busy} />
       </div>
 
       <label className="block">
-        <span className={labelClass}>Tell us more (optional)</span>
+        <span className={labelClass}>{t('public.review.tellMore')}</span>
         <textarea
           className={`${inputClass} min-h-[120px] resize-y`}
           maxLength={MAX_COMMENT}
           value={comment}
           disabled={busy}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="What did you like? Anything to improve?"
+          placeholder={t('public.review.placeholder')}
         />
         <span className="mt-1 block text-right text-[12px] text-text-dimmed">
           {comment.length}/{MAX_COMMENT}
         </span>
       </label>
 
-      <p className="mt-1 text-[12px] text-text-dimmed">Your first name and the service are shown with your review.</p>
+      <p className="mt-1 text-[12px] text-text-dimmed">{t('public.review.shown')}</p>
 
       {error && (
         <p role="alert" className="mt-4 rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
@@ -121,7 +124,7 @@ export default function ReviewPage() {
         </p>
       )}
       <Button block className="mt-5" disabled={busy} onClick={send}>
-        {busy ? 'Sending…' : 'Send review'}
+        {busy ? t('public.review.sending') : t('public.review.send')}
       </Button>
     </div>
   );

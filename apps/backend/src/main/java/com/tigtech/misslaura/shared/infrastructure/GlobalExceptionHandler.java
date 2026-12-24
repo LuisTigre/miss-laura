@@ -71,7 +71,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, Object>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
         Map<String, Object> body = new HashMap<>();
-        body.put("message", "O ficheiro é demasiado grande (máximo 5 MB).");
+        body.put("message", "The file is too large (4 MB at most).");
         body.put("status", HttpStatus.CONTENT_TOO_LARGE.value());
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(body);
     }

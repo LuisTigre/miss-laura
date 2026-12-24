@@ -1,182 +1,139 @@
-import { useEffect, useState } from 'react';
-import { getWeeklyHours, listTimeBlocks, saveWeeklyHours } from '../../api/owner';
-import type { HoursRange, TimeBlock } from '../../api/types';
+import { useState } from 'react';
+import { listCalendars, listGroups, listSlotOverrides, listTimeBlocks } from '../../api/owner';
+import type { SlotOverride, TimeBlock } from '../../api/types';
 import BlockSheet from '../../components/owner/BlockSheet';
+import OverrideSheet from '../../components/owner/OverrideSheet';
 import TimeBlockSheet from '../../components/owner/TimeBlockSheet';
-import { describeBlock } from '../../lib/blocks';
+import GroupSlotRules from '../../components/owner/GroupSlotRules';
+import WeeklySlots from '../../components/owner/WeeklySlots';
 import Button from '../../components/ui/Button';
+import { inputClass } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorNotice from '../../components/ui/ErrorNotice';
 import SectionLabel from '../../components/ui/SectionLabel';
 import Spinner from '../../components/ui/Spinner';
-import { inputClass } from '../../components/ui/classes';
 import { useHeaderAction } from '../../contexts/HeaderActionsContext';
 import { useAsync } from '../../hooks/useAsync';
-import { errorMessage } from '../../lib/errors';
-import { addDays, dayStart, todayKey } from '../../lib/time';
-
-const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-interface Range {
-  startTime: string;
-  endTime: string;
-}
-
-type Week = Range[][];
-
-function toWeek(ranges: HoursRange[]): Week {
-  const week: Week = Array.from({ length: 7 }, () => []);
-  for (const r of ranges) {
-    week[r.dayOfWeek - 1].push({ startTime: r.startTime.slice(0, 5), endTime: r.endTime.slice(0, 5) });
-  }
-  return week.map((day) => day.sort((a, b) => a.startTime.localeCompare(b.startTime)));
-}
-
-function fromWeek(week: Week): HoursRange[] {
-  return week.flatMap((day, i) => day.map((r) => ({ dayOfWeek: i + 1, startTime: r.startTime, endTime: r.endTime })));
-}
-
-function WeeklyHours() {
-  const loaded = useAsync(getWeeklyHours, 'weekly-hours');
-  const [week, setWeek] = useState<Week | null>(null);
-  const [saved, setSaved] = useState<string>('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [justSaved, setJustSaved] = useState(false);
-
-  useEffect(() => {
-    if (loaded.data) {
-      const w = toWeek(loaded.data);
-      // Load the server's hours into the editor once they arrive.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setWeek(w);
-      setSaved(JSON.stringify(w));
-    }
-  }, [loaded.data]);
-
-  if (loaded.error) return <ErrorNotice message={loaded.error} onRetry={loaded.reload} />;
-  if (!week) return <Spinner />;
-
-  const update = (day: number, ranges: Range[]) => {
-    setWeek(week.map((r, i) => (i === day ? ranges : r)));
-    setJustSaved(false);
-  };
-  const dirty = JSON.stringify(week) !== saved;
-
-  const save = async () => {
-    for (let d = 0; d < 7; d++) {
-      for (const r of week[d]) {
-        if (!r.startTime || !r.endTime || r.endTime <= r.startTime) return setError(`${DAY_NAMES[d]}: each range must end after it starts.`);
-      }
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const result = toWeek(await saveWeeklyHours(fromWeek(week)));
-      setWeek(result);
-      setSaved(JSON.stringify(result));
-      setJustSaved(true);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div>
-      <ul className="divide-y divide-hud-border border-y border-hud-border">
-        {week.map((ranges, day) => (
-          <li key={DAY_NAMES[day]} className="px-4 py-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[15px] font-bold">{DAY_NAMES[day]}</span>
-              <div className="flex items-center gap-1">
-                {ranges.length === 0 && <span className="mr-1 text-[13px] text-text-dimmed">Closed</span>}
-                <button
-                  type="button"
-                  onClick={() => update(day, [...ranges, ranges.length ? { startTime: ranges[ranges.length - 1].endTime, endTime: '18:00' } : { startTime: '09:00', endTime: '17:00' }])}
-                  className="flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-hover"
-                  aria-label={`Add hours on ${DAY_NAMES[day]}`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">add</span>
-                  {ranges.length === 0 ? 'Open' : 'Add range'}
-                </button>
-              </div>
-            </div>
-            {ranges.map((range, i) => (
-              <div key={i} className="mt-2 flex items-center gap-2">
-                <input
-                  type="time"
-                  step={900}
-                  aria-label={`${DAY_NAMES[day]} opens`}
-                  className={`${inputClass} py-2`}
-                  value={range.startTime}
-                  onChange={(e) => update(day, ranges.map((r, j) => (j === i ? { ...r, startTime: e.target.value } : r)))}
-                />
-                <span className="text-text-dimmed">–</span>
-                <input
-                  type="time"
-                  step={900}
-                  aria-label={`${DAY_NAMES[day]} closes`}
-                  className={`${inputClass} py-2`}
-                  value={range.endTime}
-                  onChange={(e) => update(day, ranges.map((r, j) => (j === i ? { ...r, endTime: e.target.value } : r)))}
-                />
-                <button
-                  type="button"
-                  aria-label={`Remove range on ${DAY_NAMES[day]}`}
-                  onClick={() => update(day, ranges.filter((_, j) => j !== i))}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-dimmed hover:bg-hover hover:text-danger"
-                >
-                  <span className="material-symbols-outlined text-[20px]">delete</span>
-                </button>
-              </div>
-            ))}
-          </li>
-        ))}
-      </ul>
-      <div className="space-y-3 px-4 py-4">
-        {error && (
-          <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
-            {error}
-          </p>
-        )}
-        {justSaved && !dirty && <p className="text-center text-[13px] font-semibold text-success">Working hours saved.</p>}
-        <Button block disabled={!dirty || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save working hours'}
-        </Button>
-      </div>
-    </div>
-  );
-}
+import { describeBlock } from '../../lib/blocks';
+import { addDays, dayStart, formatDay, todayKey } from '../../lib/time';
+import { t as tr } from '../../i18n';
 
 export default function AvailabilityPage() {
+  const groups = useAsync(listGroups, 'owner-groups');
+  const calendars = useAsync(listCalendars, 'owner-calendars');
   const blocks = useAsync(() => listTimeBlocks(dayStart(todayKey()), dayStart(addDays(todayKey(), 731))), 'time-blocks');
+  const [pickedGroup, setPickedGroup] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<TimeBlock | null>(null);
+  const [override, setOverride] = useState<SlotOverride | 'new' | null>(null);
 
-  useHeaderAction('Add time off', () => setAdding(true));
+  useHeaderAction(tr('o.addTimeOff'), () => setAdding(true));
+
+  // Default first: every other group follows its time slots.
+  const groupList = [...(groups.data ?? [])].sort((a, b) => Number(b.defaultGroup) - Number(a.defaultGroup));
+  const group = groupList.find((g) => g.id === pickedGroup) ?? groupList[0];
+  const calendar = calendars.data?.find((c) => c.id === group?.calendarId);
+  const overrides = useAsync(
+    () => (group ? listSlotOverrides(todayKey(), addDays(todayKey(), 731), group.id) : Promise.resolve([])),
+    `slot-overrides:${group?.id ?? ''}`,
+  );
+  const calendarName = (id: string | null) => (id === null ? tr('o.allCalendars') : (calendars.data?.find((c) => c.id === id)?.name ?? ''));
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
-      <div className="px-4 pb-2 pt-4">
-        <SectionLabel>Weekly working hours</SectionLabel>
-        <p className="mt-1 text-[13px] text-text-dimmed">Clients can only book inside these hours. Add two ranges for a lunch break.</p>
+      <div className="px-4 pt-4">
+        <SectionLabel>{tr('o.group')}</SectionLabel>
+        <p className="mb-2 mt-1 text-[13px] text-text-dimmed">
+          {tr('o.setYourHoursOnDefault')}
+        </p>
+        {groups.error && <ErrorNotice message={groups.error} onRetry={groups.reload} />}
+        {groups.loading && !groups.data && <Spinner />}
+        {group && (
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full" style={{ background: group.color }} aria-hidden />
+            <select
+              aria-label={tr('o.group')}
+              className={`${inputClass} appearance-none pl-9 pr-10 font-semibold`}
+              value={group.id}
+              onChange={(e) => setPickedGroup(e.target.value)}
+            >
+              {groupList.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                  {g.defaultGroup ? tr('o.yourHours') : ''}
+                  {!g.active ? ' (inactive)' : ''}
+                </option>
+              ))}
+            </select>
+            <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-dimmed">expand_more</span>
+          </div>
+        )}
+        {groups.data && groupList.length === 0 && (
+          <EmptyState icon="diversity_3" title={tr('o.noGroupsYet')}>
+            {tr('o.createAGroupOnThe')}
+          </EmptyState>
+        )}
       </div>
-      <WeeklyHours />
+
+      {group && (
+        <>
+          <div className="px-4 pb-2 pt-6">
+            <SectionLabel>{tr('o.timeSlots')}</SectionLabel>
+            <p className="mt-1 text-[13px] text-text-dimmed">
+              {group.defaultGroup
+                ? tr('o.yourHoursAClientPicks')
+                : tr('o.nameFollowsYourDefaultSlots', { name: group.name, name2: group.name })}
+            </p>
+          </div>
+          {group.defaultGroup ? (
+            <WeeklySlots key={`slots-${group.id}`} groupId={group.id} />
+          ) : (
+            <GroupSlotRules key={`rules-${group.id}`} groupId={group.id} groupName={group.name} />
+          )}
+
+
+          <div className="flex items-center justify-between px-4 pb-2 pt-6">
+            <SectionLabel>{tr('o.changesForADate')}</SectionLabel>
+            <Button small variant="soft" onClick={() => setOverride('new')}>
+              <span className="material-symbols-outlined text-[18px]">add</span>
+              {tr('o.changeADate')}
+            </Button>
+          </div>
+          {overrides.error && <ErrorNotice message={overrides.error} onRetry={overrides.reload} />}
+          {overrides.data && overrides.data.length === 0 && (
+            <p className="px-4 pb-2 text-[13px] text-text-dimmed">{tr('o.noDateChangesUseOne')}</p>
+          )}
+          <ul className="border-t border-hud-border">
+            {(overrides.data ?? []).map((o) => (
+              <li key={o.id}>
+                <button type="button" onClick={() => setOverride(o)} className="flex w-full items-center gap-3 border-b border-hud-border px-4 py-3 text-left hover:bg-hover">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold">{formatDay(o.date, 'EEE d MMM yyyy')}</span>
+                    <span className="block truncate text-[12px] text-text-dimmed">
+                      {o.closed ? tr('o.closed') : o.startTimes.map((t) => t.slice(0, 5)).join(', ')}
+                      {o.groupId === null && tr('o.allGroups2')}
+                    </span>
+                  </span>
+                  <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <div className="flex items-center justify-between px-4 pb-2 pt-6">
-        <SectionLabel>Time off</SectionLabel>
+        <SectionLabel>{tr('o.timeOff2')}</SectionLabel>
         <Button small variant="soft" onClick={() => setAdding(true)}>
           <span className="material-symbols-outlined text-[18px]">add</span>
-          Add time off
+          {tr('o.addTimeOff')}
         </Button>
       </div>
       {blocks.error && <ErrorNotice message={blocks.error} onRetry={blocks.reload} />}
       {blocks.loading && !blocks.data && <Spinner />}
       {blocks.data && blocks.data.length === 0 && (
-        <EmptyState icon="beach_access" title="No time off planned">
-          Holidays and appointments elsewhere go here. Clients will not be able to book those times.
+        <EmptyState icon="beach_access" title={tr('o.noTimeOffPlanned')}>
+          {tr('o.holidaysAndAppointmentsElsewhereGo')}
         </EmptyState>
       )}
       <ul className="border-t border-hud-border">
@@ -192,7 +149,10 @@ export default function AvailabilityPage() {
                 <span className="blocked-pattern h-9 w-1.5 shrink-0 rounded-full border border-hud-border" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold">{describeBlock(block)}</span>
-                  {block.reason && <span className="block truncate text-[12px] text-text-dimmed">{block.reason}</span>}
+                  <span className="block truncate text-[12px] text-text-dimmed">
+                    {calendarName(block.calendarId)}
+                    {block.reason && ` · ${block.reason}`}
+                  </span>
                 </span>
                 <span className="material-symbols-outlined text-text-dimmed">chevron_right</span>
               </button>
@@ -202,6 +162,7 @@ export default function AvailabilityPage() {
 
       {adding && (
         <BlockSheet
+          initialCalendarId={calendar?.id ?? null}
           onClose={() => setAdding(false)}
           onCreated={() => {
             setAdding(false);
@@ -216,6 +177,18 @@ export default function AvailabilityPage() {
           onDeleted={() => {
             setSelected(null);
             blocks.reload();
+          }}
+        />
+      )}
+      {override && group && (
+        <OverrideSheet
+          override={override === 'new' ? undefined : override}
+          groups={groupList}
+          defaultGroupId={group.id}
+          onClose={() => setOverride(null)}
+          onSaved={() => {
+            setOverride(null);
+            overrides.reload();
           }}
         />
       )}

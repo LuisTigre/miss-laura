@@ -7,6 +7,7 @@ import { dayKeyOf, formatDateLong, formatTime, todayKey } from '../../lib/time';
 import StackSheet from '../Shared/StackSheet';
 import Button from '../ui/Button';
 import SlotPicker from './SlotPicker';
+import { t } from '../../i18n';
 
 export default function RescheduleSheet({
   appointment,
@@ -26,7 +27,15 @@ export default function RescheduleSheet({
   const [error, setError] = useState<string | null>(null);
   const duration = Math.round((new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000);
 
-  const slots = useSlots(duration, day, appointment.id);
+  const query = appointment.groupId
+    ? {
+        groupId: appointment.groupId,
+        ...(appointment.serviceId ? { serviceId: appointment.serviceId } : { durationMinutes: duration }),
+        // The same person keeps it, so only their free times.
+        ...(appointment.staffId ? { staffId: appointment.staffId } : {}),
+      }
+    : null;
+  const slots = useSlots(query, day, appointment.id);
 
   const save = async () => {
     if (!slot) return;
@@ -43,7 +52,7 @@ export default function RescheduleSheet({
   return (
     <StackSheet
       level={level}
-      title="Reschedule"
+      title={t('o.reschedule')}
       subtitle={`${appointment.clientName} · now ${formatDateLong(appointment.startAt)}, ${formatTime(appointment.startAt)}`}
       onClose={onClose}
     >
@@ -57,6 +66,7 @@ export default function RescheduleSheet({
           }}
           value={slot}
           onChange={setSlot}
+          allowCustom
         />
         {error && (
           <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[14px] font-semibold text-danger">
@@ -64,7 +74,7 @@ export default function RescheduleSheet({
           </p>
         )}
         <Button block disabled={!slot || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Move appointment'}
+          {busy ? t('o.saving') : t('o.moveAppointment')}
         </Button>
       </div>
     </StackSheet>

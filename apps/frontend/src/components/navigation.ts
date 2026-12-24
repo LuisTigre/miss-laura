@@ -1,3 +1,4 @@
+import { lazy } from '../i18n';
 export interface NavItem {
   to: string;
   label: string;
@@ -8,15 +9,16 @@ export interface NavItem {
 }
 
 /** Owner panel sections. Icons are Material Symbols names. */
-export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Calendar', short: 'Calendar', icon: 'calendar_month', end: true },
-  { to: '/appointments', label: 'Appointments', short: 'Bookings', icon: 'event_available' },
-  { to: '/services', label: 'Services', short: 'Services', icon: 'content_cut' },
-  { to: '/availability', label: 'Availability', short: 'Hours', icon: 'schedule' },
-  { to: '/clients', label: 'Clients', short: 'Clients', icon: 'group' },
-  { to: '/reviews', label: 'Reviews', short: 'Reviews', icon: 'star' },
-  { to: '/settings', label: 'Settings', short: 'Settings', icon: 'settings' },
-];
+export const NAV_ITEMS: NavItem[] = lazy([
+  { to: '/', label: 'o.calendar', short: 'o.calendar', icon: 'calendar_month', end: true },
+  { to: '/appointments', label: 'o.appointments', short: 'o.bookings', icon: 'event_available' },
+  { to: '/services', label: 'o.services', short: 'o.services', icon: 'content_cut' },
+  { to: '/groups', label: 'o.groups', short: 'o.groups', icon: 'diversity_3' },
+  { to: '/availability', label: 'o.availability', short: 'o.hours', icon: 'schedule' },
+  { to: '/clients', label: 'o.clients', short: 'o.clients', icon: 'group' },
+  { to: '/reviews', label: 'o.reviews', short: 'o.reviews', icon: 'star' },
+  { to: '/settings', label: 'o.settings', short: 'o.settings', icon: 'settings' },
+]);
 
 export function titleFor(pathname: string): string {
   const match = NAV_ITEMS.find((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));

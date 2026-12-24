@@ -82,19 +82,19 @@ class ServiceImportMapperTest {
     }
 
     @Test
-    void invalidRowsListTheirProblemsInPortuguese() {
+    void invalidRowsListTheirProblems() {
         var preview = map(Set.of(),
                 List.of("", "", "abc", "0", "", "", "red", "talvez", "x"),
                 List.of("Ok", "", "100", "60", "", "200", "", "", ""));
 
         assertThat(preview.invalidCount()).isEqualTo(2);
-        assertThat(preview.rows().get(0).errors()).anyMatch(e -> e.startsWith("Nome é obrigatório"))
-                .anyMatch(e -> e.startsWith("Preço inválido"))
-                .anyMatch(e -> e.startsWith("Duração deve estar entre"))
-                .anyMatch(e -> e.startsWith("Cor inválida"))
-                .anyMatch(e -> e.startsWith("Ativo inválido"))
-                .anyMatch(e -> e.startsWith("Ordem inválida"));
-        assertThat(preview.rows().get(1).errors()).containsExactly("O sinal não pode ser maior que o preço.");
+        assertThat(preview.rows().get(0).errors()).anyMatch(e -> e.startsWith("Service name is required"))
+                .anyMatch(e -> e.startsWith("Price is not valid"))
+                .anyMatch(e -> e.startsWith("Duration must be between"))
+                .anyMatch(e -> e.startsWith("Color is not valid"))
+                .anyMatch(e -> e.startsWith("Active is not valid"))
+                .anyMatch(e -> e.startsWith("Order is not valid"));
+        assertThat(preview.rows().get(1).errors()).containsExactly("The deposit cannot be higher than the price.");
     }
 
     @Test
@@ -104,9 +104,9 @@ class ServiceImportMapperTest {
                 List.of("Fresh", "", "10", "30", "", "", "", "", ""),
                 List.of("fresh", "", "10", "30", "", "", "", "", ""));
 
-        assertThat(preview.rows().get(0).errors()).containsExactly("Já existe um serviço com o slug 'taken'.");
+        assertThat(preview.rows().get(0).errors()).containsExactly("A service already uses the slug 'taken'.");
         assertThat(preview.rows().get(1).valid()).isTrue();
-        assertThat(preview.rows().get(2).errors()).containsExactly("Slug 'fresh' repetido na planilha (já usado na linha 3).");
+        assertThat(preview.rows().get(2).errors()).containsExactly("Slug 'fresh' is repeated in the file (already used on row 3).");
     }
 
     @Test

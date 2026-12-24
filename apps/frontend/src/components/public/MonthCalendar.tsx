@@ -1,4 +1,5 @@
 import { addMonths, formatDay, monthGrid, monthStart, type DayKey } from '../../lib/time';
+import { t } from '../../i18n';
 
 interface MonthCalendarProps {
   /** Any day of the month being shown. */
@@ -14,7 +15,8 @@ interface MonthCalendarProps {
   onMonthChange: (month: DayKey) => void;
 }
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** Monday first, in the chosen language: 2024-01-01 was a Monday. */
+const weekdays = () => [1, 2, 3, 4, 5, 6, 7].map((d) => formatDay(`2024-01-0${d}`, 'EEE'));
 
 export default function MonthCalendar({ month, freeDays, selected, today, lastBookable, loading, onSelect, onMonthChange }: MonthCalendarProps) {
   const first = monthStart(month);
@@ -22,11 +24,11 @@ export default function MonthCalendar({ month, freeDays, selected, today, lastBo
   const canGoForward = addMonths(first, 1) <= lastBookable;
 
   return (
-    <section aria-label="Choose a day" className="rounded-2xl border border-hud-border bg-card-bg p-3">
+    <section aria-label={t('public.calendar.chooseDay')} className="rounded-2xl border border-hud-border bg-card-bg p-3">
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
-          aria-label="Previous month"
+          aria-label={t('public.calendar.previousMonth')}
           disabled={!canGoBack}
           onClick={() => onMonthChange(addMonths(first, -1))}
           className="flex h-10 w-10 items-center justify-center rounded-full text-text-main hover:bg-hover disabled:opacity-25 disabled:hover:bg-transparent"
@@ -38,7 +40,7 @@ export default function MonthCalendar({ month, freeDays, selected, today, lastBo
         </h3>
         <button
           type="button"
-          aria-label="Next month"
+          aria-label={t('public.calendar.nextMonth')}
           disabled={!canGoForward}
           onClick={() => onMonthChange(addMonths(first, 1))}
           className="flex h-10 w-10 items-center justify-center rounded-full text-text-main hover:bg-hover disabled:opacity-25 disabled:hover:bg-transparent"
@@ -48,7 +50,7 @@ export default function MonthCalendar({ month, freeDays, selected, today, lastBo
       </div>
 
       <div className="grid grid-cols-7 gap-y-1 text-center">
-        {WEEKDAYS.map((d) => (
+        {weekdays().map((d) => (
           <div key={d} className="pb-1 text-[10px] font-extrabold uppercase tracking-wider text-text-dimmed">
             {d}
           </div>
@@ -65,7 +67,7 @@ export default function MonthCalendar({ month, freeDays, selected, today, lastBo
                 type="button"
                 disabled={!free}
                 aria-pressed={isSelected}
-                aria-label={`${formatDay(day, 'EEEE d MMMM')}${free ? ', times available' : ', no times'}`}
+                aria-label={t(free ? 'public.calendar.timesAvailable' : 'public.calendar.noTimes', { day: formatDay(day, 'EEEE d MMMM') })}
                 onClick={() => onSelect(day)}
                 className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-[14px] transition-colors ${
                   isSelected

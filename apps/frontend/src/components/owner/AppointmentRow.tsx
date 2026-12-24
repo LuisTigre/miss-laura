@@ -2,11 +2,13 @@ import type { OwnerAppointment } from '../../api/types';
 import { formatMoney } from '../../lib/money';
 import { formatDateShort, formatTime } from '../../lib/time';
 import StatusPill from '../ui/StatusPill';
+import { t } from '../../i18n';
 
 /** One appointment in a list: time, client, service, status. */
-export default function AppointmentRow({ appointment, color, onClick, showDate = false }: {
+export default function AppointmentRow({ appointment, color, groupName, onClick, showDate = false }: {
   appointment: OwnerAppointment;
   color?: string;
+  groupName?: string;
   onClick: () => void;
   showDate?: boolean;
 }) {
@@ -25,7 +27,9 @@ export default function AppointmentRow({ appointment, color, onClick, showDate =
       <span className={`min-w-0 flex-1 ${cancelled ? 'opacity-60' : ''}`}>
         <span className="block truncate text-[15px] font-semibold">{appointment.clientName}</span>
         <span className="block truncate text-[12px] text-text-dimmed">
-          {appointment.serviceName} · {formatMoney(appointment.priceCents)}
+          {appointment.serviceName ?? t('o.timeOnly')} · {formatMoney(appointment.totalCents)}
+          {appointment.staffName && ` · ${appointment.staffName}`}
+          {groupName && ` · ${groupName}`}
         </span>
       </span>
       <StatusPill status={appointment.status} />

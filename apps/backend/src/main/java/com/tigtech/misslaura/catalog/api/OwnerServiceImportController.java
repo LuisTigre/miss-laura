@@ -100,12 +100,12 @@ public class OwnerServiceImportController {
 
     private static byte[] content(MultipartFile file) {
         if (file.isEmpty()) {
-            throw ApplicationException.badRequest("O ficheiro está vazio.");
+            throw ApplicationException.badRequest("The file is empty.");
         }
         try {
             return file.getBytes();
         } catch (IOException e) {
-            throw ApplicationException.badRequest("Não foi possível ler o ficheiro.");
+            throw ApplicationException.badRequest("Could not read the file.");
         }
     }
 }

@@ -4,7 +4,6 @@ import com.tigtech.misslaura.shared.events.AppointmentSnapshot;
 
 import java.text.Normalizer;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 /** Writes the text messages. Kept in plain ASCII so one message stays one 160-character segment. */
 public final class SmsComposer {
@@ -13,13 +12,19 @@ public final class SmsComposer {
     }
 
     public static SmsMessage compose(NotificationKind kind, AppointmentSnapshot a, BusinessInfo b, String to) {
+        return compose(kind, a, b, to, MessageTexts.DEFAULT);
+    }
+
+    /** As above, written in {@code language} ("en", "pt" or "pl"; anything else gives English). */
+    public static SmsMessage compose(NotificationKind kind, AppointmentSnapshot a, BusinessInfo b, String to, String language) {
+        MessageTexts m = MessageTexts.of(language);
         String text = switch (kind) {
             case CLIENT_REMINDER_SMS -> {
-                DateTimeFormatter format = DateTimeFormatter.ofPattern("EEE d MMM 'at' HH:mm", Locale.ENGLISH).withZone(b.zone());
-                yield b.name() + ": reminder of your " + a.serviceName() + " appointment on " + format.format(a.startAt())
-                        + ". Change or cancel: " + b.publicUrl() + "/cancel/" + a.cancelToken();
+                DateTimeFormatter format = DateTimeFormatter.ofPattern(m.t("date.sms"), m.locale()).withZone(b.zone());
+                yield m.t("sms.reminder", "business", b.name(), "name", a.displayName(), "when", format.format(a.startAt()),
+                        "url", b.publicUrl() + "/cancel/" + a.cancelToken());
             }
-            case OWNER_TEST_SMS -> b.name() + ": this is a test text message. SMS reminders are connected.";
+            case OWNER_TEST_SMS -> m.t("sms.test", "business", b.name());
             default -> throw new IllegalArgumentException(kind + " is not a text message");
         };
         return new SmsMessage(to, ascii(text));

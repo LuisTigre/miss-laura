@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { demoAdapter, isDemoPath } from '../lib/demo';
+import { publicScope } from '../lib/publicScope';
 import { supabase } from '../lib/supabase';
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
@@ -23,6 +25,15 @@ api.interceptors.request.use(async (config) => {
 export const publicApi = axios.create({
   baseURL: apiBaseUrl,
   headers: { 'Content-Type': 'application/json' },
+});
+
+// Tells the backend which business the page is for, unless the call already names its link.
+publicApi.interceptors.request.use((config) => {
+  const params = { ...publicScope(), ...(config.params ?? {}) };
+  config.params = params;
+  // The demos on the public page answer in the browser: nothing reaches the server.
+  if (isDemoPath()) config.adapter = demoAdapter;
+  return config;
 });
 
 export default api;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { serverTextOrNull } from '../../i18n/server';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { cancelBooking, getBooking } from '../../api/public';
 import BookingSummary from '../../components/public/BookingSummary';
@@ -13,6 +14,8 @@ import { errorMessage, errorStatus } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
 import { formatDateLong, formatTime } from '../../lib/time';
 import type { PublicAppointment } from '../../api/types';
+import { businessHome } from '../../lib/publicScope';
+import { t } from '../../i18n';
 
 /** Reached from the link in the booking confirmation. No sign-in; the token in the link is the key. */
 export default function CancelBooking() {
@@ -43,8 +46,8 @@ export default function CancelBooking() {
   if (loaded.error) return <ErrorNotice message={loaded.error} onRetry={loaded.reload} />;
   if (loaded.data === null || loaded.data === undefined) {
     return (
-      <EmptyState icon="link_off" title="We could not find this booking">
-        The link may be incomplete. Please check the message you saved or contact {business.name}.
+      <EmptyState icon="link_off" title={t('public.cancel.notFoundTitle')}>
+        {t('public.cancel.notFoundBody', { business: business.name })}
       </EmptyState>
     );
   }
@@ -56,10 +59,10 @@ export default function CancelBooking() {
 
   const cancel = async () => {
     const ok = await confirmDialog({
-      title: 'Cancel this booking?',
-      message: `${booking.serviceName}, ${formatDateLong(booking.startAt)} at ${formatTime(booking.startAt)}.`,
-      confirmLabel: 'Yes, cancel it',
-      cancelLabel: 'Keep it',
+      title: t('public.cancel.confirmTitle'),
+      message: t('public.cancel.confirmMessage', { service: booking.serviceName, date: formatDateLong(booking.startAt), time: formatTime(booking.startAt) }),
+      confirmLabel: t('public.cancel.yesCancel'),
+      cancelLabel: t('public.cancel.keep'),
     });
     if (!ok) return;
     setBusy(true);
@@ -76,18 +79,28 @@ export default function CancelBooking() {
   return (
     <div>
       <h2 className="mb-1 font-display text-[22px] font-extrabold">
-        {cancelled ? 'Booking cancelled' : awaiting ? (returnedFromPayment ? 'Confirming your payment' : 'Waiting for your deposit') : justPaid ? 'Payment received' : 'Your booking'}
+        {cancelled
+          ? t('public.cancel.cancelled')
+          : awaiting
+            ? returnedFromPayment
+              ? t('public.cancel.confirmingPayment')
+              : t('public.cancel.waitingDeposit')
+            : justPaid
+              ? t('public.cancel.paymentReceived')
+              : t('public.cancel.yourBooking')}
       </h2>
       <p className="mb-4 text-[14px] text-text-dimmed">
         {cancelled
-          ? 'This booking is cancelled. The time is free again.'
+          ? t('public.cancel.cancelledBody')
           : awaiting
             ? returnedFromPayment
-              ? 'This takes a few seconds. You can keep this page open.'
-              : `Pay the deposit to keep your time${booking.paymentExpiresAt ? `. It is held until ${formatTime(booking.paymentExpiresAt)}` : ''}.`
+              ? t('public.cancel.fewSeconds')
+              : booking.paymentExpiresAt
+                ? t('public.cancel.payToKeepUntil', { time: formatTime(booking.paymentExpiresAt) })
+                : t('public.cancel.payToKeep')
             : justPaid
-              ? `Thank you, ${booking.fullName.split(' ')[0]}. You are booked, and a confirmation is on its way.`
-              : `For ${booking.fullName}.`}
+              ? t('public.cancel.thanksBooked', { name: booking.fullName.split(' ')[0] })
+              : t('public.cancel.forName', { name: booking.fullName })}
       </p>
       {awaiting && returnedFromPayment && <Spinner />}
 
@@ -101,20 +114,27 @@ export default function CancelBooking() {
           className="mt-5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-[14px] font-bold text-on-brand transition-all hover:opacity-90 active:scale-[0.98]"
         >
           <span className="material-symbols-outlined text-[18px]">lock</span>
-          Pay deposit {formatMoney(booking.depositCents, booking.currency)}
+          {t('public.cancel.payDeposit', { amount: formatMoney(booking.depositCents, booking.currency) })}
         </a>
+      )}
+      {!cancelled && !awaiting && (
+        <p className="mt-4 text-[13px] text-text-dimmed">
+          {booking.cancellationNoticeHours === 0
+            ? t('public.cancel.untilVisit')
+            : t('public.cancel.untilHours', { count: booking.cancellationNoticeHours })}
+        </p>
       )}
       {!cancelled && booking.cancellable && (
         <div className="mt-5">
           <Button variant="danger" block disabled={busy} onClick={cancel}>
-            {busy ? 'Cancelling…' : awaiting ? 'Drop this booking' : 'Cancel this booking'}
+            {busy ? t('public.cancel.cancelling') : awaiting ? t('public.cancel.drop') : t('public.cancel.cancelThis')}
           </Button>
         </div>
       )}
       {!cancelled && !awaiting && !booking.cancellable && (
         <div className="mt-5 rounded-2xl border border-hud-border bg-card-bg p-4 text-[14px]">
-          <p className="font-semibold">This booking can no longer be cancelled online</p>
-          <p className="mt-1 text-text-dimmed">{booking.cancellationMessage ?? 'Please contact us directly.'}</p>
+          <p className="font-semibold">{t('public.cancel.tooLate')}</p>
+          <p className="mt-1 text-text-dimmed">{serverTextOrNull(booking.cancellationMessage) ?? t('public.cancel.contactUs')}</p>
           {(business.contactPhone || business.instagramHandle) && (
             <div className="mt-3">
               <ContactLine business={business} />
@@ -129,8 +149,8 @@ export default function CancelBooking() {
       )}
 
       <div className="mt-6 text-center">
-        <Link to="/book" className="text-[14px] font-semibold text-brand">
-          {cancelled ? 'Book a new time' : 'Back to booking'}
+        <Link to={businessHome(business)} className="text-[14px] font-semibold text-brand">
+          {cancelled ? t('public.cancel.bookNew') : t('public.backToBooking')}
         </Link>
       </div>
     </div>

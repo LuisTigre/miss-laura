@@ -1,5 +1,6 @@
 package com.tigtech.misslaura.notifications.api;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.tigtech.misslaura.notifications.application.CalendarSyncService;
 import com.tigtech.misslaura.notifications.application.NotificationLogService;
 import com.tigtech.misslaura.notifications.application.NotificationSettingsService;
@@ -104,6 +105,15 @@ public class OwnerNotificationController {
     @Operation(summary = "Update email settings")
     public SettingsResponse update(@Valid @RequestBody SettingsBody body) {
         return response(settings.update(body.toDomain()));
+    }
+
+    public record LanguageBody(@Schema(description = "en, pt or pl", example = "pt") String language) {
+    }
+
+    @PutMapping("/language")
+    @Operation(summary = "Remember the language the owner uses in her panel; her own emails are written in it")
+    public LanguageBody language(@RequestBody LanguageBody body) {
+        return new LanguageBody(settings.setOwnerLanguage(body.language()));
     }
 
     @GetMapping("/log")

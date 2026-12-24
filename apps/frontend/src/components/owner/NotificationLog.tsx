@@ -9,6 +9,7 @@ import Button from '../ui/Button';
 import ErrorNotice from '../ui/ErrorNotice';
 import SectionLabel from '../ui/SectionLabel';
 import Spinner from '../ui/Spinner';
+import { t } from '../../i18n';
 
 function Row({ entry, onRetry, busy }: { entry: NotificationLogEntry; onRetry: () => void; busy: boolean }) {
   const canRetry = entry.status === 'FAILED' || entry.status === 'SKIPPED';
@@ -24,13 +25,13 @@ function Row({ entry, onRetry, busy }: { entry: NotificationLogEntry; onRetry: (
             </span>
           </div>
           <div className="mt-0.5 truncate text-[12px] text-text-dimmed">
-            {entry.recipient ?? 'No address'} · {entry.clientName} · {when}
+            {entry.recipient ?? t('o.noAddress')} · {entry.clientName} · {when}
           </div>
           {entry.lastError && <div className="mt-1 text-[12px] text-text-dimmed">{entry.lastError}</div>}
         </div>
         {canRetry && (
           <Button small variant="soft" disabled={busy} onClick={onRetry}>
-            Send again
+            {t('o.sendAgain')}
           </Button>
         )}
       </div>
@@ -59,14 +60,14 @@ export default function NotificationLog({ refreshKey }: { refreshKey: number }) 
 
   return (
     <section>
-      <SectionLabel>Recent messages</SectionLabel>
+      <SectionLabel>{t('o.recentMessages')}</SectionLabel>
       <div className="mt-3 overflow-hidden rounded-2xl border border-hud-border bg-card-bg">
         {log.error ? (
           <ErrorNotice message={log.error} onRetry={log.reload} />
         ) : !log.data ? (
           <Spinner />
         ) : log.data.length === 0 ? (
-          <p className="px-4 py-6 text-center text-[13px] text-text-dimmed">Nothing sent yet. Messages show up here after the first booking.</p>
+          <p className="px-4 py-6 text-center text-[13px] text-text-dimmed">{t('o.nothingSentYetMessagesShow')}</p>
         ) : (
           <ul className="divide-y divide-hud-border">
             {log.data.map((entry) => (

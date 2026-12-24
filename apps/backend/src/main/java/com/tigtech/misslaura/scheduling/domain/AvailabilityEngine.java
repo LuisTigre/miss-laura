@@ -1,22 +1,32 @@
 package com.tigtech.misslaura.scheduling.domain;
 
+import com.tigtech.misslaura.catalog.domain.SchedulingMode;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 /**
- * Turns working hours, blocked times and booked appointments into the free start times of a service.
+ * Turns the fixed slots, open windows, overrides, time off and booked appointments of one client group into the
+ * free start times of a service.
  *
- * <p>Working hours are wall-clock times in the business time zone. Slots step through a working range in
- * real elapsed time from its opening, so on a daylight-saving day a range simply has one hour less or more
- * (the clock hour that does not exist yields no slot, the repeated hour yields two).
+ * <p>A candidate comes from the fixed slots of the weekday ({@code FIXED_SLOTS}: a range, held whole by a booking) or
+ * from the slot grid inside an open window ({@code FLEXIBLE}: the service's own length). It is offered when it overlaps
+ * no time off, someone is free to take it on that calendar ({@link StaffPicker}; appointments count with their
+ * buffer), it starts at least the minimum notice after {@code now}, and no
+ * later than the maximum advance.
+ *
+ * <p>Times are wall-clock times in the business time zone. Flexible slots step through a window in real elapsed
+ * time from its opening, so on a daylight-saving day a window simply has one hour less or more (the clock hour
+ * that does not exist yields no slot, the repeated hour yields two).
  */
 public final class AvailabilityEngine {
 
@@ -43,57 +53,124 @@ public final class AvailabilityEngine {
     }
 
     private static List<Slot> slotsForDay(AvailabilityRequest request, LocalDate date, Instant earliestStart) {
+        // One slot per start: a fixed slot and a start from an override never meet on the same day, so the first wins.
+        TreeMap<Instant, Slot> free = new TreeMap<>();
+        for (Slot candidate : candidates(request, date)) {
+            if (candidate.start().isBefore(earliestStart) || free.containsKey(candidate.start())) {
+                continue;
+            }
+            placement(request, candidate.start(), candidate.end())
+                    .ifPresent(p -> free.put(candidate.start(), new Slot(candidate.start(), candidate.end(), p.staffId())));
+        }
+        return List.copyOf(free.values());
+    }
+
+    private static List<Slot> candidates(AvailabilityRequest request, LocalDate date) {
+        Optional<SlotOverride> override = overrideFor(request, date);
+        boolean closed = override.map(SlotOverride::closed).orElse(false);
+        List<LocalTime> linkTimes = request.linkStartTimes().get(date);
+        ZoneId zone = request.rules().zone();
+        Duration service = Duration.ofMinutes(request.durationMinutes());
+
+        if (request.mode() == SchedulingMode.FIXED_SLOTS) {
+            if (linkTimes != null) {
+                return startsLasting(zone, date, linkTimes, service);
+            }
+            if (closed) {
+                return List.of();
+            }
+            if (override.isPresent()) {
+                return startsLasting(zone, date, override.get().startTimes(), service);
+            }
+            return weeklySlots(zone, date, request.fixedSlots());
+        }
+        if (closed) {
+            return List.of();
+        }
+        return flexibleStarts(request, date).stream().map(start -> new Slot(start, start.plus(service))).toList();
+    }
+
+    /** The override made for the group itself wins over an all-groups one. */
+    private static Optional<SlotOverride> overrideFor(AvailabilityRequest request, LocalDate date) {
+        SlotOverride allGroups = null;
+        for (SlotOverride override : request.overrides()) {
+            if (!override.date().equals(date)) {
+                continue;
+            }
+            if (!override.allGroups()) {
+                return Optional.of(override);
+            }
+            allGroups = override;
+        }
+        return Optional.ofNullable(allGroups);
+    }
+
+    /** Start times that come without an end hold the requested duration. */
+    private static List<Slot> startsLasting(ZoneId zone, LocalDate date, List<LocalTime> times, Duration length) {
+        List<Slot> slots = new ArrayList<>();
+        for (LocalTime time : times) {
+            existingInstant(zone, date, time).ifPresent(start -> slots.add(new Slot(start, start.plus(length))));
+        }
+        return slots;
+    }
+
+    /** The weekly fixed slots of the date's weekday; a booking on one holds the whole range. */
+    private static List<Slot> weeklySlots(ZoneId zone, LocalDate date, List<WeeklyRange> ranges) {
+        List<Slot> slots = new ArrayList<>();
+        for (WeeklyRange range : ranges) {
+            if (range.day() != date.getDayOfWeek()) {
+                continue;
+            }
+            Optional<Instant> start = existingInstant(zone, date, range.start());
+            Instant end = date.atTime(range.end()).atZone(zone).toInstant();
+            if (start.isPresent() && end.isAfter(start.get())) {
+                slots.add(new Slot(start.get(), end));
+            }
+        }
+        return slots;
+    }
+
+    /** A wall-clock time that falls into the spring-forward gap does not exist that day. */
+    private static Optional<Instant> existingInstant(ZoneId zone, LocalDate date, LocalTime time) {
+        ZonedDateTime start = date.atTime(time).atZone(zone);
+        return start.toLocalTime().equals(time) ? Optional.of(start.toInstant()) : Optional.empty();
+    }
+
+    private static List<Instant> flexibleStarts(AvailabilityRequest request, LocalDate date) {
         AvailabilityRules rules = request.rules();
         ZoneId zone = rules.zone();
         Duration service = Duration.ofMinutes(request.durationMinutes());
         Duration buffer = Duration.ofMinutes(rules.bufferMinutes());
         Duration step = Duration.ofMinutes(rules.slotIntervalMinutes());
 
-        TreeSet<Instant> starts = new TreeSet<>();
-        for (WeeklyRange range : request.weeklyHours()) {
-            if (range.day() != date.getDayOfWeek()) {
+        List<Instant> starts = new ArrayList<>();
+        for (WeeklyRange window : request.openWindows()) {
+            if (window.day() != date.getDayOfWeek()) {
                 continue;
             }
-            Instant opening = date.atTime(range.start()).atZone(zone).toInstant();
-            Instant closing = closingOf(date, range, zone);
+            Instant opening = date.atTime(window.start()).atZone(zone).toInstant();
+            Instant closing = date.atTime(window.end()).atZone(zone).toInstant();
             for (Instant start = opening; ; start = ZonedDateTime.ofInstant(start, zone).plus(step).toInstant()) {
-                Instant serviceEnd = start.plus(service);
-                if (serviceEnd.plus(buffer).isAfter(closing)) {
+                if (start.plus(service).plus(buffer).isAfter(closing)) {
                     break;
                 }
-                if (!start.isBefore(earliestStart) && isFree(request, start, serviceEnd, buffer)) {
-                    starts.add(start);
-                }
+                starts.add(start);
             }
         }
-
-        List<Slot> slots = new ArrayList<>(starts.size());
-        for (Instant start : starts) {
-            slots.add(new Slot(start, start.plus(service)));
-        }
-        return slots;
-    }
-
-    private static Instant closingOf(LocalDate date, WeeklyRange range, ZoneId zone) {
-        return date.atTime(range.end()).atZone(zone).toInstant();
+        return starts;
     }
 
     /**
-     * A booked appointment keeps its buffer after it, and the new service needs its own buffer before the next
-     * one, so both sides are widened by the buffer. A block only has to stay clear of the service itself.
+     * Time off closes everyone and only has to stay clear of the service itself. A booked appointment keeps its buffer
+     * after it, and the new service needs its own buffer before the next one (see {@link StaffPicker}).
      */
-    private static boolean isFree(AvailabilityRequest request, Instant start, Instant serviceEnd, Duration buffer) {
-        Instant endWithBuffer = serviceEnd.plus(buffer);
+    private static Optional<Placement> placement(AvailabilityRequest request, Instant start, Instant serviceEnd) {
         for (TimeRange block : request.blocks()) {
             if (block.overlaps(start, serviceEnd)) {
-                return false;
+                return Optional.empty();
             }
         }
-        for (TimeRange booked : request.appointments()) {
-            if (booked.start().isBefore(endWithBuffer) && start.isBefore(booked.end().plus(buffer))) {
-                return false;
-            }
-        }
-        return true;
+        return StaffPicker.pick(request.appointments(), request.staffInUse(), request.staff(), start, serviceEnd,
+                Duration.ofMinutes(request.rules().bufferMinutes()), request.rules().zone(), true);
     }
 }

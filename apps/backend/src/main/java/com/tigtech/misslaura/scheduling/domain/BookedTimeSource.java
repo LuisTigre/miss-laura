@@ -6,10 +6,13 @@ import java.util.UUID;
 
 /**
  * Port owned by scheduling: the module that stores appointments (booking, which sits above scheduling)
- * implements it so the availability engine can see the confirmed ones without depending on that module.
+ * implements it so the availability engine can see the appointments that hold a time without depending on that module.
  */
 public interface BookedTimeSource {
 
-    /** Confirmed appointments that overlap [from, to), leaving out {@code excludedAppointmentId} when it is not null. */
-    List<TimeRange> confirmedBetween(Instant from, Instant to, UUID excludedAppointmentId);
+    /**
+     * Appointments on one calendar that hold their time (confirmed or waiting for a deposit) and overlap [from, to),
+     * leaving out {@code excludedAppointmentId} when it is not null. Appointments of other calendars never block.
+     */
+    List<BookedTime> holdingBetween(UUID calendarId, Instant from, Instant to, UUID excludedAppointmentId);
 }
