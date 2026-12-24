@@ -275,6 +275,39 @@ export interface ServiceInput {
   photoUrls?: string[];
 }
 
+export interface ServiceImportRow {
+  /** Position in the file, counting the header as row 1. */
+  rowNumber: number;
+  valid: boolean;
+  errors: string[];
+  name: string | null;
+  slug: string | null;
+  description: string | null;
+  durationMinutes: number | null;
+  priceCents: number | null;
+  depositCents: number | null;
+  currency: string | null;
+  color: string | null;
+  active: boolean | null;
+  sortOrder: number | null;
+}
+
+export interface ServiceImportPreview {
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  ignoredColumns: string[];
+  rows: ServiceImportRow[];
+}
+
+export interface ServiceImportResult {
+  createdCount: number;
+  skippedCount: number;
+  ignoredColumns: string[];
+  created: { rowNumber: number; id: string; name: string; slug: string }[];
+  skipped: ServiceImportRow[];
+}
+
 export interface HoursRange {
   /** 1 = Monday ... 7 = Sunday */
   dayOfWeek: number;

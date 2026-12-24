@@ -14,6 +14,9 @@ public interface ServiceRepository extends JpaRepository<ServiceEntity, UUID> {
 
     boolean existsBySlugAndIdNot(String slug, UUID id);
 
+    @Query("select s.slug from ServiceEntity s")
+    List<String> findAllSlugs();
+
     @Query("select coalesce(max(s.sortOrder), -1) from ServiceEntity s")
     int maxSortOrder();
 }

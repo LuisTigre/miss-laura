@@ -98,6 +98,27 @@ Each business has a profile in Settings › Business: logo, cover image and bran
 its emails), WhatsApp, address with a map link, time zone and the currency of new services. Images live in Supabase
 Storage (`SUPABASE_SECRET_KEY`, server only); see docs/DEPLOY.md.
 
+## Import services from a spreadsheet
+
+Services > Import (`/services/import`) takes a `.csv` or `.xlsx` (first sheet, up to 1000 rows). The upload limit is the app's multipart limit (4 MB). It shows every row with its problems, and creates the valid ones when confirmed. Invalid rows, slugs that already exist in this business, and slugs repeated in the file are skipped and listed with the reason. Rows go through the same `CatalogService` rules as a service added by hand. Photos and group prices are not part of the import.
+
+First row = column names (Portuguese names; English and Polish aliases also work):
+
+| Column | Required | Meaning |
+| :--- | :--- | :--- |
+| `name` | yes | Service name (max 120). The slug is made from it unless a `slug` column is given |
+| `duracao_minutos` | yes | Minutes (`240`), or `4h`, `1h30`, `1:30` |
+| `categoria` | no | Style. Sets the color when `cor` is empty (Knotless, Boho, Twist, Cornrows) and is added to the description as "Categoria: X." unless the name already starts with it |
+| `preco` | no | Price in the business currency: `450`, `450,50`, `1.234,50` (empty = 0) |
+| `descricao` | no | Text shown to clients |
+| `sinal` | no | Deposit, not above the price (empty = 0) |
+| `cor` | no | `#RRGGBB` (empty = style color, else `#c2410c`) |
+| `ativo` | no | `sim` / `não` (empty = sim) |
+| `ordem` | no | Integer sort order. Empty means after every service already in the catalog and after every explicit order in the same file |
+| `slug`, `moeda` | no | Explicit slug, 3-letter currency (empty = the usual default) |
+
+Endpoints (owner only): `POST /api/owner/services/import/preview` (checks, saves nothing), `POST /api/owner/services/import` (multipart field `file`), `GET /api/owner/services/import/template` (CSV template).
+
 ## Integrations
 
 Every integration is optional. With no keys set, the app runs and the matching messages are marked "Not sent" in Settings > Notifications, where they can be sent again once the integration is set up. Keys live in `apps/backend/.env` (see `.env.example`).

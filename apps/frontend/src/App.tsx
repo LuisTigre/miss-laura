@@ -10,6 +10,7 @@ import CalendarPage from './pages/owner/CalendarPage';
 import AppointmentsPage from './pages/owner/AppointmentsPage';
 import ServicesPage from './pages/owner/ServicesPage';
 import GroupsPage from './pages/owner/GroupsPage';
+import ServiceImportPage from './pages/owner/ServiceImportPage';
 import AvailabilityPage from './pages/owner/AvailabilityPage';
 import ClientsPage from './pages/owner/ClientsPage';
 import ReviewsPage from './pages/owner/ReviewsPage';
@@ -101,6 +102,7 @@ export default function App() {
           <Route element={<OwnerPanel />}>
             <Route path="/appointments" element={<AppointmentsPage />} />
             <Route path="/services" element={<ServicesPage />} />
+            <Route path="/services/import" element={<ServiceImportPage />} />
             <Route path="/groups" element={<GroupsPage />} />
             <Route path="/availability" element={<AvailabilityPage />} />
             <Route path="/clients" element={<ClientsPage />} />

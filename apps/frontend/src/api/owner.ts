@@ -45,6 +45,8 @@ import type {
   Segment,
   SegmentCounts,
   SegmentFilter,
+  ServiceImportPreview,
+  ServiceImportResult,
   ServiceInput,
   ServicesChange,
   Settings,
@@ -60,6 +62,21 @@ export const listServices = () => api.get<OwnerService[]>('/api/owner/services')
 export const createService = (input: ServiceInput) => api.post<OwnerService>('/api/owner/services', input).then((r) => r.data);
 export const updateService = (id: string, input: ServiceInput) =>
   api.put<OwnerService>(`/api/owner/services/${id}`, input).then((r) => r.data);
+
+const uploadForm = (file: File) => {
+  const form = new FormData();
+  form.append('file', file);
+  return form;
+};
+const multipart = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+export const previewServiceImport = (file: File) =>
+  api.post<ServiceImportPreview>('/api/owner/services/import/preview', uploadForm(file), multipart).then((r) => r.data);
+export const importServices = (file: File) =>
+  api.post<ServiceImportResult>('/api/owner/services/import', uploadForm(file), multipart).then((r) => r.data);
+export const downloadServiceImportTemplate = () =>
+  api.get<Blob>('/api/owner/services/import/template', { responseType: 'blob' }).then((r) => r.data);
+
 export const reorderServices = (ids: string[]) =>
   api.put<OwnerService[]>('/api/owner/services/order', { ids }).then((r) => r.data);
 
